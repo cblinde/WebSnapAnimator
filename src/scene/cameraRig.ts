@@ -95,7 +95,12 @@ export class CameraRig {
       this.speed = this.zSlope / duration;
     }
 
-    if (camera.fade) {
+    // The distance fade belongs to the corridor modes (tunnel, shot), where it
+    // hides the far end of the corridor. Its range grows with the depth spacing,
+    // so in the motion modes a small spacing (or a low fade strength) would make
+    // cards far from the camera semi-transparent. The motion modes handle their
+    // own opacity (rain edge fade, pile fade-out), so the distance fade is off.
+    if (camera.fade && !isMotionMode(layout.mode)) {
       this.fadeEnd = Math.max(6, layout.spacing * (2 + 12 * camera.fadeStrength));
       this.fadeStart = this.fadeEnd * 0.55;
     } else {

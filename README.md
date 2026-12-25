@@ -1,4 +1,4 @@
-# Polaroid Flythrough – v0.5.0
+# Polaroid Flythrough – v0.6.0
 
 Client-side 3D polaroid flythrough web app: photos are spread through space as polaroids, a camera flies slowly through them, all parameters can be edited live, and the result can be exported as a video in **HD, Full HD or 4K** – optionally with a **real alpha channel** (transparency).
 
@@ -29,7 +29,7 @@ Requirements: **Node.js ≥ 20** (tested with 26.12.1) and a modern browser (tes
 
 ### Option A – Release zip (one click)
 
-1. Unpack `release/Polaroid-Flythrough-0.5.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.6.zip`.
 2. **Double-click `Polaroid-Flythrough.cmd`.**
    - The finished build is already in `dist/` → only the bundled mini web server starts and the browser opens.
    - `npm install` is **not** needed for this.
@@ -157,7 +157,7 @@ WebPhotoFlythrough/
 ├─ scripts/
 │  ├─ setup.mjs                Installer: Node check, npm ci, build, log in logs/install.log
 │  ├─ make-icons.ps1           creates the app icons in public/icons/ (PowerShell, one-off)
-│  └─ build-release.mjs        creates release/Polaroid-Flythrough-0.5.zip
+│  └─ build-release.mjs        creates release/Polaroid-Flythrough-0.6.zip
 ├─ src/
 │  ├─ main.ts                  Bootstrap, single rAF loop
 │  ├─ app.ts                   AppController: state, upload, frame pipeline, playback, export, settings reset
@@ -180,12 +180,12 @@ WebPhotoFlythrough/
 │  │  └─ licenseDialog.ts      “License & Credits” dialog
 │  └─ util/math.ts · util/async.ts
 ├─ tests/
-│  ├─ unit/                    62 Vitest tests (8 files)
+│  ├─ unit/                    63 Vitest tests (8 files)
 │  ├─ fixtures/                Test images (generator script make-fixtures.mjs)
 │  └─ e2e/run-e2e.mjs          40 browser tests incl. ffprobe/ffmpeg check of the exports, LAN and phone tests (390×844, touch), long export/tab hint, speed, background/parallax, reset, motion modes, card backs and video formats
 ├─ docs/                       User guide, architecture, export, development, licenses, review, test report
 ├─ dist/                       built app (included in the release zip, incl. dist/licenses/)
-└─ release/Polaroid-Flythrough-0.5.zip
+└─ release/Polaroid-Flythrough-0.6.zip
 ```
 
 ### Key implementation points
@@ -196,7 +196,7 @@ WebPhotoFlythrough/
 - **Distribution:** one seed stream per photo (`hashSeed(seed, index)`) → same seed = same layout. Cards sit on an ellipse around the camera axis, with jitter, tilt and scale; an iterative damping prevents overlaps and keeps a clear space around the camera.
 - **Modes:** *Endless tunnel* (period = depth spacing × count; the layout repeats seamlessly, every card also exists at `z − period`) and *Finite shot* (camera starts before the first and ends after the last card). Four **motion modes** add realistic movement over one loop (one flight duration, seamless wrap): *Rain* (photos fall from top to bottom in front of a still camera with a soft flutter; they fade in at the top and out at the bottom), *Pile* (top view of a heap: photos fly in one after another from alternating sides, tumble and land flat; then the heap fades out), *Orbit* (photos float in a loose cloud facing outward; the camera circles the cloud once per loop) and *Carousel* (photos stand on a round, tiered rack that turns once per loop in front of the camera). All four are analytic and deterministic (`src/scene/motion.ts`), so preview, export and tests see the same motion. Speed goes up to 8× (one loop = flight duration). In Orbit and Carousel the far side of the cards faces the camera: the **Back side** option decides what it shows – nothing (hidden, default), white paper, the same photo or another photo from the pool, both readable from behind.
 - **Camera:** analytic path in closed form (no spline, no arc-length table), therefore exactly constant forward speed. Gentle sway = one calm ellipse per pass (seamless in the tunnel); the view direction follows only 25 % of the sideways motion, so the camera glides instead of panning (default: ±2.8° yaw, max 1.2°/s). Look-ahead, roll, FOV. Speed = distance / duration (video length = duration ÷ speed; a full loop stays seamless at every speed).
-- **Fade:** cards fade out via material opacity to **real transparency** (no fog color veil, so alpha exports stay clean).
+- **Fade:** in tunnel and shot cards fade out via material opacity to **real transparency** (no fog color veil, so alpha exports stay clean). The motion modes switch the distance fade off and use only their own opacity (rain edge fade, pile fade), so overlapping cards never turn transparent there.
 - **Backdrop:** child of the camera at 80 units distance, so it always fills the frame; cover fit without distortion; the image is shown upright (flipped V coordinates, because WebGL ignores the flip flag for `ImageBitmap`). Parallax shifts the plane against the camera's sideways drift, as a share of the visible view (up to about 12 % sideways / 9 % vertically at parallax 1), scaled to the current layout and sway setting. With sway 0 the camera does not move and the backdrop stays still.
 - **Extended properties:** photos via `createImageBitmap` (with EXIF orientation); unreadable files are skipped with a toast. Frame regeneration runs asynchronously in blocks with yields and is aborted on newer changes (last state wins).
 
@@ -207,10 +207,10 @@ In detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## 5. Tests
 
 ```bash
-npm test              # 62 unit tests (Vitest, 8 files)
+npm test              # 63 unit tests (Vitest, 8 files)
 npm run test:e2e      # 40 browser tests (Playwright-core + local Chrome + ffprobe/ffmpeg)
 npm run build         # typecheck (tsc --noEmit) + Vite build
-npm run release       # builds release/Polaroid-Flythrough-0.5.zip
+npm run release       # builds release/Polaroid-Flythrough-0.6.zip
 ```
 
 - The browser tests start the bundled mini web server themselves on port 5199, use an already installed Chrome/Edge (path overridable via `CHROME_PATH`, no browser download) and write screenshots, exported videos and `report.json` to `tests/e2e/artifacts/`.
@@ -221,8 +221,8 @@ npm run release       # builds release/Polaroid-Flythrough-0.5.zip
 
 ## 6. Version & release
 
-- Version: **0.5.0** (shown as “v0.5.0”, release file `release/Polaroid-Flythrough-0.5.zip`).
-- **After every change:** bump the version (e.g. 0.5.0 → 0.5.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Polaroid-Flythrough-<major>.<minor>.zip`). Older zips stay where they are. The project is versioned locally with Git (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8); there is no remote.
+- Version: **0.6.0** (shown as “v0.6.0”, release file `release/Polaroid-Flythrough-0.6.zip`).
+- **After every change:** bump the version (e.g. 0.6.0 → 0.6.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Polaroid-Flythrough-<major>.<minor>.zip`). Older zips stay where they are. The project is versioned locally with Git (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8); there is no remote.
 - The zip contains source code, the prebuilt `dist/` (incl. `dist/licenses/`), the mini web server, installer/start scripts, documentation, licenses (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/`) and tests – **without** `node_modules`, `release/`, `logs/` and test artifacts (83 files, 0.63 MB, 1.9 MB unpacked).
 - Rebuild: `npm run release`. Procedure and check: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8.
 

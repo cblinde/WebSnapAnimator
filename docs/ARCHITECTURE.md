@@ -1,6 +1,6 @@
 # Architecture & technical reference
 
-This page describes how Polaroid Flythrough v0.5.0 is built: modules, data flow, responsibilities, algorithms, memory management and the places where you would extend it.
+This page describes how Polaroid Flythrough v0.6.0 is built: modules, data flow, responsibilities, algorithms, memory management and the places where you would extend it.
 
 ## 1. Overview
 
@@ -51,13 +51,13 @@ Basic rules:
 | `src/polaroid/atlas.ts` | 137 | Shelf packer: distributes generated cards onto as few texture pages as possible (≤ 4096 px) and returns UV rectangles. |
 | `src/scene/layoutEngine.ts` | 187 | Seedable 3D distribution (tunnel or shot) with deterministic PRNG, overlap damping and camera clearance; hands motion modes to `motion.ts`. |
 | `src/scene/motion.ts` | 299 | Motion modes (rain, pile, orbit, carousel): base placements, camera extents, closed-form card pose `motionCardPose(layout, i, u)`. |
-| `src/scene/cameraRig.ts` | 192 | Flight path in closed form (analytic ellipse sway instead of a spline), speed factor (`flightDuration`), roll, look-ahead, fade range, progress parameter `u(time)`; motion-mode camera poses. |
+| `src/scene/cameraRig.ts` | 197 | Flight path in closed form (analytic ellipse sway instead of a spline), speed factor (`flightDuration`), roll, look-ahead, fade range, progress parameter `u(time)`; motion-mode camera poses. |
 | `src/scene/sceneManager.ts` | 566 | Three.js scene: renderer, lights, card meshes incl. loop copies, backdrop (upright, parallax), distance fade, motion-mode card poses per loop position, `renderAt()`, disposal, diagnostic counters. |
 | `src/export/capabilities.ts` | 410 | Profiles, codec check (`canEncodeVideo`), export plan with alpha/matte decision, all wording (summary, hint, warnings), bitrate and file names. |
 | `src/export/videoExporter.ts` | 305 | Runs the export: WebCodecs + mediabunny with frame stepping, MediaRecorder fallback, progress, cancel, download. |
 | `src/util/math.ts` | 45 | `mulberry32`, `hashSeed`, `clamp`, `lerp`, `smoothstep`, `mod`. |
 | `src/util/async.ts` | 52 | `yieldToMain` (MessageChannel), `yieldForPaint` (rAF with timeout), `formatBytes`, `formatSeconds`. |
-| `src/version.ts` | 3 | `APP_VERSION = '0.5.0'`, `APP_NAME`. |
+| `src/version.ts` | 3 | `APP_VERSION = '0.6.0'`, `APP_NAME`. |
 | `src/styles.css` | 1360 | Entire layout (dark panel, stage, dialogs, license dialog, responsive behaviour; block “Mobile & Touch”: drawer, backdrop, touch sizes, full-screen dialogs below 620 px, safe-area insets). |
 | `index.html` | 416 | Static markup, two `<template>` copies of the export controls (panel and dialog), license dialog, file inputs, backdrop button, viewport/PWA meta, manifest and icon links, phone hint in the empty state, “Reset” section with the reset button. |
 | `public/manifest.webmanifest`, `public/icons/` | 4 | PWA manifest (name, icons, `standalone`, theme/background colour) and three PNG icons (192, 512, Apple touch); copied to `dist/`. Created with `scripts/make-icons.ps1`. |
@@ -200,7 +200,7 @@ For both modes (`θ = 2π · u`, one wave per pass):
 
 - Look-at target: `position + dir · lookAhead` (default 4.5 units).
 - Roll: `roll = rollDeg · sin(2π · waves · u + rollPhase)`, `waves = 2` in the tunnel (seamless), `1.5` in the shot.
-- Fade: `fadeEnd = max(6, spacing · (2 + 12 · fadeStrength))`, `fadeStart = 0.55 · fadeEnd`. Without fade both are infinite.
+- Fade (tunnel and shot only): `fadeEnd = max(6, spacing · (2 + 12 · fadeStrength))`, `fadeStart = 0.55 · fadeEnd`. Without fade, and in every motion mode, both are infinite. Reason: the range grows with the depth spacing, so in Rain, Pile, Orbit and Carousel a small spacing or a low fade strength would fade cards that are simply far from the camera and make overlapping cards semi-transparent. The motion modes use only their own opacity (`motionCardPose().opacity`: rain edge fade, pile landing fade and heap fade-out).
 
 The camera speed follows as distance / flight duration with `flight duration = flightDuration(camera) = camera.duration / camera.speed` (shown in the panel under “Spatial layout”, including “speed ×”). The speed factor (`camera.speed`, 0.25–3) flies the same path faster or slower: `CameraRig`, timeline, playback, `planForSettings()` (video length and frames) and `travelSpeed()` all use `flightDuration()`; the loop stays seamless for every factor because one full round (period, sway, roll) is complete after `duration / speed` seconds.
 

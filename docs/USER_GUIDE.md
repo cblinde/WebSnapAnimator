@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.5.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Polaroid Flythrough v0.6.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.5.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.6.zip`.
 2. Double-click `Polaroid-Flythrough.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.5.0   [Add photos] [Export video] [☰]  │
+│ Top bar:  Polaroid Flythrough v0.6.0   [Add photos] [Export video] [☰]  │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -117,7 +117,7 @@ Below the section there is an info line, e.g. "7 cards in the tunnel (period 23.
 
 #### Motion modes
 
-Rain, Pile, Orbit and Carousel add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. In Orbit and Carousel the far side of the cards faces the camera; the "Back side" option under "Polaroid frame" decides whether that side stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap.
+Rain, Pile, Orbit and Carousel add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. In Orbit and Carousel the far side of the cards faces the camera; the "Back side" option under "Polaroid frame" decides whether that side stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap. The "Fade" option (distance fade) only acts in Endless tunnel and Finite shot: in a motion mode all cards stay fully opaque and fade only where the mode itself fades them (Rain at the top and bottom edges, Pile at the landing and at the end of the loop).
 
 | Mode | What happens |
 | --- | --- |
@@ -140,7 +140,7 @@ The app pushes cards at the same depth apart and keeps a clear space around the 
 | Gentle sway | 0 – 1 | 0.60 | Calm sideways glide of the camera: one smooth ellipse per pass (seamless in the tunnel), constant forward speed. The camera looks almost straight along the corridor and leans only slightly into the direction of motion – it does not pan. In the preview never so strong that the camera passes through a card. |
 | Roll | 0 – 12° | 4.0° | Gentle tilting of the camera around the view axis |
 | Look-ahead | 1 – 10 | 4.5 | How far the camera looks in the flight direction; affects the view of the cards |
-| Gently fade out far cards (fade) | On/Off | On | Cards far away fade out softly into transparency |
+| Gently fade out far cards (fade) | On/Off | On | Cards far away fade out softly into transparency. Works in Endless tunnel and Finite shot; the motion modes (Rain, Pile, Orbit, Carousel) keep cards opaque and fade only at their own edges |
 | Fade strength | 0.15 – 1 | 0.50 | How far the view reaches: end ≈ depth spacing · (2 + 12 · strength) |
 
 Tunnel: position and view direction match exactly at the start and end of the loop. Shot: the camera starts before the first card and ends after the last one.
@@ -323,7 +323,7 @@ Examples:
 | 4K export takes long or stutters | Normal without GPU acceleration. Keep the tab visible and let the export run in Chrome/Edge. Alternatively use Full HD. |
 | 4K export with alpha | Works, but is slower (two encoders). Progress stays visible in the interface. |
 | A photo is not accepted | Unsupported format (allowed: JPEG, PNG, WebP, AVIF) or the file is damaged. The toast names the file. AVIF needs a browser with an AVIF decoder (Chrome/Edge). |
-| Only parts of the photos are visible | 400-photo limit, or `Fade`/`Fade strength` fades out cards far away. Increase the fade strength or turn fade off. |
+| Only parts of the photos are visible | 400-photo limit, or in tunnel/shot `Fade`/`Fade strength` fades out cards far away. Increase the fade strength or turn fade off. (In the motion modes the distance fade is always off.) |
 | After removing a photo, the layout of the others changes | The seed stays, but the count changes (period in the tunnel, distance in the shot). With the same count and the same seed, the layout is identical. Existing photos keep their random streams; the overlap damping redistributes. |
 | Space does not toggle playback | A control has the focus (e.g. the slider you clicked last). Click on the stage or press `Tab` until nothing is focused. |
 | `F`, `L`, `←`, `→` do not work | A dialog is open or an input field has the focus. |

@@ -4,6 +4,7 @@ import { CameraRig } from '../../src/scene/cameraRig';
 import { CARD_RADIUS, computeLayout, type LayoutResult } from '../../src/scene/layoutEngine';
 import { MOTION_MODES, isMotionMode, motionCardPose } from '../../src/scene/motion';
 import { DEFAULT_SETTINGS, isLoopingMode, type CameraSettings, type LayoutMode, type LayoutSettings } from '../../src/types';
+import { smoothstep } from '../../src/util/math';
 
 const baseLayout: LayoutSettings = { ...DEFAULT_SETTINGS.layout };
 const baseCamera: CameraSettings = { ...DEFAULT_SETTINGS.camera };
@@ -249,6 +250,45 @@ describe('motion modes', () => {
       }
       expect(overlappingPairs).toBeGreaterThan(0);
     }
+  });
+
+  it('distance fade is off in the motion modes, so overlapping cards never turn transparent', () => {
+    // Small depth spacing and low fade strength make the corridor fade range very
+    // short (fadeEnd < 10); the motion modes must ignore it and use only their own opacity.
+    for (const mode of MOTION_MODES) {
+      const layout = makeLayout(mode, 24, { spacing: 1.8 });
+      const rig = makeRig(layout, { fade: true, fadeStrength: 0.15 });
+      expect(rig.fadeStart).toBe(Infinity);
+      expect(rig.fadeEnd).toBe(Infinity);
+    }
+    // Tunnel (and shot) still fade as before.
+    const tunnel = makeRig(makeLayout('tunnel', 24, { spacing: 1.8 }), { fade: true, fadeStrength: 0.15 });
+    expect(Number.isFinite(tunnel.fadeEnd)).toBe(true);
+    expect(tunnel.fadeEnd).toBeLessThan(10);
+    const shot = makeRig(makeLayout('shot', 24, { spacing: 1.8 }), { fade: true, fadeStrength: 0.15 });
+    expect(shot.fadeEnd).toBeCloseTo(tunnel.fadeEnd, 9);
+    // Orbit and carousel cards stay fully opaque at every loop position.
+    for (const mode of ['orbit', 'carousel'] as const) {
+      const layout = makeLayout(mode, 24, { spacing: 1.8 });
+      for (const u of [0, 0.2, 0.4, 0.7]) {
+        for (let i = 0; i < 24; i++) expect(motionCardPose(layout, i, u).opacity).toBe(1);
+      }
+    }
+    // Rain only fades at the top/bottom wrap edges; away from the edges it is fully opaque.
+    const rain = makeLayout('rain', 24, { spacing: 1.8 });
+    let interior = 0;
+    for (const u of [0.1, 0.4, 0.7]) {
+      for (let i = 0; i < 24; i++) {
+        const p = (u + rain.cards[i].y) % 1;
+        const expected = smoothstep(0, 0.06, p) * (1 - smoothstep(0.94, 1, p));
+        expect(motionCardPose(rain, i, u).opacity).toBeCloseTo(expected, 9);
+        if (p > 0.06 && p < 0.94) {
+          interior++;
+          expect(motionCardPose(rain, i, u).opacity).toBe(1);
+        }
+      }
+    }
+    expect(interior).toBeGreaterThan(10);
   });
 
   it('speed factor changes the playback rate of the motion modes too', () => {

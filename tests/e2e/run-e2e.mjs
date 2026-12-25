@@ -258,7 +258,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.5.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.6.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -1188,7 +1188,9 @@ await test('LAN mode: server reports phone addresses and serves app, manifest an
   let out = '';
   proc.stdout.on('data', (d) => { out += String(d); });
   try {
-    for (let i = 0; i < 80 && !(out.includes('Phone:') || out.includes('no network address')); i++) await new Promise((r) => setTimeout(r, 100));
+    // Wait for the complete block (the firewall note comes after the phone addresses);
+    // checking right after the first "Phone:" line was a stream-chunk race.
+    for (let i = 0; i < 80 && !out.includes('Press Ctrl+C to stop'); i++) await new Promise((r) => setTimeout(r, 100));
     check(out.includes(`http://127.0.0.1:${lanPort}/`), `Local URL in the output: ${out}`);
     check(out.includes('open on a phone in the same Wi-Fi'), `Phone hint in the output: ${out}`);
     check(out.includes('firewall'), `Firewall hint in the output: ${out}`);
@@ -1815,6 +1817,46 @@ await test('Motion modes: rain, pile, orbit and carousel move cards or camera, l
     check(dist3(r.a.cam, r.end.cam) < 1e-6, `${mode}: camera wraps seamlessly (delta ${dist3(r.a.cam, r.end.cam)})`);
     check(r.a.cards.every((card, i) => dist3(card.p, r.end.cards[i].p) < 1e-6), `${mode}: cards wrap seamlessly`);
   }
+  // Distance fade is off in the motion modes: a short corridor fade range (small depth
+  // spacing, low fade strength) must not turn overlapping cards semi-transparent.
+  await setSetting('layout.spacing', 1.8);
+  await setSetting('camera.fadeStrength', 0.15);
+  for (const mode of ['rain', 'orbit', 'pile', 'carousel']) {
+    await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
+    await page.waitForFunction((m) => window.__polaroidApp.controller.layout.mode === m, mode, { timeout: 10000 });
+    const o = await state((m) => {
+      const c = window.__polaroidApp.controller;
+      const D = c.settings.camera.duration;
+      const n = c.layout.cards.length;
+      const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+      let checked = 0;
+      let minOpacity = 1;
+      for (const t of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+        c.scene.renderAt(t * D, null);
+        const w = (t % 1);
+        for (let i = 0; i < n; i++) {
+          const mesh = c.scene.getCardMesh(i);
+          let full = true;
+          if (m === 'rain') {
+            const p = (w + c.layout.cards[i].y) % 1;
+            full = p > 0.06 && p < 0.94;
+          } else if (m === 'pile') {
+            const start = (i / n) * 0.66;
+            full = w >= start + 0.16 && w <= 0.93;
+          }
+          if (!full) continue;
+          checked++;
+          minOpacity = Math.min(minOpacity, mesh.material.opacity);
+        }
+      }
+      c.scene.renderAt(0.45 * D, null);
+      return { fadeStart: c.scene.rig.fadeStart, fadeEnd: c.scene.rig.fadeEnd, checked, minOpacity };
+    }, mode);
+    check(!Number.isFinite(o.fadeStart) && !Number.isFinite(o.fadeEnd), `${mode}: distance fade is off (${o.fadeStart}, ${o.fadeEnd})`);
+    check(o.checked > 0 && o.minOpacity === 1, `${mode}: away from the mode's own fade, cards stay fully opaque (${JSON.stringify(o)})`);
+  }
+  await setSetting('layout.spacing', 3.4);
+  await setSetting('camera.fadeStrength', 0.5);
   // Back to the default mode and state for the final test.
   await page.locator('#panel [data-setting="layout.mode"]').selectOption('tunnel');
   await setSetting('camera.duration', 14);
