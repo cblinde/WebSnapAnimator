@@ -20,8 +20,8 @@ function makeRig(layout: LayoutResult, camera: Partial<CameraSettings> = {}, see
 }
 
 describe('motion modes', () => {
-  it('the four motion modes are detected and counted as loop modes; shot is finite, tunnel loops', () => {
-    expect([...MOTION_MODES]).toEqual(['rain', 'pile', 'orbit', 'carousel']);
+  it('the seven motion modes are detected and counted as loop modes; shot is finite, tunnel loops', () => {
+    expect([...MOTION_MODES]).toEqual(['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp']);
     for (const mode of MOTION_MODES) {
       expect(isMotionMode(mode)).toBe(true);
       expect(isLoopingMode(mode)).toBe(true);
@@ -267,8 +267,8 @@ describe('motion modes', () => {
     expect(tunnel.fadeEnd).toBeLessThan(10);
     const shot = makeRig(makeLayout('shot', 24, { spacing: 1.8 }), { fade: true, fadeStrength: 0.15 });
     expect(shot.fadeEnd).toBeCloseTo(tunnel.fadeEnd, 9);
-    // Orbit and carousel cards stay fully opaque at every loop position.
-    for (const mode of ['orbit', 'carousel'] as const) {
+    // Orbit, carousel, bloom and wave cards stay fully opaque at every loop position.
+    for (const mode of ['orbit', 'carousel', 'bloom', 'wave'] as const) {
       const layout = makeLayout(mode, 24, { spacing: 1.8 });
       for (const u of [0, 0.2, 0.4, 0.7]) {
         for (let i = 0; i < 24; i++) expect(motionCardPose(layout, i, u).opacity).toBe(1);
@@ -289,6 +289,119 @@ describe('motion modes', () => {
       }
     }
     expect(interior).toBeGreaterThan(10);
+  });
+
+  it('bloom: cards gather in the centre at u = 0, burst out at u = 0.5, come back and wrap seamlessly', () => {
+    const layout = makeLayout('bloom', 16);
+    const R = layout.extent!.radius;
+    const dist = (i: number, u: number): number => {
+      const p = motionCardPose(layout, i, u);
+      return Math.hypot(p.x, p.y, p.z);
+    };
+    for (let i = 0; i < layout.cards.length; i++) {
+      expect(dist(i, 0)).toBeLessThan(0.7);
+      expect(dist(i, 0.5)).toBeGreaterThan(R * 0.75);
+      expect(dist(i, 0.5)).toBeLessThanOrEqual(R * 1.15);
+      expect(dist(i, 0.25)).toBeGreaterThan(dist(i, 0.1));
+      expect(dist(i, 0.75)).toBeLessThan(dist(i, 0.5));
+      // Smooth wrap: the pose just before u = 1 is (almost) the pose at u = 0.
+      const end = motionCardPose(layout, i, 0.999999);
+      const start = motionCardPose(layout, i, 0);
+      expect(Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z)).toBeLessThan(0.02);
+      expect(end.opacity).toBe(1);
+      // The card faces outward from the centre (front normal points away from the middle).
+      const mid = motionCardPose(layout, i, 0.5);
+      const nrm = { x: Math.sin(layout.cards[i].ry), z: Math.cos(layout.cards[i].ry) };
+      expect(nrm.x * mid.x + nrm.z * mid.z).toBeGreaterThan(-0.05);
+    }
+    // Camera fixed in front of the cluster, looking at its centre; seamless loop.
+    const rig = makeRig(layout, { sway: 0.6 });
+    const cam = rig.getPose(3.5).position;
+    expect(cam.z).toBeGreaterThan(R + 2);
+    expect(Math.abs(cam.x)).toBeLessThan(1);
+    const target = rig.getPose(3.5).target;
+    expect(Math.hypot(target.x, target.y, target.z)).toBeLessThan(0.01);
+    expect(rig.getPose(0).position.distanceTo(rig.getPose(14).position)).toBeLessThan(1e-9);
+    // A big set bursts wider than a small one.
+    expect(makeLayout('bloom', 200).extent!.radius).toBeGreaterThan(R);
+  });
+
+  it('wave: cards keep their grid spot, bob up and down and in depth, stay opaque and wrap seamlessly', () => {
+    const layout = makeLayout('wave', 12);
+    const wave = Math.max(0.55, layout.spacing * 0.34) * 1.2;
+    let moved = 0;
+    for (let i = 0; i < layout.cards.length; i++) {
+      const base = layout.cards[i];
+      for (const u of [0, 0.125, 0.3, 0.55, 0.8]) {
+        const p = motionCardPose(layout, i, u);
+        expect(p.x).toBe(base.x);
+        expect(Math.abs(p.y - base.y)).toBeLessThanOrEqual(wave * 0.55 + 1e-9);
+        expect(Math.abs(p.z)).toBeLessThanOrEqual(wave * 1.15 + 1e-9);
+        expect(p.opacity).toBe(1);
+        for (const v of [p.x, p.y, p.z, p.rx, p.ry, p.rz]) expect(Number.isFinite(v)).toBe(true);
+      }
+      const a = motionCardPose(layout, i, 0);
+      const b = motionCardPose(layout, i, 0.125);
+      if (Math.abs(b.z - a.z) > 0.1 || Math.abs(b.y - a.y) > 0.1) moved++;
+      // Smooth wrap at u = 0 / u = 1.
+      const end = motionCardPose(layout, i, 0.999999);
+      expect(Math.abs(end.z - a.z)).toBeLessThan(0.01);
+      expect(Math.abs(end.y - a.y)).toBeLessThan(0.01);
+      // Cards face the camera (fronts visible).
+      expect(Math.abs(base.ry)).toBeLessThanOrEqual(0.15);
+      expect(Math.abs(base.rx)).toBeLessThanOrEqual(0.13);
+    }
+    expect(moved).toBeGreaterThan(6);
+    // Camera in front of the sheet, looking at its centre; gentle push and pull; seamless loop.
+    const rig = makeRig(layout, { sway: 0.6 });
+    const cam = rig.getPose(2).position;
+    expect(cam.z).toBeGreaterThan(4);
+    expect(Math.abs(cam.x)).toBeLessThan(1);
+    const target = rig.getPose(2).target;
+    expect(Math.hypot(target.x, target.y, target.z)).toBeLessThan(0.01);
+    expect(rig.getPose(0).position.distanceTo(rig.getPose(14).position)).toBeLessThan(1e-9);
+    // More cards make a wider sheet: the camera moves back.
+    const big = makeLayout('wave', 200);
+    expect(big.extent!.radius).toBeGreaterThan(layout.extent!.radius);
+    expect(big.extent!.camDistance).toBeGreaterThan(layout.extent!.camDistance);
+  });
+
+  it('warp: cards start far behind, rush towards and past the camera, fade at both ends and wrap seamlessly', () => {
+    const layout = makeLayout('warp', 16);
+    const FAR = 24;
+    for (let i = 0; i < layout.cards.length; i++) {
+      const phase = layout.cards[i].z;
+      expect(phase).toBeGreaterThanOrEqual(0);
+      expect(phase).toBeLessThan(1);
+      // Below the camera and in front of it at every loop position.
+      for (const u of [0, 0.2, 0.5, 0.8, 0.99]) expect(motionCardPose(layout, i, u).z).toBeLessThan(0);
+      // Travel: over a tenth of the loop the card moves towards the camera by about FAR * 0.1.
+      const uA = (0.3 - phase + 1) % 1;
+      const a = motionCardPose(layout, i, uA);
+      const b = motionCardPose(layout, i, uA + 0.1);
+      expect(b.z - a.z).toBeCloseTo(FAR * 0.985 * 0.1, 6);
+      expect(a.opacity).toBe(1);
+      // Fade in far away and fade out just before the lens.
+      expect(motionCardPose(layout, i, (0.005 - phase + 1) % 1).opacity).toBeLessThan(0.05);
+      expect(motionCardPose(layout, i, (0.99 - phase + 1) % 1).opacity).toBeLessThan(1e-6);
+      // Smooth wrap at u = 0 / u = 1.
+      const end = motionCardPose(layout, i, 0.999999);
+      const start = motionCardPose(layout, i, 0);
+      expect(Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z)).toBeLessThan(0.02);
+    }
+    // Camera at z = 0 looking down -Z; seamless loop.
+    const rig = makeRig(layout, { sway: 0.6 });
+    const cam = rig.getPose(3).position;
+    expect(cam.z).toBe(0);
+    expect(rig.getPose(3).target.z).toBeLessThan(-3);
+    expect(rig.getPose(0).position.distanceTo(rig.getPose(14).position)).toBeLessThan(1e-9);
+    // Cards never come closer to the camera than the end of the fade-out zone.
+    for (let i = 0; i < layout.cards.length; i++) {
+      for (const u of [0, 0.25, 0.5, 0.75]) {
+        const p = motionCardPose(layout, i, u);
+        expect(p.z).toBeLessThanOrEqual(-FAR * (1 - 0.985) + 1e-9);
+      }
+    }
   });
 
   it('speed factor changes the playback rate of the motion modes too', () => {

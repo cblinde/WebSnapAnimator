@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Motion modes: "rain", "pile", "orbit" and "carousel".
+ * Motion modes: "rain", "pile", "orbit", "carousel", "bloom", "wave" and "warp".
  *
  * In these modes the camera and/or the cards move over one loop (one flight
  * duration, u in [0, 1]). Everything is analytic and deterministic: the pose of
@@ -16,17 +16,26 @@
  *              the cloud once per loop.
  *  - carousel: photos stand on a round, tiered rack that turns once per loop
  *              in front of the camera (fronts face outward, back side is culled).
+ *  - bloom:    the photos form a tight cluster in the middle, burst out into a
+ *              ball of cards facing outward and gather back in, like a
+ *              heartbeat; the camera stays in front of the cluster.
+ *  - wave:     the photos float on a sheet in front of the camera; a travelling
+ *              wave runs across the sheet so the cards bob up and down and in
+ *              depth, leaning with the wave.
+ *  - warp:     the photos rush from far behind towards and past the camera
+ *              (flights through a star field); they fade in far away and fade
+ *              out just before they reach the lens.
  */
 import type { LayoutMode, LayoutSettings } from '../types';
 import { hashSeed, mod, mulberry32, smoothstep } from '../util/math';
 import { CARD_HEIGHT, CARD_RADIUS, type CardPlacement, type LayoutResult } from './layoutEngine';
 
-export type MotionMode = 'rain' | 'pile' | 'orbit' | 'carousel';
+export type MotionMode = 'rain' | 'pile' | 'orbit' | 'carousel' | 'bloom' | 'wave' | 'warp';
 
-export const MOTION_MODES: readonly MotionMode[] = ['rain', 'pile', 'orbit', 'carousel'];
+export const MOTION_MODES: readonly MotionMode[] = ['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp'];
 
 export function isMotionMode(mode: LayoutMode): mode is MotionMode {
-  return mode === 'rain' || mode === 'pile' || mode === 'orbit' || mode === 'carousel';
+  return mode === 'rain' || mode === 'pile' || mode === 'orbit' || mode === 'carousel' || mode === 'bloom' || mode === 'wave' || mode === 'warp';
 }
 
 /** Geometry derived by the layout for the motion modes (used by the camera rig). */
@@ -56,6 +65,10 @@ const TAU = Math.PI * 2;
 /** Pile: lowest card height above the ground and the height of one stacked card layer. */
 const PILE_BASE_Y = 0.07;
 const PILE_LAYER = 0.07;
+/** Warp: depth at which the photos appear; they travel from -WARP_FAR to the camera at z = 0. */
+const WARP_FAR = 24;
+/** Warp: share of the depth the cards cover; the last bit before the lens is the fade-out zone. */
+const WARP_TRAVEL = 0.985;
 
 // Separate random streams for layout (tag ...01) and motion (tag ...02) so the
 // phases of a card are independent of its placement but still deterministic.
@@ -66,6 +79,12 @@ const TAG_PILE_MOTION = 0x911e02;
 const TAG_ORBIT_LAYOUT = 0x0b17a1;
 const TAG_CAROUSEL_LAYOUT = 0xca2001;
 const TAG_CAROUSEL_MOTION = 0xca2002;
+const TAG_BLOOM_LAYOUT = 0xb10001;
+const TAG_BLOOM_MOTION = 0xb10002;
+const TAG_WAVE_LAYOUT = 0x3a7e01;
+const TAG_WAVE_MOTION = 0x3a7e02;
+const TAG_WARP_LAYOUT = 0x3a9b01;
+const TAG_WARP_MOTION = 0x3a9b02;
 
 export interface BuiltMotion {
   cards: CardPlacement[];
@@ -173,6 +192,90 @@ export function buildMotionCards(
         camHeight: 0.6 + ry * 0.35,
         camDistance: 0,
       },
+    };
+  }
+
+  if (mode === 'bloom') {
+    const avgScale = (scaleLo + scaleHi) / 2;
+    // Burst radius: grows a little with the photo count so a big set still fits around one card.
+    const burst = Math.max(2.6, s.spreadX + CARD_RADIUS * avgScale * Math.cbrt(Math.max(1, n)) * 0.9);
+    for (let i = 0; i < n; i++) {
+      const rng = mulberry32(hashSeed(seed, i, TAG_BLOOM_LAYOUT));
+      const scale = rand(rng);
+      // Direction on a slightly flattened ball (y squashed to 0.78, so the burst
+      // stays inside the wide video frame); base.x/y/z hold this direction.
+      const up = rng() * 2 - 1;
+      const ang = rng() * TAU;
+      const ring = Math.sqrt(Math.max(0, 1 - up * up));
+      const dx = ring * Math.cos(ang);
+      const dy = up * 0.78;
+      const dz = ring * Math.sin(ang);
+      // Face outward from the centre (front normal points away from the middle).
+      const ry = Math.atan2(dx, dz) + (rng() * 2 - 1) * 0.2;
+      const rx = -Math.asin(Math.max(-1, Math.min(1, dy))) + (rng() * 2 - 1) * 0.15;
+      const rz = (rng() * 2 - 1) * 0.5;
+      cards.push({ x: dx, y: dy, z: dz, rx, ry, rz, scale });
+    }
+    return {
+      cards,
+      extent: {
+        radius: burst,
+        height: burst * 0.78,
+        camHeight: burst * 0.1,
+        camDistance: burst * 1.9 + 3.2,
+      },
+    };
+  }
+
+  if (mode === 'wave') {
+    // Staggered-looking sheet of cards in the XY plane (facing +Z), centred on the origin.
+    const gap = Math.max(1.9, s.spacing * 0.62);
+    const cols = Math.max(1, Math.ceil(Math.sqrt(Math.max(1, n) * 1.6)));
+    const rows = Math.max(1, Math.ceil(n / cols));
+    for (let i = 0; i < n; i++) {
+      const rng = mulberry32(hashSeed(seed, i, TAG_WAVE_LAYOUT));
+      const scale = rand(rng);
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = (col - (cols - 1) / 2) * gap + (rng() * 2 - 1) * 0.18 * gap;
+      const y = ((rows - 1) / 2 - row) * gap * 0.86 + (rng() * 2 - 1) * 0.18 * gap;
+      const rx = (rng() * 2 - 1) * 0.12;
+      const ry = (rng() * 2 - 1) * 0.14;
+      const rz = (rng() * 2 - 1) * 0.12;
+      cards.push({ x, y, z: 0, rx, ry, rz, scale });
+    }
+    const halfW = (cols * gap) / 2 + 0.6;
+    const halfH = (rows * gap * 0.86) / 2 + 0.6;
+    return {
+      cards,
+      extent: {
+        radius: halfW,
+        height: halfH,
+        camHeight: 0,
+        // Fit the whole sheet into the view (the larger of width and height wins).
+        camDistance: Math.max(halfW / 0.8, halfH / 0.42) + 1.4,
+      },
+    };
+  }
+
+  if (mode === 'warp') {
+    // Lanes around the view axis; base.z holds the travel phase (0..1), not a depth.
+    const laneX = s.spreadX * 1.25 + 1.2;
+    const laneY = s.spreadY * 1.25 + 0.8;
+    for (let i = 0; i < n; i++) {
+      const rng = mulberry32(hashSeed(seed, i, TAG_WARP_LAYOUT));
+      const scale = rand(rng);
+      const x = (rng() * 2 - 1) * laneX;
+      const y = (rng() * 2 - 1) * laneY;
+      const phase = rng();
+      const rx = (rng() * 2 - 1) * 0.25;
+      const ry = (rng() * 2 - 1) * 0.35;
+      const rz = (rng() * 2 - 1) * 1.2;
+      cards.push({ x, y, z: phase, rx, ry, rz, scale });
+    }
+    return {
+      cards,
+      extent: { radius: Math.max(laneX, laneY), height: laneY, camHeight: 0, camDistance: 0 },
     };
   }
 
@@ -285,6 +388,64 @@ export function motionCardPose(layout: LayoutResult, index: number, u: number): 
   if (layout.mode === 'orbit') {
     // Static cloud: the camera does the moving (see CameraRig).
     return { x: base.x, y: base.y, z: base.z, rx: base.rx, ry: base.ry, rz: base.rz, opacity: 1 };
+  }
+
+  if (layout.mode === 'bloom') {
+    const rng = mulberry32(hashSeed(seed, index, TAG_BLOOM_MOTION));
+    const startR = 0.25 + 0.3 * rng();
+    const jitter = 0.9 + 0.2 * rng();
+    const spinDir = rng() < 0.5 ? -1 : 1;
+    const spinAmp = 0.25 + 0.5 * rng();
+    const spinPhase = rng();
+    const burst = layout.extent?.radius ?? 3;
+    // One heartbeat per loop: gathered at u = 0, fully burst at u = 0.5, gathered again at u = 1.
+    const pulse = 0.5 - 0.5 * Math.cos(TAU * w);
+    const r = (startR + (burst - startR) * pulse) * jitter;
+    // base.x/y/z hold the unit direction from the centre.
+    const x = base.x * r;
+    const y = base.y * r;
+    const z = base.z * r;
+    // The cards twist while they fly out and twist back when they return.
+    const rz = base.rz + spinDir * spinAmp * Math.sin(TAU * w + spinPhase * TAU);
+    const ry = base.ry + 0.12 * Math.sin(TAU * w + spinPhase * TAU);
+    return { x, y, z, rx: base.rx, ry, rz, opacity: 1 };
+  }
+
+  if (layout.mode === 'wave') {
+    const rng = mulberry32(hashSeed(seed, index, TAG_WAVE_MOTION));
+    const amp = 0.8 + 0.4 * rng();
+    const phaseOffset = rng() * 0.6;
+    const gap = Math.max(1.9, layout.spacing * 0.62);
+    // One wavelength per ~4 gaps; the wave travels along +X as u grows.
+    const k = TAU / (gap * 4.2);
+    const theta = TAU * w - base.x * k + phaseOffset;
+    const wave = Math.max(0.55, layout.spacing * 0.34) * amp;
+    const y = base.y + wave * 0.55 * Math.sin(theta + 1.1);
+    const z = base.z + wave * 1.15 * Math.sin(theta);
+    // Lean with the wave: pitch follows the depth slope, a small roll adds life.
+    const rx = base.rx + 0.22 * Math.cos(theta);
+    const ry = base.ry + 0.14 * Math.cos(theta + 0.4);
+    const rz = base.rz + 0.16 * Math.sin(theta + 0.7);
+    return { x: base.x, y, z, rx, ry, rz, opacity: 1 };
+  }
+
+  if (layout.mode === 'warp') {
+    const rng = mulberry32(hashSeed(seed, index, TAG_WARP_MOTION));
+    const spinDir = rng() < 0.5 ? -1 : 1;
+    const spinAmp = 0.6 + 1.2 * rng();
+    const swirlPhase = rng();
+    // base.z holds the travel phase; p goes 0 (far) -> 1 (at the camera).
+    const p = mod(w + base.z, 1);
+    const z = -WARP_FAR + p * WARP_FAR * WARP_TRAVEL;
+    const theta = TAU * p;
+    // A small swirl in the lane and a turn while the card rushes towards the lens.
+    const x = base.x + 0.18 * Math.sin(2 * theta + swirlPhase * TAU);
+    const y = base.y + 0.18 * Math.cos(2 * theta + swirlPhase * TAU);
+    const rx = base.rx + 0.12 * Math.sin(theta + swirlPhase * TAU);
+    const rz = base.rz + spinDir * spinAmp * p;
+    // Fade in far away and fade out just before the card reaches the camera.
+    const opacity = smoothstep(0, 0.09, p) * (1 - smoothstep(0.86, WARP_TRAVEL, p));
+    return { x, y, z, rx, ry: base.ry, rz, opacity };
   }
 
   // carousel: the whole rack turns once per loop around the Y axis.

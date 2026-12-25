@@ -258,7 +258,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.6.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.7.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -1739,14 +1739,14 @@ await test('Reset settings restores all defaults; photos and the background imag
 });
 
 section('Motion modes');
-await test('Motion modes: rain, pile, orbit and carousel move cards or camera, loop seamlessly and render non-empty frames', async () => {
+await test('Motion modes: rain, pile, orbit, carousel, bloom, wave and warp move cards or camera, loop seamlessly and render non-empty frames', async () => {
   await state(() => window.__polaroidApp.controller.clearPhotos());
   await page.setInputFiles('#file-input', ['photo_landscape_01.jpg', 'photo_portrait_02.jpg', 'photo_landscape_07.jpg'].map((f) => path.join(fixtures, f)));
   await waitFramesReady(3);
   await setSetting('camera.duration', 8);
   await setSetting('camera.speed', 1);
-  const names = { rain: 'Rain', pile: 'Pile', orbit: 'Orbit', carousel: 'Carousel' };
-  for (const mode of ['rain', 'pile', 'orbit', 'carousel']) {
+  const names = { rain: 'Rain', pile: 'Pile', orbit: 'Orbit', carousel: 'Carousel', bloom: 'Bloom', wave: 'Wave', warp: 'Warp' };
+  for (const mode of ['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp']) {
     await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
     await page.waitForFunction((m) => { const c = window.__polaroidApp.controller; return c.layout.mode === m && c.layout.cards.length === 3; }, mode, { timeout: 10000 });
     const r = await state((m) => {
@@ -1809,9 +1809,23 @@ await test('Motion modes: rain, pile, orbit and carousel move cards or camera, l
       check(r.a.cam[1] > 8 && Math.abs(r.a.cam[0]) < 1, `pile: camera looks down from above (${r.a.cam.map((v) => v.toFixed(2)).join(', ')})`);
       const flying = r.b.cards.some((card, i) => (card.visible && (!r.a.cards[i].visible || cardMoved[i] > 0.3)) || (card.visible && cardMoved[i] > 0.3));
       check(flying, `pile: a card flies in from the side (moved ${cardMoved.map((d) => d.toFixed(2)).join(', ')})`);
-    } else {
+    } else if (mode === 'carousel') {
       check(cardMoved.some((d) => d > 0.3), `carousel: cards turn with the rack (moved ${cardMoved.map((d) => d.toFixed(2)).join(', ')})`);
       check(r.a.cam[2] > 5 && Math.abs(r.a.cam[0]) < 1, `carousel: camera in front of the rack (${r.a.cam.map((v) => v.toFixed(2)).join(', ')})`);
+    } else if (mode === 'bloom') {
+      check(cardMoved.every((d) => d > 0.3), `bloom: every card bursts outward between t=0 and t=2.4 s (moved ${cardMoved.map((d) => d.toFixed(2)).join(', ')})`);
+      const nearCentre = r.a.cards.every((card) => Math.hypot(card.p[0], card.p[1], card.p[2]) < 1.2);
+      check(nearCentre, `bloom: cards gather in the centre at t=0 (${JSON.stringify(r.a.cards.map((c) => +Math.hypot(c.p[0], c.p[1], c.p[2]).toFixed(2)))})`);
+      check(r.a.cam[2] > 5 && Math.abs(r.a.cam[0]) < 1, `bloom: camera in front of the cluster (${r.a.cam.map((v) => v.toFixed(2)).join(', ')})`);
+    } else if (mode === 'wave') {
+      check(cardMoved.some((d) => d > 0.1), `wave: cards bob with the wave (moved ${cardMoved.map((d) => d.toFixed(2)).join(', ')})`);
+      check(r.a.cards.every((card, i) => Math.abs(card.p[0] - r.b.cards[i].p[0]) < 1e-6), 'wave: cards keep their column (x stays)');
+      check(r.a.cam[2] > 4 && Math.abs(r.a.cam[0]) < 1, `wave: camera in front of the sheet (${r.a.cam.map((v) => v.toFixed(2)).join(', ')})`);
+    } else {
+      const rushing = r.a.cards.some((card, i) => r.b.cards[i].p[2] > card.p[2] + 1);
+      check(rushing, `warp: cards rush towards the camera (dz ${r.a.cards.map((c, i) => +(r.b.cards[i].p[2] - c.p[2]).toFixed(2)).join(', ')})`);
+      check(r.a.cards.every((card) => card.p[2] < 0), 'warp: cards stay in front of the camera');
+      check(Math.abs(r.a.cam[2]) < 1e-9, 'warp: camera stays at z = 0');
     }
     // Seamless loop: the pose at the end of the cycle equals the start for camera and cards.
     check(dist3(r.a.cam, r.end.cam) < 1e-6, `${mode}: camera wraps seamlessly (delta ${dist3(r.a.cam, r.end.cam)})`);
@@ -1821,7 +1835,7 @@ await test('Motion modes: rain, pile, orbit and carousel move cards or camera, l
   // spacing, low fade strength) must not turn overlapping cards semi-transparent.
   await setSetting('layout.spacing', 1.8);
   await setSetting('camera.fadeStrength', 0.15);
-  for (const mode of ['rain', 'orbit', 'pile', 'carousel']) {
+  for (const mode of ['rain', 'orbit', 'pile', 'carousel', 'bloom', 'wave', 'warp']) {
     await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
     await page.waitForFunction((m) => window.__polaroidApp.controller.layout.mode === m, mode, { timeout: 10000 });
     const o = await state((m) => {
@@ -1843,6 +1857,9 @@ await test('Motion modes: rain, pile, orbit and carousel move cards or camera, l
           } else if (m === 'pile') {
             const start = (i / n) * 0.66;
             full = w >= start + 0.16 && w <= 0.93;
+          } else if (m === 'warp') {
+            const p = (w + c.layout.cards[i].z) % 1;
+            full = p > 0.09 && p < 0.86;
           }
           if (!full) continue;
           checked++;

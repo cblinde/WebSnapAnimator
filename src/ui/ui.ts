@@ -795,6 +795,9 @@ const MODE_NAMES: Record<LayoutMode, string> = {
   pile: 'Pile',
   orbit: 'Orbit',
   carousel: 'Carousel',
+  bloom: 'Bloom',
+  wave: 'Wave',
+  warp: 'Warp',
 };
 
 function fmtTime(time: number, tenths: boolean): string {

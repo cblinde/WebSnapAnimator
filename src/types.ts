@@ -2,7 +2,7 @@
 /** Shared types, defaults and limits of the application state. */
 
 export type CaptionMode = 'none' | 'index' | 'filename';
-export type LayoutMode = 'shot' | 'tunnel' | 'rain' | 'pile' | 'orbit' | 'carousel';
+export type LayoutMode = 'shot' | 'tunnel' | 'rain' | 'pile' | 'orbit' | 'carousel' | 'bloom' | 'wave' | 'warp';
 export type ResolutionId = 'hd' | 'fhd' | '4k';
 export type ExportProfileId =
   | 'auto'
@@ -13,7 +13,7 @@ export type ExportProfileId =
   | 'mp4-av1'
   | 'mediarecorder';
 export type AlphaMode = 'auto' | 'opaque';
-/** What the back of a card shows when it turns away (Orbit, Carousel, tilted cards). */
+/** What the back of a card shows when it turns away (Orbit, Carousel, Bloom, tilted cards). */
 export type CardBack = 'hidden' | 'white' | 'same' | 'other';
 /** Video and preview shape. */
 export type VideoAspect = 'landscape' | 'portrait' | 'square';

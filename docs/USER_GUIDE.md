@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.6.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Polaroid Flythrough v0.7.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.6.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.7.zip`.
 2. Double-click `Polaroid-Flythrough.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.6.0   [Add photos] [Export video] [☰]  │
+│ Top bar:  Polaroid Flythrough v0.7.0   [Add photos] [Export video] [☰]  │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -97,7 +97,7 @@ The checkbox **"Frames on"** (also key `F`) turns the frame on and off.
 | Paper color | Color picker | `#f6f3ec` | Paper color (light cream) |
 | Caption | Off / Number (#01) / File name | Number | Text in the bottom border; text that is too long is shortened |
 | Gloss | 0 – 1 | 0.35 | Light gloss gradient on the paper; also lowers the roughness of the material (shinier light) |
-| Back side | Hidden (front only) / White paper / Same photo / Another photo | Hidden | What a card shows when it turns away (Orbit, Carousel, tilted cards). "Same photo" and "Another photo" (a different photo of the pool with a similar shape) read correctly from behind. |
+| Back side | Hidden (front only) / White paper / Same photo / Another photo | Hidden | What a card shows when it turns away (Orbit, Carousel, Bloom, tilted cards). "Same photo" and "Another photo" (a different photo of the pool with a similar shape) read correctly from behind. |
 
 Paper grain (fine speckles and fibers) and a slight edge darkening are always built in; they are fixed per card, so they do not flicker when the frame is redrawn.
 
@@ -106,7 +106,7 @@ Paper grain (fine speckles and fibers) and a slight edge darkening are always bu
 | Slider | Range | Default | Effect |
 | --- | --- | --- | --- |
 | Seed | 0 – 999,999 | 4711 | Starting value for the layout. Same seed + same photos = same layout. "Reroll" picks a random value. |
-| Mode | Endless tunnel / Finite shot / Rain / Pile / Orbit / Carousel | Endless tunnel | Tunnel: the layout repeats seamlessly, the camera can fly in a loop. Shot: one pass through a finite distance. The four motion modes are described below. |
+| Mode | Endless tunnel / Finite shot / Rain / Pile / Orbit / Carousel / Bloom / Wave / Warp | Endless tunnel | Tunnel: the layout repeats seamlessly, the camera can fly in a loop. Shot: one pass through a finite distance. The seven motion modes are described below. |
 | Spread X | 1.2 – 6 | 3.20 | Width of the corridor (X direction) |
 | Spread Y | 0.8 – 4.5 | 2.10 | Height of the corridor (Y direction) |
 | Depth spacing | 1.8 – 8 | 3.40 | Distance of the cards in the flight direction (Z) |
@@ -117,7 +117,7 @@ Below the section there is an info line, e.g. "7 cards in the tunnel (period 23.
 
 #### Motion modes
 
-Rain, Pile, Orbit and Carousel add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. In Orbit and Carousel the far side of the cards faces the camera; the "Back side" option under "Polaroid frame" decides whether that side stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap. The "Fade" option (distance fade) only acts in Endless tunnel and Finite shot: in a motion mode all cards stay fully opaque and fade only where the mode itself fades them (Rain at the top and bottom edges, Pile at the landing and at the end of the loop).
+Rain, Pile, Orbit, Carousel, Bloom, Wave and Warp add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. In Orbit, Carousel and Bloom the far side of the cards faces the camera; the "Back side" option under "Polaroid frame" decides whether that side stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap. The "Fade" option (distance fade) only acts in Endless tunnel and Finite shot: in a motion mode all cards stay fully opaque and fade only where the mode itself fades them (Rain and Warp at their edges, Pile at the landing and at the end of the loop).
 
 | Mode | What happens |
 | --- | --- |
@@ -125,6 +125,9 @@ Rain, Pile, Orbit and Carousel add movement over one cycle (one flight duration;
 | Pile (photos fly onto a heap, top view) | The camera looks down at a heap from above (slightly tilted). One after another, the polaroids fly in from alternating sides, tumble through the air and land flat on the heap; later cards rest on earlier ones. After the last card has landed, the heap rests briefly and fades out; then the cycle starts again. |
 | Orbit (camera circles floating photos) | The polaroids float in a loose cloud in the middle, each facing outward from the centre. The camera circles the cloud once per cycle and looks at its centre, with a soft up-and-down drift. Photos on the far side face away and stay hidden, so you always see the fronts. |
 | Carousel (photos turn on a round rack) | The polaroids stand upright on a round rack (up to 10 per tier; more photos get more tiers). The rack turns once per cycle in front of the camera, like a lazy susan; the fronts face outward, so the cards on the near side sweep past the camera. |
+| Bloom (photos burst out and gather back) | The polaroids start as a tight cluster in the middle of the frame, burst out into a wide ball of cards facing outward and gather back in, like a heartbeat, once per cycle. The cards twist while they fly out and twist back on the way in; the camera stays in front of the cluster and looks at its centre. |
+| Wave (photos float on a rippling sheet) | The polaroids float on a sheet in front of the camera, all facing the camera. A travelling wave runs across the sheet from left to right, so the cards bob up and down and back and forth in depth and lean with the wave. With more photos the sheet gets wider and the camera moves back. |
+| Warp (photos rush past the camera) | The camera looks straight ahead while the polaroids rush towards it from far behind at different lanes, turning as they come, and fly past on all sides like a flight through a star field. They fade in far away and fade out just before they reach the lens, so the jump back to the start is invisible. |
 
 For a motion mode the info line is shorter, e.g. "9 cards · Pile · 14.0 s (speed 1.00×).", and the scene info names the mode (e.g. "Carousel").
 
@@ -140,7 +143,7 @@ The app pushes cards at the same depth apart and keeps a clear space around the 
 | Gentle sway | 0 – 1 | 0.60 | Calm sideways glide of the camera: one smooth ellipse per pass (seamless in the tunnel), constant forward speed. The camera looks almost straight along the corridor and leans only slightly into the direction of motion – it does not pan. In the preview never so strong that the camera passes through a card. |
 | Roll | 0 – 12° | 4.0° | Gentle tilting of the camera around the view axis |
 | Look-ahead | 1 – 10 | 4.5 | How far the camera looks in the flight direction; affects the view of the cards |
-| Gently fade out far cards (fade) | On/Off | On | Cards far away fade out softly into transparency. Works in Endless tunnel and Finite shot; the motion modes (Rain, Pile, Orbit, Carousel) keep cards opaque and fade only at their own edges |
+| Gently fade out far cards (fade) | On/Off | On | Cards far away fade out softly into transparency. Works in Endless tunnel and Finite shot; the motion modes (Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp) keep cards opaque and fade only at their own edges |
 | Fade strength | 0.15 – 1 | 0.50 | How far the view reaches: end ≈ depth spacing · (2 + 12 · strength) |
 
 Tunnel: position and view direction match exactly at the start and end of the loop. Shot: the camera starts before the first card and ends after the last one.
