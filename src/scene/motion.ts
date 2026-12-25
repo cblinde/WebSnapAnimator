@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Motion modes: "rain", "pile", "orbit", "carousel", "bloom", "wave" and "warp".
+ * Motion modes: "rain", "pile", "orbit", "carousel", "bloom", "wave", "warp" and "flipbook".
  *
  * In these modes the camera and/or the cards move over one loop (one flight
  * duration, u in [0, 1]). Everything is analytic and deterministic: the pose of
@@ -25,17 +25,20 @@
  *  - warp:     the photos rush from far behind towards and past the camera
  *              (flights through a star field); they fade in far away and fade
  *              out just before they reach the lens.
+ *  - flipbook: all photos share one spot in front of the camera; one card at a
+ *              time flips up from below like a page, holds briefly and flips
+ *              away upwards while the next card flips up (a thumb cinema).
  */
 import type { LayoutMode, LayoutSettings } from '../types';
 import { hashSeed, mod, mulberry32, smoothstep } from '../util/math';
 import { CARD_HEIGHT, CARD_RADIUS, type CardPlacement, type LayoutResult } from './layoutEngine';
 
-export type MotionMode = 'rain' | 'pile' | 'orbit' | 'carousel' | 'bloom' | 'wave' | 'warp';
+export type MotionMode = 'rain' | 'pile' | 'orbit' | 'carousel' | 'bloom' | 'wave' | 'warp' | 'flipbook';
 
-export const MOTION_MODES: readonly MotionMode[] = ['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp'];
+export const MOTION_MODES: readonly MotionMode[] = ['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp', 'flipbook'];
 
 export function isMotionMode(mode: LayoutMode): mode is MotionMode {
-  return mode === 'rain' || mode === 'pile' || mode === 'orbit' || mode === 'carousel' || mode === 'bloom' || mode === 'wave' || mode === 'warp';
+  return mode === 'rain' || mode === 'pile' || mode === 'orbit' || mode === 'carousel' || mode === 'bloom' || mode === 'wave' || mode === 'warp' || mode === 'flipbook';
 }
 
 /** Geometry derived by the layout for the motion modes (used by the camera rig). */
@@ -85,6 +88,7 @@ const TAG_WAVE_LAYOUT = 0x3a7e01;
 const TAG_WAVE_MOTION = 0x3a7e02;
 const TAG_WARP_LAYOUT = 0x3a9b01;
 const TAG_WARP_MOTION = 0x3a9b02;
+const TAG_FLIPBOOK_LAYOUT = 0xf11b01;
 
 export interface BuiltMotion {
   cards: CardPlacement[];
@@ -279,6 +283,21 @@ export function buildMotionCards(
     };
   }
 
+  if (mode === 'flipbook') {
+    // Every photo shares one spot in front of the camera; the flipbook turns them over in order.
+    const avgScale = (scaleLo + scaleHi) / 2;
+    for (let i = 0; i < n; i++) {
+      const rng = mulberry32(hashSeed(seed, i, TAG_FLIPBOOK_LAYOUT));
+      const ry = (rng() * 2 - 1) * 0.02;
+      const rz = (rng() * 2 - 1) * 0.02;
+      cards.push({ x: 0, y: 0, z: 0, rx: 0, ry, rz, scale: avgScale });
+    }
+    return {
+      cards,
+      extent: { radius: 1.2, height: 1.0, camHeight: 0, camDistance: 4.6 },
+    };
+  }
+
   // carousel: tiered round rack with up to 10 cards per tier, one turn per loop.
   const perRow = Math.max(1, Math.min(10, n));
   const rows = Math.max(1, Math.ceil(n / perRow));
@@ -312,6 +331,11 @@ export function buildMotionCards(
 function easeOutCubic(t: number): number {
   const k = 1 - t;
   return 1 - k * k * k;
+}
+
+/** Ease-in-out cubic: soft start and soft stop. */
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
 /**
@@ -446,6 +470,21 @@ export function motionCardPose(layout: LayoutResult, index: number, u: number): 
     // Fade in far away and fade out just before the card reaches the camera.
     const opacity = smoothstep(0, 0.09, p) * (1 - smoothstep(0.86, WARP_TRAVEL, p));
     return { x, y, z, rx, ry: base.ry, rz, opacity };
+  }
+
+  if (layout.mode === 'flipbook') {
+    // Each card owns one slot of the loop: delta = 0..1 means "on screen", >= 1 means "waiting".
+    const delta = mod(w * n - index, n);
+    if (delta >= 1) {
+      // Waiting behind the spot: lying flat, hidden.
+      return { x: 0, y: 0, z: 0, rx: Math.PI / 2, ry: base.ry, rz: base.rz, opacity: 0 };
+    }
+    // 0..0.5: flip up from edge-on to upright; 0.5..0.85: hold; 0.85..1: flip away upwards.
+    let rx: number;
+    if (delta < 0.5) rx = -(Math.PI / 2) * (1 - easeOutCubic(delta / 0.5));
+    else if (delta < 0.85) rx = 0;
+    else rx = (Math.PI / 2) * easeInOutCubic((delta - 0.85) / 0.15);
+    return { x: 0, y: 0, z: 0, rx, ry: base.ry, rz: base.rz, opacity: 1 };
   }
 
   // carousel: the whole rack turns once per loop around the Y axis.

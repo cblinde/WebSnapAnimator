@@ -1,6 +1,6 @@
 # Developer Guide
 
-For everyone who wants to build, test, change or share Polaroid Flythrough. Version 0.7.0, as of 2026-12-25.
+For everyone who wants to build, test, change or share Polaroid Flythrough. Version 0.8.0, as of 2026-12-25.
 
 ## 1. Requirements
 
@@ -113,14 +113,14 @@ See [EXPORT.md](EXPORT.md), section 11.
 
 ### Unit tests (`npm test`, Vitest, Node environment)
 
-8 files, 66 tests:
+8 files, 67 tests:
 
 | File | Tests | Checks |
 | --- | --- | --- |
 | `math.test.ts` | 3 | PRNG determinism, seed hashing, math helpers |
 | `layoutEngine.test.ts` | 11 | Seed determinism, card counts, tunnel period, shot distance, clearance, overlap, tilt/scale |
 | `cameraRig.test.ts` | 11 | Seamless loop, flight direction, clearance, shot start/end, sway/roll, fade, 0 photos without NaN, ellipse sway with constant speed and calm heading (tunnel/shot), speed factor (flight speed, half time = half path, loop seamless after duration ÷ speed) |
-| `motionModes.test.ts` | 12 | Motion modes (rain, pile, orbit, carousel, bloom, wave, warp): mode flags and loop flag, determinism with 0 and 200 cards, rain falls/fades/wraps, pile top view with sequential landing and stacking, orbit circle with outward facing, carousel turn and tiers, bloom gathers/bursts/wraps with fixed camera, wave grid/bob/opacity/fixed camera, warp rush/fade/seamless loop, speed factor; distance fade off in the motion modes (no transparency when cards overlap) |
+| `motionModes.test.ts` | 13 | Motion modes (rain, pile, orbit, carousel, bloom, wave, warp, flipbook): mode flags and loop flag, determinism with 0 and 200 cards, rain falls/fades/wraps, pile top view with sequential landing and stacking, orbit circle with outward facing, carousel turn and tiers, bloom gathers/bursts/wraps with fixed camera, wave grid/bob/opacity/fixed camera, warp rush/fade/seamless loop, flipbook one card at a time, flip up/hold/flip away, order of slots, invisible handover, single photo, fixed camera, speed factor; distance fade off in the motion modes (no transparency when cards overlap) |
 | `atlas.test.ts` | 4 | Single card, 250 mixed cards without overlap, 1/200 case, error when a card is too big |
 | `frameGenerator.test.ts` | 3 | Captions, texture edge length, cache key |
 | `capabilities.test.ts` | 17 | Profile choice, alpha/matte decision, hint levels, texts, MediaRecorder opaque, blocking, bitrate, estimated file size, file name, speed factor in the export plan (duration ÷ speed) |
@@ -136,7 +136,7 @@ Unit tests must not need browser APIs (except pure types). That is why `tests/un
 - opens the built app at 1440×900, loads fixtures through the real file input, drag & drop and `addPhotoFiles`,
 - also starts `server/serve.mjs --lan` on port 5205 (`E2E_LAN_PORT` overridable) and checks the output, manifest/icon delivery and path protection,
 - opens the app a second time in a phone context (390×844, `isMobile`, `hasTouch`, `deviceScaleFactor: 2`) and checks the drawer/backdrop, touch sizes, manifest, touch operation (upload, sort with ↑, frame switch, export in portrait),
-- checks 40 cases (list in `docs/TEST_REPORT.md`), among them seven real exports (five on the desktop, one in the phone context, one 4-second alpha export with a hidden tab), the seven motion modes (rain, pile, orbit, carousel, bloom, wave, warp: movement, seamless wrap, non-empty frame, own fade edges), card backs (white, same photo, another photo; pixel probe from the front and the back), video formats (portrait, square, landscape: plan, labels, preview shape, and a real 720×1280 portrait export), cancel, 217 photos, license dialog and keyboard, estimated file size, panel synchronisation and tab hint, speed factor, upright background image (pixel check, test image via ffmpeg), working parallax, and the reset of all settings to their defaults,
+- checks 40 cases (list in `docs/TEST_REPORT.md`), among them seven real exports (five on the desktop, one in the phone context, one 4-second alpha export with a hidden tab), the eight motion modes (rain, pile, orbit, carousel, bloom, wave, warp, flipbook: movement, seamless wrap, non-empty frame, own fade edges), card backs (white, same photo, another photo; pixel probe from the front and the back), video formats (portrait, square, landscape: plan, labels, preview shape, and a real 720×1280 portrait export), cancel, 217 photos, license dialog and keyboard, estimated file size, panel synchronisation and tab hint, speed factor, upright background image (pixel check, test image via ffmpeg), working parallax, and the reset of all settings to their defaults,
 - validates exports with `ffprobe` (codec, size, frames, duration, tags) and `ffmpeg` (full decoding, alpha plane, corner colours),
 - writes screenshots, videos, `e2e.log` and `report.json` to `tests/e2e/artifacts/` (not in Git/zip),
 - ends with exit code 0 or 1 and prints a summary.
@@ -168,16 +168,16 @@ Tips for stable tests:
 npm run build      # must pass without errors
 npm test           # 63/63
 npm run test:e2e   # 40/40, with ffprobe
-npm run release    # release/Polaroid-Flythrough-0.7.zip
+npm run release    # release/Polaroid-Flythrough-0.8.zip
 ```
 
 `scripts/build-release.mjs`:
 
 1. checks that `dist/index.html`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `Phone.cmd`, `dist/manifest.webmanifest`, `dist/icons/icon-192.png` and the three license texts in `dist/licenses/` exist,
-2. copies to a staging folder `<Temp>/polaroid-release-…/Polaroid-Flythrough-0.7/`:
+2. copies to a staging folder `<Temp>/polaroid-release-…/Polaroid-Flythrough-0.8/`:
    `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `.gitignore`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, the four `.cmd` files (`Polaroid-Flythrough.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`), `src/`, `public/` (incl. manifest and icons), `licenses/`, `server/`, `scripts/`, `docs/`, `dist/`, `tests/unit`, `tests/fixtures`, `tests/e2e/run-e2e.mjs`,
 3. writes `VERSION` (name, version, build time),
-4. packs with PowerShell `Compress-Archive` (Windows) or `zip` (POSIX) to `release/Polaroid-Flythrough-0.7.zip` and deletes the staging folder.
+4. packs with PowerShell `Compress-Archive` (Windows) or `zip` (POSIX) to `release/Polaroid-Flythrough-0.8.zip` and deletes the staging folder.
 
 Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
@@ -185,7 +185,7 @@ Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
 **Bumping the version – required after every change:** After every change to the app, bump the version and save a new release zip; older zips in `release/` stay.
 
-1. Set `package.json` and `package-lock.json` (`version`, first two entries), `src/version.ts` (`APP_VERSION`), `index.html` (comment and version badge) and the docs (version, zip name, `docs/TEST_REPORT.md`) to the new version. The zip name is built from the first two number parts: `0.7.0` → `release/Polaroid-Flythrough-0.7.zip`.
+1. Set `package.json` and `package-lock.json` (`version`, first two entries), `src/version.ts` (`APP_VERSION`), `index.html` (comment and version badge) and the docs (version, zip name, `docs/TEST_REPORT.md`) to the new version. The zip name is built from the first two number parts: `0.8.0` → `release/Polaroid-Flythrough-0.8.zip`.
 2. Run `npm run build`, `npm test`, `npm run test:e2e` (browser test 1 checks the version badge) and `npm run release`.
 3. Check the zip (see above), add numbers in `docs/TEST_REPORT.md` (size, files, date) if needed, and build the zip again.
 

@@ -46,7 +46,7 @@ export class CameraRig {
   private phaseY = 0;
   private rollAmp = 0;
   private rollPhase = 0;
-  // Motion modes only (rain, pile, orbit, carousel, bloom, wave, warp).
+  // Motion modes only (rain, pile, orbit, carousel, bloom, wave, warp, flipbook).
   private orbitPhase = 0;
   private motionExtent: MotionExtent = { radius: 5, height: 0, camHeight: 0, camDistance: 5 };
 
@@ -188,6 +188,15 @@ export class CameraRig {
       );
       target = new THREE.Vector3(0, 0, 0);
       roll = this.rollAmp * 0.45 * Math.sin(theta + this.rollPhase);
+    } else if (this.mode === 'flipbook') {
+      // Fixed camera straight in front of the flipbook spot.
+      position = new THREE.Vector3(
+        this.swayX * 0.2 * Math.sin(theta + this.phaseX),
+        this.swayY * 0.12 * Math.sin(theta + this.phaseY),
+        ext.camDistance + this.swayX * 0.08 * Math.cos(theta + this.phaseX),
+      );
+      target = new THREE.Vector3(0, 0, 0);
+      roll = this.rollAmp * 0.35 * Math.sin(theta + this.rollPhase);
     } else {
       // Carousel: fixed camera in front of the turning rack.
       position = new THREE.Vector3(

@@ -20,8 +20,8 @@ function makeRig(layout: LayoutResult, camera: Partial<CameraSettings> = {}, see
 }
 
 describe('motion modes', () => {
-  it('the seven motion modes are detected and counted as loop modes; shot is finite, tunnel loops', () => {
-    expect([...MOTION_MODES]).toEqual(['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp']);
+  it('the eight motion modes are detected and counted as loop modes; shot is finite, tunnel loops', () => {
+    expect([...MOTION_MODES]).toEqual(['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp', 'flipbook']);
     for (const mode of MOTION_MODES) {
       expect(isMotionMode(mode)).toBe(true);
       expect(isLoopingMode(mode)).toBe(true);
@@ -402,6 +402,59 @@ describe('motion modes', () => {
         expect(p.z).toBeLessThanOrEqual(-FAR * (1 - 0.985) + 1e-9);
       }
     }
+  });
+
+  it('flipbook: exactly one card is on screen at a time; it flips up, holds, flips away and the cycle wraps seamlessly', () => {
+    const n = 5;
+    const layout = makeLayout('flipbook', n);
+    for (const card of layout.cards) {
+      expect(card.x).toBe(0);
+      expect(card.y).toBe(0);
+      expect(card.z).toBe(0);
+      expect(Math.abs(card.ry)).toBeLessThanOrEqual(0.021);
+      expect(Math.abs(card.rz)).toBeLessThanOrEqual(0.021);
+      expect(card.scale).toBeCloseTo((baseLayout.scaleMin + baseLayout.scaleMax) / 2, 9);
+    }
+    for (const u of [0, 0.05, 0.1, 0.15, 0.19, 0.2, 0.33, 0.5, 0.77, 0.99]) {
+      const active: number[] = [];
+      for (let i = 0; i < n; i++) {
+        const p = motionCardPose(layout, i, u);
+        expect(p.x).toBe(0);
+        expect(p.y).toBe(0);
+        expect(p.z).toBe(0);
+        expect(Math.abs(p.rx)).toBeLessThanOrEqual(Math.PI / 2 + 1e-9);
+        expect(p.opacity === 0 || p.opacity === 1).toBe(true);
+        if (p.opacity > 0) active.push(i);
+      }
+      // Exactly one card is shown, and it is the card of the current slot (in order).
+      expect(active).toHaveLength(1);
+      expect(active[0]).toBe(Math.floor(u * n) % n);
+    }
+    // Card 0 is active for u in [0, 0.2): t = 5u.
+    expect(motionCardPose(layout, 0, 0).rx).toBeCloseTo(-Math.PI / 2, 6); // starts edge-on
+    expect(motionCardPose(layout, 0, 0.05).rx).toBeCloseTo(-(Math.PI / 2) * (1 - 0.875), 6); // flipping up
+    expect(motionCardPose(layout, 0, 0.1).rx).toBeCloseTo(0, 9); // upright
+    expect(motionCardPose(layout, 0, 0.15).rx).toBeCloseTo(0, 9); // held
+    expect(motionCardPose(layout, 0, 0.19).rx).toBeGreaterThan(0.5); // flipping away
+    expect(motionCardPose(layout, 0, 0.2 - 1e-9).rx).toBeCloseTo(Math.PI / 2, 3);
+    // Handover: at the swap both cards are edge-on, so the change is invisible.
+    expect(motionCardPose(layout, 1, 0.2).opacity).toBe(1);
+    expect(motionCardPose(layout, 1, 0.2).rx).toBeCloseTo(-Math.PI / 2, 6);
+    // The last card ends edge-on just before the loop restarts with card 0 edge-on.
+    expect(motionCardPose(layout, 4, 0.9999999).rx).toBeCloseTo(Math.PI / 2, 3);
+    expect(motionCardPose(layout, 4, 0.9999999).opacity).toBe(1);
+    // A single photo is shown all the time (flip up, hold, flip away).
+    const one = makeLayout('flipbook', 1);
+    expect(motionCardPose(one, 0, 0.6).opacity).toBe(1);
+    expect(motionCardPose(one, 0, 0.6).rx).toBeCloseTo(0, 9);
+    // Camera fixed in front of the spot, looking at it; seamless loop.
+    const rig = makeRig(layout, { sway: 0.6 });
+    const cam = rig.getPose(3.5).position;
+    expect(cam.z).toBeGreaterThan(3);
+    expect(Math.abs(cam.x)).toBeLessThan(1);
+    const target = rig.getPose(3.5).target;
+    expect(Math.hypot(target.x, target.y, target.z)).toBeLessThan(0.01);
+    expect(rig.getPose(0).position.distanceTo(rig.getPose(14).position)).toBeLessThan(1e-9);
   });
 
   it('speed factor changes the playback rate of the motion modes too', () => {

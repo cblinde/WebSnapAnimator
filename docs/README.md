@@ -1,4 +1,4 @@
-# Documentation – Polaroid Flythrough v0.7.0
+# Documentation – Polaroid Flythrough v0.8.0
 
 The detailed documentation lives here. Each page answers a different question.
 
@@ -15,12 +15,12 @@ The detailed documentation lives here. Each page answers a different question.
 
 ## At a glance
 
-- Version 0.7.0 (release file `release/Polaroid-Flythrough-0.7.zip`)
+- Version 0.8.0 (release file `release/Polaroid-Flythrough-0.8.zip`)
 - License: MIT; runtime libraries: three.js (MIT), mediabunny (MPL-2.0) – see [LICENSES.md](LICENSES.md)
 - Requirements: Node.js ≥ 20, current browser (tested: Chrome 159)
 - Start: double-click `Polaroid-Flythrough.cmd` (builds only if needed) → `http://127.0.0.1:5173/`
 - Phone: double-click `Phone.cmd` → open `Phone: http://<IP>:5173/` on the same Wi-Fi ([User guide, chapter 8](USER_GUIDE.md#8-on-the-phone))
-- Tests: 66/66 unit tests, 40/40 browser tests (incl. LAN mode, phone context 390×844, long export/tab hint, speed, background/parallax, reset, seven motion modes, card backs, video formats)
+- Tests: 67/67 unit tests, 40/40 browser tests (incl. LAN mode, phone context 390×844, long export/tab hint, speed, background/parallax, reset, eight motion modes, card backs, video formats)
 - Everything runs locally in the browser: no uploads, no external files at runtime
 
 ## Where do I find what in the project?

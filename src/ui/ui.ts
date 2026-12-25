@@ -798,6 +798,7 @@ const MODE_NAMES: Record<LayoutMode, string> = {
   bloom: 'Bloom',
   wave: 'Wave',
   warp: 'Warp',
+  flipbook: 'Flipbook',
 };
 
 function fmtTime(time: number, tenths: boolean): string {

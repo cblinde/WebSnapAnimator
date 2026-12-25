@@ -2,7 +2,7 @@
 /** Shared types, defaults and limits of the application state. */
 
 export type CaptionMode = 'none' | 'index' | 'filename';
-export type LayoutMode = 'shot' | 'tunnel' | 'rain' | 'pile' | 'orbit' | 'carousel' | 'bloom' | 'wave' | 'warp';
+export type LayoutMode = 'shot' | 'tunnel' | 'rain' | 'pile' | 'orbit' | 'carousel' | 'bloom' | 'wave' | 'warp' | 'flipbook';
 export type ResolutionId = 'hd' | 'fhd' | '4k';
 export type ExportProfileId =
   | 'auto'
