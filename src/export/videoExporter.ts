@@ -22,7 +22,7 @@ import { formatSeconds, yieldForPaint, yieldToMain } from '../util/async';
 
 export class ExportCancelledError extends Error {
   constructor() {
-    super('Export abgebrochen.');
+    super('Export cancelled.');
     this.name = 'ExportCancelledError';
   }
 }
@@ -91,8 +91,8 @@ async function exportWithWebCodecs(
     etaSeconds: null,
     elapsedSeconds: 0,
     message: plan.transparent
-      ? 'Encoder werden vorbereitet (Farbe + Alpha) …'
-      : 'Encoder werden vorbereitet …',
+      ? 'Preparing encoders (color + alpha) …'
+      : 'Preparing encoders …',
   });
 
   await output.start();
@@ -132,7 +132,7 @@ async function exportWithWebCodecs(
       fraction: 0.98,
       etaSeconds: 0,
       elapsedSeconds: (performance.now() - startedAt) / 1000,
-      message: 'Container wird abgeschlossen …',
+      message: 'Finalizing container …',
     });
     await output.finalize();
     completed = true;
@@ -148,7 +148,7 @@ async function exportWithWebCodecs(
   }
 
   const buffer = target.buffer;
-  if (!buffer) throw new Error('Der Muxer hat keine Daten geliefert.');
+  if (!buffer) throw new Error('The muxer returned no data.');
   return new Blob([buffer], { type: output.format.mimeType });
 }
 
@@ -159,7 +159,7 @@ async function exportWithMediaRecorder(
   onProgress: (p: ExportProgress) => void,
   startedAt: number,
 ): Promise<Blob> {
-  if (typeof MediaRecorder === 'undefined') throw new Error('MediaRecorder ist nicht verfügbar.');
+  if (typeof MediaRecorder === 'undefined') throw new Error('MediaRecorder is not available.');
   const stream = scene.canvas.captureStream(plan.fps);
   const mime = plan.profile.mime;
   const chunks: BlobPart[] = [];
@@ -180,7 +180,7 @@ async function exportWithMediaRecorder(
     recorder.onerror = () => {
       if (!finished) {
         finished = true;
-        reject(new Error('MediaRecorder-Fehler während der Aufnahme.'));
+        reject(new Error('MediaRecorder error during capture.'));
       }
     };
     recorder.onstop = () => {
@@ -213,7 +213,7 @@ async function exportWithMediaRecorder(
         fraction: Math.min(0.97, fraction * 0.97),
         etaSeconds: Math.max(0, plan.duration - elapsed),
         elapsedSeconds: elapsed,
-        message: `Echtzeitaufnahme ${formatSeconds(elapsed)} / ${formatSeconds(plan.duration)}`,
+        message: `Real-time capture ${formatSeconds(elapsed)} / ${formatSeconds(plan.duration)}`,
       });
       if (elapsed >= plan.duration) {
         try {
@@ -252,7 +252,7 @@ export async function exportVideo(req: ExportRequest): Promise<ExportResult> {
       fraction: 0,
       etaSeconds: null,
       elapsedSeconds: 0,
-      message: 'Export wird vorbereitet …',
+      message: 'Preparing export …',
     });
 
     let blob: Blob;
@@ -272,7 +272,7 @@ export async function exportVideo(req: ExportRequest): Promise<ExportResult> {
       fraction: 1,
       etaSeconds: 0,
       elapsedSeconds: elapsedMs / 1000,
-      message: `Fertig in ${formatSeconds(elapsedMs / 1000)} · ${(blob.size / (1024 * 1024)).toFixed(2)} MB`,
+      message: `Done in ${formatSeconds(elapsedMs / 1000)} · ${(blob.size / (1024 * 1024)).toFixed(2)} MB`,
     });
     return {
       blob,

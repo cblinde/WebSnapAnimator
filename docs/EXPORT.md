@@ -1,196 +1,196 @@
-# Video-Export – Funktionsweise, Profile und Prüfung
+# Video export – how it works, profiles and verification
 
-Diese Seite erklärt, wie der Video-Export von Polaroid Flythrough v0.2.0 arbeitet, welches Profil wann gewählt wird, wie Alpha entsteht, was die Ersatzfarbe („Matte“) bedeutet und welche Ergebnisse die Tests geliefert haben.
+This page explains how the video export of Polaroid Flythrough v0.3.0 works, which profile is chosen when, how alpha is produced, what the replacement colour (“matte”) means and which results the tests delivered.
 
-## 1. Zwei Engines
+## 1. Two engines
 
-| Engine | Wann | Eigenschaften |
+| Engine | When | Properties |
 | --- | --- | --- |
-| **WebCodecs + mediabunny** (primär) | wenn `VideoEncoder` und `VideoFrame` vorhanden sind und der Encoder das Profil unterstützt | deterministisch (Frame i bei Zeit `i / fps`), kein Frame-Verlust, Fortschritt und ETA, Abbruch, echte Alpha-Ausgabe für VP8/VP9 in WebM |
-| **MediaRecorder** (Fallback) | wenn WebCodecs fehlt oder nicht unterstützt wird, oder wenn das Profil ausdrücklich gewählt ist | Echtzeitaufnahme über `canvas.captureStream(fps)`, Dauer ≈ Videolänge, Frames können verworfen werden, **immer opak** (Ersatzfarbe) |
+| **WebCodecs + mediabunny** (primary) | when `VideoEncoder` and `VideoFrame` exist and the encoder supports the profile | deterministic (frame i at time `i / fps`), no frame loss, progress and ETA, cancel, real alpha output for VP8/VP9 in WebM |
+| **MediaRecorder** (fallback) | when WebCodecs is missing or not supported, or when the profile is chosen explicitly | real-time capture via `canvas.captureStream(fps)`, duration ≈ video length, frames may be dropped, **always opaque** (matte colour) |
 
-Der Dialog „Video exportieren“ zeigt jederzeit, welche Profile der aktuelle Browser kann (Codec-Prüfung), was geplant ist (Export-Plan inkl. **geschätzter Dateigröße**) und welche Warnungen gelten.
+The “Export video” dialog always shows which profiles the current browser supports (codec check), what is planned (export plan incl. **estimated file size**) and which warnings apply.
 
-**Wann welche Engine läuft:** WebCodecs gibt es nur in **sicheren Kontexten** (`https://…`, `http://localhost:…`, `http://127.0.0.1:…`). Wird die App z. B. auf dem Handy über `http://<LAN-IP>:5173/` geöffnet, fehlen `VideoEncoder`/`VideoFrame`; die App fällt dann automatisch auf **MediaRecorder** zurück (Echtzeit, immer opak mit Ersatzfarbe). Das ist keine Einstellung, sondern eine Browser-Regel. Für Alpha-Exporte über das Netzwerk muss die App über HTTPS ausgeliefert werden (z. B. Reverse Proxy); auf dem Rechner selbst genügt `http://127.0.0.1:5173/`.
+**Which engine runs when:** WebCodecs exists only in **secure contexts** (`https://…`, `http://localhost:…`, `http://127.0.0.1:…`). When the app is opened on a phone via `http://<LAN-IP>:5173/`, `VideoEncoder`/`VideoFrame` are missing; the app then falls back automatically to **MediaRecorder** (real time, always opaque with the matte colour). This is not a setting but a browser rule. For alpha exports over the network the app must be served via HTTPS (e.g. reverse proxy); on the computer itself `http://127.0.0.1:5173/` is enough.
 
-## 2. Ablauf eines Exports (WebCodecs)
+## 2. Flow of an export (WebCodecs)
 
-1. **Plan** (`getPlan()`): `resolveExportPlan()` hat Profil, Größe, FPS, Frameanzahl, Bitrate, Alpha/Matte und alle Texte festgelegt. Ein blockierender Plan (Profil nicht unterstützt) verhindert den Start.
-2. **Vorbereitung (Staging):** `exportVideo()` merkt sich die Vorschaugröße, stellt den Renderer auf `Breite × Höhe` mit `devicePixelRatio = 1` und meldet Phase `prepare`.
-3. **Rendern und Kodieren, Frame für Frame:**
-   - `t = i / fps` (i = 0 … frames − 1); `scene.renderAt(t, matteColor)` rendert genau diesen Zeitpunkt. Ohne Matte bleibt der Puffer transparent.
-   - `await source.add(t, 1/fps, { keyFrame: i % round(fps·2) === 0 })` gibt das Canvas an mediabunny. Dadurch entsteht alle 2 Sekunden ein Keyframe.
-   - Nach jedem Frame wird an den Main-Thread abgegeben (`yieldToMain` über `MessageChannel`), jeder 4. Frame zusätzlich mit `yieldForPaint` (wartet auf `requestAnimationFrame`, höchstens 34 ms). So bleibt die Oberfläche auch bei 4K bedienbar.
-   - Fortschritt: `fraction = min(0.97, (i+1)/frames · 0,97)`, `etaSeconds = elapsed / fraction − elapsed`.
-4. **Abschluss:** Phase `finalize` mit 98 %, `await output.finalize()`, Phase `done` mit 100 % und Meldung „Fertig in m:ss · X MB“.
-5. **Download:** `downloadBlob()` erzeugt eine Objekt-URL, klickt ein verstecktes `<a download>` an und gibt die URL nach 60 s frei. Dateiname: `polaroid-flythrough_<Breite>x<Höhe>_<fps>fps_<Profil>[_alpha].<webm|mp4>`.
-6. **Aufräumen (immer, auch bei Fehler/Abbruch):** Vorschaugröße und Pixelverhältnis wiederherstellen, Vorschau neu rendern. Bei Abbruch (`AbortSignal`) wirft der Exporter `ExportCancelledError`, `output.cancel()` räumt den Muxer auf; die Oberfläche zeigt „Export abgebrochen.“ und der Start-Button ist wieder aktiv.
+1. **Plan** (`getPlan()`): `resolveExportPlan()` has fixed profile, size, FPS, frame count, bitrate, alpha/matte and all wording. A blocking plan (profile not supported) prevents the start.
+2. **Preparation (staging):** `exportVideo()` remembers the preview size, switches the renderer to `width × height` with `devicePixelRatio = 1` and reports phase `prepare`.
+3. **Rendering and encoding, frame by frame:**
+   - `t = i / fps` (i = 0 … frames − 1); `scene.renderAt(t, matteColor)` renders exactly this moment. Without a matte the buffer stays transparent.
+   - `await source.add(t, 1/fps, { keyFrame: i % round(fps·2) === 0 })` hands the canvas to mediabunny. This produces a keyframe every 2 seconds.
+   - After every frame the main thread gets control back (`yieldToMain` via `MessageChannel`), every 4th frame additionally with `yieldForPaint` (waits for `requestAnimationFrame`, at most 34 ms). That keeps the UI responsive even at 4K.
+   - Progress: `fraction = min(0.97, (i+1)/frames · 0.97)`, `etaSeconds = elapsed / fraction − elapsed`.
+4. **Finalisation:** phase `finalize` at 98 %, `await output.finalize()`, phase `done` at 100 % with message “Done in m:ss · X MB”.
+5. **Download:** `downloadBlob()` creates an object URL, clicks a hidden `<a download>` and releases the URL after 60 s. File name: `polaroid-flythrough_<width>x<height>_<fps>fps_<profile>[_alpha].<webm|mp4>`.
+6. **Clean-up (always, also on error/cancel):** restore preview size and pixel ratio, render the preview again. On cancel (`AbortSignal`) the exporter throws `ExportCancelledError`, `output.cancel()` cleans up the muxer; the UI shows “Export cancelled.” and the start button is active again.
 
 ### Container
 
 - **WebM:** `WebMOutputFormat` (VP9, VP8, AV1).
-- **MP4:** `Mp4OutputFormat({ fastStart: 'in-memory' })` – der Index (moov) steht am Dateianfang, dadurch starten Player und Schnittprogramme sofort. H.264 (AVC) oder AV1.
+- **MP4:** `Mp4OutputFormat({ fastStart: 'in-memory' })` – the index (moov) sits at the start of the file, so players and video editors start immediately. H.264 (AVC) or AV1.
 
-### Wie kommt Alpha in die Datei?
+### How does alpha get into the file?
 
-Chrome akzeptiert im WebCodecs-`VideoEncoder` kein `alpha: 'keep'` – ein einzelner Encoder kann dort kein Alpha liefern. mediabunny löst das für VP8/VP9 in WebM so: Es kodiert die Alpha-Ebene als **zweiten VP9/VP8-Stream** und schreibt sie als WebM-`BlockAdditional` mit `AlphaMode = 1` in den Container. Der Plan setzt dafür `alpha: 'keep'` an der `CanvasSource` (was `canEncodeVideo` bestätigt) und rendert die Szene ohne Matte.
+Chrome does not accept `alpha: 'keep'` in the WebCodecs `VideoEncoder` – a single encoder cannot deliver alpha there. mediabunny solves this for VP8/VP9 in WebM as follows: it encodes the alpha plane as a **second VP9/VP8 stream** and writes it into the container as WebM `BlockAdditional` with `AlphaMode = 1`. The plan sets `alpha: 'keep'` on the `CanvasSource` for this (which `canEncodeVideo` confirms) and renders the scene without a matte.
 
-Ergebnis (per ffmpeg geprüft): `alpha_mode=1`, und die separat dekodierte Alpha-Ebene enthält transparente Pixel (0) und opake Karten (255).
+Result (checked with ffmpeg): `alpha_mode=1`, and the separately decoded alpha plane contains transparent pixels (0) and opaque cards (255).
 
-## 3. Profile
+## 3. Profiles
 
-| ID | Bezeichnung im Dialog | Container | Codec | Alpha | Engine |
+| ID | Label in the dialog | Container | Codec | Alpha | Engine |
 | --- | --- | --- | --- | --- | --- |
-| `webm-vp9` | WebM · VP9 (Alpha möglich) | `.webm` | VP9 | **ja** | WebCodecs + mediabunny |
-| `webm-vp8` | WebM · VP8 (Alpha möglich) | `.webm` | VP8 | **ja** | WebCodecs + mediabunny |
-| `webm-av1` | WebM · AV1 (ohne Alpha) | `.webm` | AV1 | nein | WebCodecs + mediabunny |
-| `mp4-avc` | MP4 · H.264 / AVC (ohne Alpha) | `.mp4` | H.264 | nein | WebCodecs + mediabunny |
-| `mp4-av1` | MP4 · AV1 (ohne Alpha) | `.mp4` | AV1 | nein | WebCodecs + mediabunny |
-| `mediarecorder` | MediaRecorder · Echtzeit-Fallback (WebM, ohne Alpha-Garantie) | `.webm`/`.mp4` | was der Browser kann | nein (immer Matte) | MediaRecorder |
+| `webm-vp9` | WebM · VP9 (alpha possible) | `.webm` | VP9 | **yes** | WebCodecs + mediabunny |
+| `webm-vp8` | WebM · VP8 (alpha possible) | `.webm` | VP8 | **yes** | WebCodecs + mediabunny |
+| `webm-av1` | WebM · AV1 (no alpha) | `.webm` | AV1 | no | WebCodecs + mediabunny |
+| `mp4-avc` | MP4 · H.264 / AVC (no alpha) | `.mp4` | H.264 | no | WebCodecs + mediabunny |
+| `mp4-av1` | MP4 · AV1 (no alpha) | `.mp4` | AV1 | no | WebCodecs + mediabunny |
+| `mediarecorder` | MediaRecorder · real-time fallback (WebM, no alpha guarantee) | `.webm`/`.mp4` | whatever the browser supports | no (always matte) | MediaRecorder |
 
-Auflösungen: HD 1280×720, Full HD 1920×1080, 4K 3840×2160. FPS: 24, 30, 60.
+Resolutions: HD 1280×720, Full HD 1920×1080, 4K 3840×2160. FPS: 24, 30, 60.
 
-Die Videolänge ist die **Flugdauer** = Kamera-Dauer ÷ Geschwindigkeit (`flightDuration()`). Beispiel: Dauer 14 s, Geschwindigkeit 2× → 7 s Video mit 210 Frames bei 30 fps. Frames, Dauer, geschätzte Größe und Dateiname folgen automatisch.
+The video length is the **flight duration** = camera duration ÷ speed (`flightDuration()`). Example: duration 14 s, speed 2× → 7 s video with 210 frames at 30 fps. Frames, duration, estimated size and file name follow automatically.
 
-### Codec-Prüfung
+### Codec check
 
-`detectCapabilities(resolution, fps)` fragt für jedes WebCodecs-Profil `canEncodeVideo(codec, { width, height, frameRate, quality: { bitrate }, alpha })`. Das Ergebnis wird pro Auflösung/FPS gecacht. Für MediaRecorder wird die erste unterstützte MIME-Art aus `video/webm;codecs=vp9`, `video/webm;codecs=vp8`, `video/webm`, `video/mp4;codecs=avc1`, `video/mp4` gewählt. Die Profilliste im Dialog zeigt ✓/✗, die Kennzeichnung „Alpha“/„ohne Alpha“ und bei Fehlern den Grund als Tooltip.
+`detectCapabilities(resolution, fps)` asks `canEncodeVideo(codec, { width, height, frameRate, quality: { bitrate }, alpha })` for every WebCodecs profile. The result is cached per resolution/FPS. For MediaRecorder the first supported MIME type from `video/webm;codecs=vp9`, `video/webm;codecs=vp8`, `video/webm`, `video/mp4;codecs=avc1`, `video/mp4` is chosen. The profile list in the dialog shows ✓/✗, the tag “Alpha”/“no alpha” and, on errors, the reason as a tooltip.
 
-## 4. Plan und Alpha-Entscheidung
+## 4. Plan and alpha decision
 
-Eingaben: Exporteinstellungen (Auflösung, FPS, Profil, Alpha-Modus, Ersatzfarbe), Fähigkeiten, ob ein Hintergrundbild gesetzt ist, und die Dauer.
+Inputs: export settings (resolution, FPS, profile, alpha mode, replacement colour), capabilities, whether a background image is set, and the duration.
 
-**Alpha-Modus:**
-- `auto` (Standard): Transparenz ist gewünscht, wenn **kein** Hintergrundbild gesetzt ist.
-- `opaque`: Der Film soll opak sein; die Ersatzfarbe wird verwendet.
+**Alpha mode:**
+- `auto` (default): transparency is wanted when **no** background image is set.
+- `opaque`: the video should be opaque; the replacement colour is used.
 
-### Automatische Profilwahl
+### Automatic profile choice
 
-| Situation | Reihenfolge |
+| Situation | Order |
 | --- | --- |
-| Alpha gewünscht (`auto`, kein Hintergrundbild) | `webm-vp9` → `webm-vp8` → sonst erstes unterstütztes Profil (opak mit Matte) |
-| Opak (Hintergrundbild oder `opaque`) | `mp4-avc` → `webm-vp9` → `webm-vp8` → `mp4-av1` → `webm-av1` → `mediarecorder` |
+| Alpha wanted (`auto`, no background image) | `webm-vp9` → `webm-vp8` → otherwise first supported profile (opaque with matte) |
+| Opaque (background image or `opaque`) | `mp4-avc` → `webm-vp9` → `webm-vp8` → `mp4-av1` → `webm-av1` → `mediarecorder` |
 
-### Entscheidungstabelle
+### Decision table
 
-| Hintergrundbild | Alpha-Modus | Profil kann Alpha? | Ergebnis | Hinweis im Dialog | Dateiname |
+| Background image | Alpha mode | Profile can do alpha? | Result | Hint in the dialog | File name |
 | --- | --- | --- | --- | --- | --- |
-| nein | `auto` | ja (VP9/VP8 mit WebCodecs) | **transparent** | „Transparenz aktiv: … schreibt echtes Alpha …“ (neutral) | `…_alpha.webm` |
-| nein | `auto` | nein | **opak mit Matte** | „Kein Alpha mit „…“ in diesem Browser. Statt stillschweigend Schwarz zu rendern, … Ersatz-Hintergrund #101014 …“ (Warnung) + bei MediaRecorder zwei Warnungen | ohne `_alpha` |
-| nein | `opaque` | egal | **opak mit Matte** | „Opaker Export gewählt: Der Film bekommt den Ersatz-Hintergrund …“ (Info) | ohne `_alpha` |
-| ja | egal | egal | **opak (Hintergrundbild)** | „Hintergrundbild aktiv: Der Export ist opak. …“ (Info) | ohne `_alpha` |
-| – | – | Profil nicht unterstützt | **blockiert** | Fehlermeldung als Hinweis (Error), Start-Button deaktiviert | – |
+| no | `auto` | yes (VP9/VP8 with WebCodecs) | **transparent** | “Transparency on: … writes real alpha …” (neutral) | `…_alpha.webm` |
+| no | `auto` | no | **opaque with matte** | “No alpha with “… ” in this browser. Instead of silently rendering black, … replacement background #101014 …” (warning) + two warnings for MediaRecorder | without `_alpha` |
+| no | `opaque` | no matter | **opaque with matte** | “Opaque export selected: the video gets the replacement background …” (info) | without `_alpha` |
+| yes | no matter | no matter | **opaque (background image)** | “Background image active: the export is opaque. …” (info) | without `_alpha` |
+| – | – | profile not supported | **blocked** | Error message as hint (error), start button disabled | – |
 
-Die Matte-Farbe ist standardmäßig `#101014` (fast schwarz, aber nicht Schwarz) und im Dialog wählbar. **Nie** wird stillschweigend ein schwarzer oder transparenter Hintergrund erzeugt, wo Opakheit erwartet wird.
+The matte colour defaults to `#101014` (almost black, but not black) and can be chosen in the dialog. **Never** is a black or transparent background produced silently where opacity is expected.
 
-**MediaRecorder ist nie „transparent“:** Alpha mit MediaRecorder hängt vom Browser ab (Chromium behält Canvas-Alpha bei WebM/VP8/VP9, andere Engines nicht) und ist nicht garantierbar. Deshalb plant die App MediaRecorder immer mit Matte. Im Test hatte die Aufnahme zwar das Tag `alpha_mode=1` (Chromium-Eigenheit), die Alpha-Ebene war aber vollständig opak (YMIN = YMAX = 255).
+**MediaRecorder is never “transparent”:** alpha with MediaRecorder depends on the browser (Chromium keeps canvas alpha for WebM/VP8/VP9, other engines do not) and cannot be guaranteed. Therefore the app always plans MediaRecorder with matte. In the test the recording did carry the tag `alpha_mode=1` (a Chromium peculiarity), but the alpha plane was fully opaque (YMIN = YMAX = 255).
 
-### Texte kommen aus dem Plan
+### Wording comes from the plan
 
-`ExportPlan` enthält `summary`, `quickSummary`, `hint`, `hintLevel` (`neutral` | `info` | `warn` | `error`), `warnings`, `blockingReason`, `bitrate` und `estimatedBytes`. Die Oberfläche setzt nur noch Klassen und Text ein. Dadurch können Hinweis und Warnungen nicht auseinanderlaufen.
+`ExportPlan` contains `summary`, `quickSummary`, `hint`, `hintLevel` (`neutral` | `info` | `warn` | `error`), `warnings`, `blockingReason`, `bitrate` and `estimatedBytes`. The UI only applies classes and text. So hint and warnings cannot drift apart.
 
-**Geschätzte Dateigröße:** `estimatedBytes = round(bitrate × Dauer / 8)`. Sie steht im Dialog-Plan (`… · Bitrate ≈ 4,4 Mbit/s · Dateigröße ≈ 2,11 MB (geschätzt)`) und in der Panel-Kurzfassung (`… · ≈ 2,11 MB`). Der Wert ist ein **Richtwert**: Die Bitrate ist eine Qualitätsvorgabe an den Encoder; die echte Größe hängt vom Bildinhalt ab (im Test: 2,11 MB geschätzt, 1,57 MB tatsächlich bei 4 s HD/30 fps VP9 mit Alpha). Der Dialog nennt ihn deshalb ausdrücklich „geschätzt“.
+**Estimated file size:** `estimatedBytes = round(bitrate × duration / 8)`. It appears in the dialog plan (`… · bitrate ≈ 4.4 Mbit/s · file size ≈ 2.11 MB (estimated)`) and in the panel summary (`… · ≈ 2.11 MB`). The value is a **rough guide**: the bitrate is a quality target for the encoder; the real size depends on the image content (in the test: 2.11 MB estimated, 1.57 MB actual for 4 s HD/30 fps VP9 with alpha). The dialog therefore calls it “estimated”.
 
 ## 5. Bitrate
 
 ```
-basis   = clamp(Breite · Höhe · FPS · 0,16, 4 000 000, 80 000 000)   [Bit/s]
-Faktor  = 1,25 für H.264 · 0,70 für AV1 · 1,0 sonst
-bitrate = round(basis · Faktor / 1000) · 1000
+base    = clamp(width · height · FPS · 0.16, 4 000 000, 80 000 000)   [bit/s]
+factor  = 1.25 for H.264 · 0.70 for AV1 · 1.0 otherwise
+bitrate = round(base · factor / 1000) · 1000
 ```
 
-| Auflösung | 24 fps VP9/VP8 | 30 fps VP9/VP8 | 60 fps VP9/VP8 | 30 fps H.264 | 30 fps AV1 |
+| Resolution | 24 fps VP9/VP8 | 30 fps VP9/VP8 | 60 fps VP9/VP8 | 30 fps H.264 | 30 fps AV1 |
 | --- | --- | --- | --- | --- | --- |
-| HD 1280×720 | 4,0 Mbit/s | 4,4 Mbit/s | 8,8 Mbit/s | 5,5 Mbit/s | 4,0 Mbit/s |
-| Full HD 1920×1080 | 8,0 Mbit/s | 10,0 Mbit/s | 19,9 Mbit/s | 12,4 Mbit/s | 7,0 Mbit/s |
-| 4K 3840×2160 | 31,8 Mbit/s | 39,8 Mbit/s | 79,6 Mbit/s | 49,8 Mbit/s | 27,9 Mbit/s |
+| HD 1280×720 | 4.0 Mbit/s | 4.4 Mbit/s | 8.8 Mbit/s | 5.5 Mbit/s | 4.0 Mbit/s |
+| Full HD 1920×1080 | 8.0 Mbit/s | 10.0 Mbit/s | 19.9 Mbit/s | 12.4 Mbit/s | 7.0 Mbit/s |
+| 4K 3840×2160 | 31.8 Mbit/s | 39.8 Mbit/s | 79.6 Mbit/s | 49.8 Mbit/s | 27.9 Mbit/s |
 
-Die Bitrate ist ein Richtwert für den Encoder (`Quality`), keine Garantie für die Dateigröße. Die **geschätzte Dateigröße** vor dem Export ist `round(bitrate × Dauer / 8)`; siehe Abschnitt 4.
+The bitrate is a target for the encoder (`Quality`), not a guarantee for the file size. The **estimated file size** before export is `round(bitrate × duration / 8)`; see section 4.
 
-## 6. Fortschritt, Abbruch, Oberfläche
+## 6. Progress, cancel, user interface
 
-Fortschrittsereignis (`ExportProgress`): `phase`, `frame`, `totalFrames`, `fraction` (0…1), `etaSeconds`, `elapsedSeconds`, `message`.
+Progress event (`ExportProgress`): `phase`, `frame`, `totalFrames`, `fraction` (0…1), `etaSeconds`, `elapsedSeconds`, `message`.
 
-| Phase | Anzeige | fraction |
+| Phase | Display | fraction |
 | --- | --- | --- |
-| `prepare` | „Vorbereitung“ | 0 |
-| `encode` | „Kodieren · Frame x / y“ + „Frame x / y · ETA m:ss“ | bis 97 % |
-| `finalize` | „Abschluss · Frame y / y“ | 98 % |
-| `done` | „Fertig“ (Balken verschwindet, Ergebniszeile erscheint) | 1 |
+| `prepare` | “Preparing” | 0 |
+| `encode` | “Encoding · frame x / y” + “frame x / y · ETA m:ss” | up to 97 % |
+| `finalize` | “Finalizing · frame y / y” | 98 % |
+| `done` | “Done” (bar disappears, result line appears) | 1 |
 
-Während des Exports sind alle Export-Steuerelemente, „Schließen“ und ✕ gesperrt; „Export abbrechen“ erscheint. Escape und Klick auf den Hintergrund schließen den Dialog nicht. Nach Ende oder Abbruch wird die Vorschau wiederhergestellt; das Ergebnis nennt Dateiname, Größe, Exportzeit in Sekunden (ganzzahlig gerundet) und Frameanzahl.
+During the export all export controls, “Close” and ✕ are locked; “Cancel export” appears. Escape and a click on the backdrop do not close the dialog. After completion or cancel the preview is restored; the result shows file name, size, export time in seconds (rounded to whole seconds) and frame count.
 
-**MediaRecorder-Fortschritt:** Echtzeit, Meldung „Echtzeitaufnahme m:ss / m:ss“, ETA = Restdauer.
+**MediaRecorder progress:** real time, message “Real-time capture m:ss / m:ss”, ETA = remaining time.
 
-### Lange Exporte: Panel, Hintergrund-Tab
+### Long exports: panel, background tab
 
-- **Panel bleibt synchron:** Die Zeile unter „Export“ im Panel zeigt vor dem Start den Plan (`quickSummary` inkl. geschätzter Größe), während des Exports `Export läuft: 42 % · Frame 178 / 420 · ETA 0:05` und danach `Zuletzt exportiert: Dateiname · Größe · Zeit`. Ändert sich der Plan (Dauer, Export-Einstellungen, Hintergrundbild), verschwindet die Ergebniszeile wieder. Export-Einstellungen in Panel **und** Dialog sind während des Exports gesperrt, damit der angezeigte Plan nicht vom laufenden Export abweicht; der Controller hält den laufenden Plan in `activePlan`.
-- **Tab im Hintergrund:** `visibilitychange` zeigt im Dialog (außerhalb des Scrollbereichs, immer sichtbar) und in der Panel-Zeile einen Hinweis, solange `document.hidden` gilt und ein Export läuft:
-  - **WebCodecs:** „Der Tab ist im Hintergrund. Der Export läuft weiter (WebCodecs) – du musst nichts tun. Lass das Fenster nur offen, bis der Download startet.“ Der Export rendert und kodiert weiter: `yieldForPaint()` wechselt bei `document.hidden` auf `yieldToMain()` (MessageChannel statt `requestAnimationFrame`), es wird also nicht auf ein Bild-Takt gewartet. Der Test Export 7 führt einen 4-Sekunden-Export mit Alpha vollständig bei `document.hidden === true` durch (Download kommt an, 120 Frames, `alpha_mode=1`).
-  - **MediaRecorder:** Warnstufe (gelb): „… Die Echtzeitaufnahme (MediaRecorder) kann jetzt stocken oder Frames verlieren – hol den Tab wieder in den Vordergrund.“ Hintergrund-Tabs drosseln `setTimeout`, dadurch wird die Echtzeitaufnahme lückenhaft. Test Export 8 prüft den Warnhinweis und den sauberen Abbruch.
-- Wenn der Tab wieder sichtbar wird, verschwindet der Hinweis. Nach dem Export wird das Ergebnis wie bisher im Dialog und zusätzlich in der Panel-Zeile angezeigt.
-- **Scrollen:** Beim ersten Fortschritt scrollt der Dialog den Fortschrittsblock ins Sichtfeld (`scrollIntoView({ block: 'nearest' })`), damit Prozent, Frame und ETA bei langen Dialogen sofort sichtbar sind.
+- **Panel stays in sync:** The line under “Export” in the panel shows the plan before the start (`quickSummary` incl. estimated size), during the export `Export running: 42% · frame 178 / 420 · ETA 0:05` and afterwards `Last export: file name · size · time`. When the plan changes (duration, export settings, background image), the result line disappears again. Export settings in panel **and** dialog are locked during the export so the shown plan cannot drift away from the running export; the controller keeps the running plan in `activePlan`.
+- **Tab in the background:** `visibilitychange` shows a note in the dialog (outside the scroll area, always visible) and in the panel line as long as `document.hidden` applies and an export is running:
+  - **WebCodecs:** “The tab is hidden. The export keeps running (WebCodecs) – you do not need to do anything. Just keep the window open until the download starts.” The export keeps rendering and encoding: when `document.hidden`, `yieldForPaint()` switches to `yieldToMain()` (MessageChannel instead of `requestAnimationFrame`), so it does not wait for a display tick. Test Export 7 runs a 4-second export with alpha completely with `document.hidden === true` (download arrives, 120 frames, `alpha_mode=1`).
+  - **MediaRecorder:** warning level (yellow): “… Real-time capture (MediaRecorder) may now stutter or drop frames – bring the tab back to the foreground.” Background tabs throttle `setTimeout`, which makes the real-time capture patchy. Test Export 8 checks the warning note and the clean cancel.
+- When the tab becomes visible again, the note disappears. After the export the result is shown in the dialog as before and additionally in the panel line.
+- **Scrolling:** On the first progress event the dialog scrolls the progress block into view (`scrollIntoView({ block: 'nearest' })`), so percent, frame and ETA are immediately visible in long dialogs.
 
-## 7. Browser-Kompatibilität
+## 7. Browser compatibility
 
-| Browser | WebCodecs-Profile | Alpha (VP9/VP8) | MediaRecorder | Status |
+| Browser | WebCodecs profiles | Alpha (VP9/VP8) | MediaRecorder | Status |
 | --- | --- | --- | --- | --- |
-| Chrome 159 (Windows, headless, SwiftShader) | VP9, VP8, AV1, H.264 (je nach Build), 4K geprüft | ja, geprüft | ja | **automatisiert getestet** |
-| Chrome 159, Handy-Emulation (390×844, Touch, 2× DPR, `http://127.0.0.1`) | wie oben | ja, geprüft (HD 1280×720, 24 fps, 1 s, VP9 Alpha) | ja | **automatisiert getestet** |
-| Handy über `http://<LAN-IP>` (kein sicherer Kontext) | nicht verfügbar | nein | ja (Echtzeit, opak) | erwartet; MediaRecorder-Fallback ist getestet |
-| Edge (Chromium, aktuell) | wie Chrome | erwartet ja | ja | erwartet, nicht separat getestet |
-| Firefox (aktuell) | teilweise (H.264/VP8/VP9 je nach System) | nicht vorgesehen (WebCodecs-Alpha eingeschränkt) | ja, opak | nicht getestet; Dialog zeigt Fähigkeiten an |
-| Safari (aktuell) | H.264/HEVC, teils AV1 | nein | ja (MP4) | nicht getestet |
+| Chrome 159 (Windows, headless, SwiftShader) | VP9, VP8, AV1, H.264 (depending on build), 4K checked | yes, checked | yes | **tested automatically** |
+| Chrome 159, phone emulation (390×844, touch, 2× DPR, `http://127.0.0.1`) | as above | yes, checked (HD 1280×720, 24 fps, 1 s, VP9 alpha) | yes | **tested automatically** |
+| Phone via `http://<LAN-IP>` (not a secure context) | not available | no | yes (real time, opaque) | expected; MediaRecorder fallback is tested |
+| Edge (Chromium, current) | like Chrome | expected yes | yes | expected, not tested separately |
+| Firefox (current) | partly (H.264/VP8/VP9 depending on the system) | not planned (WebCodecs alpha limited) | yes, opaque | not tested; dialog shows capabilities |
+| Safari (current) | H.264/HEVC, some AV1 | no | yes (MP4) | not tested |
 
-Die App entscheidet nichts anhand des Browser-Namens. Sie fragt die Codecs ab und zeigt das Ergebnis im Dialog. Fehlt WebCodecs, bleibt der MediaRecorder-Fallback.
+The app does not decide anything based on the browser name. It queries the codecs and shows the result in the dialog. If WebCodecs is missing, the MediaRecorder fallback remains.
 
-## 8. Geprüfte Ergebnisse (Chrome 159, headless)
+## 8. Verified results (Chrome 159, headless)
 
-| Export | Datei | Auflösung | Codec | FPS | Frames | Dauer | Größe | Alpha |
+| Export | File | Resolution | Codec | FPS | Frames | Duration | Size | Alpha |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `alpha_hd_720p_vp9.webm` | 1280×720 | VP9 / WebM | 30 | 60 | 2,000 s | 0,97 MB | ja (`alpha_mode=1`; Alpha-Ebene YMIN 0 / YMAX 255 in allen Stichproben) |
-| 2 | `opaque_fhd_1080p_h264_bg.mp4` | 1920×1080 | H.264 / MP4 | 30 | 45 | 1,500 s | 0,45 MB | nein, Hintergrundbild formatfüllend |
-| 3 | `matte_hd_720p_h264.mp4` | 1280×720 | H.264 / MP4 | 24 | 24 | 1,000 s | 0,19 MB | nein, Ecken ≈ #101014 |
-| 4 | `opaque_4k_2160p_vp9.webm` | 3840×2160 | VP9 / WebM | 24 | 24 | 1,000 s | 1,02 MB | nein, opak; 1077 ms, 70 rAF-Ticks während des Exports |
-| 5 | `recorder_hd_720p.webm` | 1280×720 | VP9 / WebM (MediaRecorder) | Zeitbasis 60 | 31 | ohne Duration-Header | 0,23 MB | Tag `alpha_mode=1`, Alpha-Ebene vollständig opak (255) – Plan war Matte |
-| 6 (Handy-Kontext) | `mobile_hd_720p_vp9_alpha.webm` | 1280×720 | VP9 / WebM | 24 | 24 | 1,000 s | 0,32 MB | **ja** – `alpha_mode=1` |
-| 7 (Langexport, Tab versteckt) | `long_hd_720p_vp9_alpha.webm` | 1280×720 | VP9 / WebM | 30 | 120 | 4,000 s | 1,57 MB | **ja** – `alpha_mode=1`; geschätzt waren 2,11 MB |
+| 1 | `alpha_hd_720p_vp9.webm` | 1280×720 | VP9 / WebM | 30 | 60 | 2.000 s | 0.97 MB | yes (`alpha_mode=1`; alpha plane YMIN 0 / YMAX 255 in all samples) |
+| 2 | `opaque_fhd_1080p_h264_bg.mp4` | 1920×1080 | H.264 / MP4 | 30 | 45 | 1.500 s | 0.45 MB | no, background image fills the frame |
+| 3 | `matte_hd_720p_h264.mp4` | 1280×720 | H.264 / MP4 | 24 | 24 | 1.000 s | 0.19 MB | no, corners ≈ #101014 |
+| 4 | `opaque_4k_2160p_vp9.webm` | 3840×2160 | VP9 / WebM | 24 | 24 | 1.000 s | 1.02 MB | no, opaque; 984 ms, 65 rAF ticks during the export |
+| 5 | `recorder_hd_720p.webm` | 1280×720 | VP9 / WebM (MediaRecorder) | timebase 60 | 31 | no duration header | 0.23 MB | tag `alpha_mode=1`, alpha plane fully opaque (255) – plan was matte |
+| 6 (phone context) | `mobile_hd_720p_vp9_alpha.webm` | 1280×720 | VP9 / WebM | 24 | 24 | 1.000 s | 0.32 MB | **yes** – `alpha_mode=1` |
+| 7 (long export, tab hidden) | `long_hd_720p_vp9_alpha.webm` | 1280×720 | VP9 / WebM | 30 | 120 | 4.000 s | 1.57 MB | **yes** – `alpha_mode=1`; estimated was 2.11 MB |
 
-Zusätzlich geprüft: vollständige Dekodierung ohne Fehler, Fortschrittsphasen (`encode`, `finalize`, `done`), ETA vorhanden, Dateinamen, automatischer Download, Wiederherstellung der Vorschau, Abbruch mitten im 1080p-Export, 4K-Reaktionsfähigkeit der Oberfläche, keine Alpha-Tags bei opaken Exporten. Export 6 wurde in einem emulierten Handy-Kontext (390×844, Touch, 2× Pixeldichte) gestartet: Dialog passte ins Hochformat, Export-Plan und Hinweis „Transparenz aktiv“, Download und ffprobe ok.
+Also checked: full decoding without errors, progress phases (`encode`, `finalize`, `done`), ETA present, file names, automatic download, preview restoration, cancel in the middle of the 1080p export, UI responsiveness at 4K, no alpha tags on opaque exports. Export 6 was started in an emulated phone context (390×844, touch, 2× pixel density): dialog fitted the portrait format, export plan and hint “Transparency on”, download and ffprobe ok.
 
-## 9. Grenzen und Hinweise
+## 9. Limits and notes
 
-- **4K mit Alpha** (zwei parallele VP9-Encoder) ist implementiert, wurde automatisiert aber nicht gemessen. Erwartungsgemäß ist er deutlich langsamer als der opake 4K-Export.
-- **MediaRecorder** erzeugt WebM ohne Duration-Header (Dauer zeigen Player nach dem ersten Durchlauf an) und kann die Bildrate leicht verfehlen. Er ist der bewusste Fallback für Browser ohne WebCodecs.
-- **Farben:** ACES-Tonemapping (Standard an) ist ein filmischer Look; für farbverbindliche Ausgaben im Panel unter „Darstellung“ ausschalten. Das Hintergrundbild ist immer unverändert (kein Tonemapping).
-- **Kein Ton.** Es werden nur Videospuren geschrieben.
-- **Speicher:** Der komplette Film entsteht im Arbeitsspeicher (`BufferTarget`, MP4-Index im Speicher). Bei 4K und langen Videos (z. B. 60 s) können mehrere hundert MB zusammenkommen.
-- **Tab sichtbar halten:** Beim MediaRecorder-Fallback werden Hintergrund-Tabs gedrosselt.
-- **Geschätzte Dateigröße:** Der Wert vor dem Export ist Bitrate × Dauer und damit nur ein Richtwert (Abweichung im Test ca. ±30 %, je nach Inhalt und Alpha). Die echte Größe steht nach dem Export im Ergebnis.
-- **Tab im Hintergrund:** Der Test emuliert den versteckten Tab über `document.hidden` und `visibilitychange`; echte Hintergrund-Drosselung (Timer auf ≥ 1 s) wurde nicht gemessen. Für WebCodecs ist das unkritisch (kein `requestAnimationFrame`-Warten, MessageChannel-Yield), für MediaRecorder gilt die Warnung.
-- **Sicherer Kontext (Handy/LAN):** WebCodecs und damit der Alpha-Export funktionieren nur über `localhost`/`127.0.0.1` oder HTTPS. Über `http://<LAN-IP>` nutzt die App MediaRecorder (Echtzeit, opak). Siehe Abschnitt 1 und 7.
-- **Handy:** Echtzeitaufnahmen brauchen einen aktiven Bildschirm und den Vordergrund-Tab; 4K ist auf Handys langsam. Geprüft ist nur die Emulation in Chrome, kein echtes Gerät.
-- **Testumgebung:** Alle Zeiten stammen aus headless Chrome mit Software-WebGL (SwiftShader) auf dem Testrechner.
+- **4K with alpha** (two parallel VP9 encoders) is implemented but was not measured automatically. As expected it is clearly slower than the opaque 4K export.
+- **MediaRecorder** produces WebM without a duration header (players show the duration after the first pass) and may miss the frame rate slightly. It is the deliberate fallback for browsers without WebCodecs.
+- **Colours:** ACES tone mapping (on by default) is a cinematic look; for colour-accurate output turn it off in the panel under “Appearance”. The background image is always unchanged (no tone mapping).
+- **No sound.** Only video tracks are written.
+- **Memory:** The whole video is built in memory (`BufferTarget`, MP4 index in memory). At 4K and long videos (e.g. 60 s) several hundred MB can accumulate.
+- **Keep the tab visible:** With the MediaRecorder fallback, background tabs are throttled.
+- **Estimated file size:** The value before export is bitrate × duration and therefore only a rough guide (deviation in the test about ±30 %, depending on content and alpha). The real size is shown in the result after the export.
+- **Tab in the background:** The test emulates the hidden tab via `document.hidden` and `visibilitychange`; real background throttling (timers at ≥ 1 s) was not measured. For WebCodecs this is not critical (no `requestAnimationFrame` wait, MessageChannel yield); for MediaRecorder the warning applies.
+- **Secure context (phone/LAN):** WebCodecs and therefore the alpha export work only via `localhost`/`127.0.0.1` or HTTPS. Via `http://<LAN-IP>` the app uses MediaRecorder (real time, opaque). See sections 1 and 7.
+- **Phone:** Real-time captures need an active screen and the foreground tab; 4K is slow on phones. Only the emulation in Chrome is checked, not a real device.
+- **Test environment:** All times come from headless Chrome with software WebGL (SwiftShader) on the test computer.
 
-## 10. Export aus der Konsole (für Tests)
+## 10. Export from the console (for tests)
 
-In der Browser-Konsole (oder in Playwright) stehen der Controller und der Plan bereit:
+In the browser console (or in Playwright) the controller and the plan are available:
 
 ```js
 const c = window.__polaroidApp.controller;
-c.getPlan();                       // aktueller Export-Plan inkl. summary, hint, warnings
+c.getPlan();                       // current export plan incl. summary, hint, warnings
 c.setSetting('export.profile', 'webm-vp9');
 c.setSetting('export.alphaMode', 'auto');
-c.getPlan().transparent;           // true = echter Alpha-Kanal geplant
-await c.startExport();             // startet Export und Download
+c.getPlan().transparent;           // true = real alpha channel planned
+await c.startExport();             // starts export and download
 ```
 
-Der Export-Assistent `tests/e2e/run-e2e.mjs` nutzt genau diese Schnittstelle und prüft die Dateien anschließend mit `ffprobe`/`ffmpeg`.
+The export helper `tests/e2e/run-e2e.mjs` uses exactly this interface and checks the files afterwards with `ffprobe`/`ffmpeg`.
 
-## 11. Neues Profil hinzufügen
+## 11. Adding a new profile
 
-1. `src/types.ts`: neue ID zu `ExportProfileId` hinzufügen.
-2. `src/export/capabilities.ts`: Eintrag in `PROFILE_DEFINITIONS` (Label, Container, Codec, Endung, MIME, Engine, `supportsAlpha`) und ggf. in `autoProfileOrder()`.
-3. `index.html`: Option im `<select data-setting="export.profile">` innerhalb von `#tpl-export-controls` ergänzen.
-4. `tests/unit/capabilities.test.ts` um Erwartungen erweitern; `npm test` und `npm run test:e2e` laufen lassen.
-5. Bei WebCodecs-Engine zusätzlich `ExportCodec` erweitern und prüfen, ob mediabunny den Codec/Container unterstützt (`src/export/videoExporter.ts`, `buildOutput`).
+1. `src/types.ts`: add the new ID to `ExportProfileId`.
+2. `src/export/capabilities.ts`: entry in `PROFILE_DEFINITIONS` (label, container, codec, extension, MIME, engine, `supportsAlpha`) and, if needed, in `autoProfileOrder()`.
+3. `index.html`: add the option to `<select data-setting="export.profile">` inside `#tpl-export-controls`.
+4. Extend `tests/unit/capabilities.test.ts` with expectations; run `npm test` and `npm run test:e2e`.
+5. For the WebCodecs engine, also extend `ExportCodec` and check whether mediabunny supports the codec/container (`src/export/videoExporter.ts`, `buildOutput`).

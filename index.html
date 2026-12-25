@@ -1,10 +1,10 @@
 <!doctype html>
 <!--
-  Polaroid Flythrough v0.2.0
+  Polaroid Flythrough v0.3.0
   © 2026 Polaroid Flythrough contributors · SPDX-License-Identifier: MIT
-  Lizenztexte: ./licenses/ · Drittenhinweise: THIRD_PARTY_NOTICES.md
+  License texts: ./licenses/ · Third-party notices: THIRD_PARTY_NOTICES.md
 -->
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
@@ -18,7 +18,7 @@
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <meta name="license" content="MIT" />
     <meta name="author" content="Polaroid Flythrough contributors" />
-    <meta name="description" content="Clientseitige 3D-Polaroid-Flythrough-Web-App: Fotos als Polaroids im Raum, Kamerafahrt, Video-Export in HD, Full HD und 4K mit optionalem Alpha. Läuft komplett lokal im Browser." />
+    <meta name="description" content="Client-side 3D polaroid flythrough web app: photos as polaroids in space, camera flight, video export in HD, Full HD and 4K with optional alpha. Runs fully local in the browser." />
     <title>Polaroid Flythrough</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='6' width='44' height='52' rx='4' fill='%23f6f3ec'/%3E%3Crect x='16' y='12' width='32' height='26' fill='%23232328'/%3E%3Crect x='22' y='16' width='12' height='9' fill='%23f2b33d'/%3E%3Crect x='22' y='45' width='20' height='3' rx='1.5' fill='%23555'/%3E%3C/svg%3E" />
   </head>
@@ -29,50 +29,50 @@
         <div class="brand">
           <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-name">Polaroid Flythrough</span>
-          <span class="version" id="version-badge" title="Version 0.2.0 · MIT-Lizenz">v0.2.0</span>
+          <span class="version" id="version-badge" title="Version 0.3.0 · MIT License">v0.3.0</span>
         </div>
         <div class="topbar-actions">
-          <button class="btn" id="btn-add-photos-top" type="button">Fotos hinzufügen</button>
-          <button class="btn primary" id="btn-export-top" type="button">Video exportieren</button>
-          <button class="btn icon" id="btn-panel" type="button" aria-label="Einstellungen ein- oder ausklappen" title="Einstellungen ein-/ausklappen" aria-expanded="true">☰</button>
+          <button class="btn" id="btn-add-photos-top" type="button">Add photos</button>
+          <button class="btn primary" id="btn-export-top" type="button">Export video</button>
+          <button class="btn icon" id="btn-panel" type="button" aria-label="Show or hide settings" title="Show/hide settings" aria-expanded="true">☰</button>
         </div>
       </header>
 
       <!-- Stage -->
       <main id="stage">
-        <canvas id="gl" aria-label="3D-Vorschau der Polaroids"></canvas>
+        <canvas id="gl" aria-label="3D preview of the polaroids"></canvas>
 
         <div id="empty-state" class="empty-state">
           <div class="empty-card">
             <div class="empty-polaroid" aria-hidden="true"><i></i></div>
             <h1>Polaroid Flythrough</h1>
-            <p>Fotos hierher ziehen oder auswählen. Die App baut daraus einen 3D-Polaroid-Tunnel und fliegt mit der Kamera hindurch.</p>
-            <button class="btn primary" id="btn-empty-add" type="button">Fotos auswählen</button>
-            <p class="hint">Alles läuft lokal im Browser · keine Uploads</p>
-            <p class="hint mobile-only">Am Handy: „Fotos auswählen“ antippen und Bilder aus Galerie oder Kamera wählen.</p>
-            <p class="hint license-line">© 2026 Polaroid Flythrough · MIT-Lizenz · <button class="link-btn" type="button" data-open-license>Lizenz &amp; Danksagung</button></p>
+            <p>Drag photos here or select them. The app builds a 3D polaroid tunnel from them and flies through it with a camera.</p>
+            <button class="btn primary" id="btn-empty-add" type="button">Select photos</button>
+            <p class="hint">Everything runs locally in the browser · no uploads</p>
+            <p class="hint mobile-only">On the phone: tap “Select photos” and choose images from the gallery or camera.</p>
+            <p class="hint license-line">© 2026 Polaroid Flythrough · MIT License · <button class="link-btn" type="button" data-open-license>License &amp; Credits</button></p>
           </div>
         </div>
 
         <div id="drop-overlay" class="drop-overlay" hidden>
           <div class="drop-box">
-            <strong>Fotos hier ablegen</strong>
-            <span>JPEG, PNG, WebP, AVIF · beliebig viele</span>
+            <strong>Drop photos here</strong>
+            <span>JPEG, PNG, WebP, AVIF · any number</span>
           </div>
         </div>
 
         <div id="render-status" class="status-pill" hidden>
           <span class="spinner" aria-hidden="true"></span>
-          <span id="render-status-text">Rahmen werden erzeugt …</span>
+          <span id="render-status-text">Generating frames …</span>
         </div>
         <div id="scene-info" class="scene-info" hidden></div>
 
         <!-- Transport -->
         <div id="transport" class="transport" hidden>
-          <button id="btn-play" class="play-btn" type="button" aria-label="Play/Pause" title="Play/Pause (Leertaste)">▶</button>
+          <button id="btn-play" class="play-btn" type="button" aria-label="Play/Pause" title="Play/Pause (Space)">▶</button>
           <span id="time-label" class="time-label">0:00.0 / 0:14.0</span>
-          <input id="timeline" class="timeline" type="range" min="0" max="14" step="0.01" value="0" aria-label="Zeitachse" />
-          <label class="check loop-check" title="Am Ende wieder von vorn (Taste L)">
+          <input id="timeline" class="timeline" type="range" min="0" max="14" step="0.01" value="0" aria-label="Timeline" />
+          <label class="check loop-check" title="Start over at the end (key L)">
             <input id="loop-toggle" type="checkbox" checked />
             <span>Loop</span>
           </label>
@@ -80,34 +80,34 @@
       </main>
 
       <!-- Controls panel -->
-      <aside id="panel" class="panel" aria-label="Einstellungen">
+      <aside id="panel" class="panel" aria-label="Settings">
         <div class="panel-scroll">
-          <!-- Fotos -->
+          <!-- Photos -->
           <section class="section">
             <div class="section-head">
-              <h2>Fotos</h2>
+              <h2>Photos</h2>
               <span class="badge" id="photo-count">0</span>
             </div>
             <div class="row">
-              <button class="btn small" id="btn-add-photos" type="button">Hinzufügen</button>
-              <button class="btn small ghost" data-action="shuffle" type="button" title="Reihenfolge zufällig mischen">Mischen</button>
-              <button class="btn small ghost" data-action="reverse" type="button" title="Reihenfolge umkehren">Umkehren</button>
-              <button class="btn small ghost danger" data-action="clear-photos" type="button">Leeren</button>
+              <button class="btn small" id="btn-add-photos" type="button">Add</button>
+              <button class="btn small ghost" data-action="shuffle" type="button" title="Shuffle the order randomly">Shuffle</button>
+              <button class="btn small ghost" data-action="reverse" type="button" title="Reverse the order">Reverse</button>
+              <button class="btn small ghost danger" data-action="clear-photos" type="button">Clear</button>
             </div>
-            <ul id="photo-list" class="photo-list" aria-label="Fotoliste, per Ziehen sortierbar"></ul>
-            <p class="hint" id="photo-hint">Ziehen zum Sortieren. Bis zu 400 Fotos.</p>
+            <ul id="photo-list" class="photo-list" aria-label="Photo list, sortable by dragging"></ul>
+            <p class="hint" id="photo-hint">Drag to sort. Up to 400 photos.</p>
           </section>
 
-          <!-- Hintergrund -->
+          <!-- Background -->
           <section class="section">
             <div class="section-head">
-              <h2>Hintergrund</h2>
+              <h2>Background</h2>
             </div>
             <div class="row">
-              <button class="btn small" id="btn-bg-add" type="button">Bild wählen</button>
-              <button class="btn small ghost danger" id="btn-bg-clear" type="button" disabled>Entfernen</button>
+              <button class="btn small" id="btn-bg-add" type="button">Choose image</button>
+              <button class="btn small ghost danger" id="btn-bg-clear" type="button" disabled>Remove</button>
             </div>
-            <p class="hint" id="bg-status">Kein Hintergrundbild: Die Szene ist transparent (Schachbrett in der Vorschau).</p>
+            <p class="hint" id="bg-status">No background image: the scene is transparent (checkerboard in the preview).</p>
             <label class="field">
               <span>Parallax</span>
               <input type="range" data-setting="backdrop.parallax" min="0" max="1" step="0.01" />
@@ -115,89 +115,89 @@
             </label>
           </section>
 
-          <!-- Polaroid-Rahmen -->
+          <!-- Polaroid frame -->
           <section class="section">
             <div class="section-head">
-              <h2>Polaroid-Rahmen</h2>
+              <h2>Polaroid frame</h2>
               <label class="check">
                 <input type="checkbox" data-setting="frame.enabled" />
-                <span>Rahmen an</span>
+                <span>Frames on</span>
               </label>
             </div>
             <div id="frame-fields">
               <label class="field">
-                <span>Randstärke</span>
+                <span>Border width</span>
                 <input type="range" data-setting="frame.border" min="0.3" max="2.5" step="0.05" />
                 <output data-output="frame.border"></output>
               </label>
               <label class="field inline">
-                <span>Papierfarbe</span>
+                <span>Paper color</span>
                 <input type="color" data-setting="frame.paperColor" />
               </label>
               <label class="field">
-                <span>Beschriftung</span>
+                <span>Caption</span>
                 <select data-setting="frame.caption">
-                  <option value="none">Aus</option>
-                  <option value="index">Nummer (#01)</option>
-                  <option value="filename">Dateiname</option>
+                  <option value="none">Off</option>
+                  <option value="index">Number (#01)</option>
+                  <option value="filename">File name</option>
                 </select>
               </label>
               <label class="field">
-                <span>Glanz</span>
+                <span>Gloss</span>
                 <input type="range" data-setting="frame.gloss" min="0" max="1" step="0.01" />
                 <output data-output="frame.gloss"></output>
               </label>
-              <p class="hint" id="frame-off-hint" hidden>Rahmen aus: Jedes Foto wird als randlose Karte mit Original-Seitenverhältnis gezeigt.</p>
+              <p class="hint" id="frame-off-hint" hidden>Frames off: each photo is shown as a borderless card with its original aspect ratio.</p>
             </div>
           </section>
 
-          <!-- Raumverteilung -->
+          <!-- Spatial layout -->
           <section class="section">
             <div class="section-head">
-              <h2>Raumverteilung</h2>
+              <h2>Spatial layout</h2>
             </div>
             <div class="field">
               <span>Seed</span>
               <div class="seed-row">
                 <input type="number" data-setting="layout.seed" data-kind="number" min="0" max="999999" step="1" />
-                <button class="btn small ghost" data-action="reroll-seed" type="button" title="Neuen Seed würfeln">Neu würfeln</button>
+                <button class="btn small ghost" data-action="reroll-seed" type="button" title="Roll a new seed">Reroll</button>
               </div>
             </div>
             <label class="field">
-              <span>Modus</span>
+              <span>Mode</span>
               <select data-setting="layout.mode">
-                <option value="tunnel">Endloser Tunnel (Loop entlang Z)</option>
-                <option value="shot">Endlicher Shot (ein Durchflug)</option>
+                <option value="tunnel">Endless tunnel (loop along Z)</option>
+                <option value="shot">Finite shot (one pass)</option>
               </select>
             </label>
             <label class="field">
-              <span>Streuung X</span>
+              <span>Spread X</span>
               <input type="range" data-setting="layout.spreadX" min="1.2" max="6" step="0.05" />
               <output data-output="layout.spreadX"></output>
             </label>
             <label class="field">
-              <span>Streuung Y</span>
+              <span>Spread Y</span>
               <input type="range" data-setting="layout.spreadY" min="0.8" max="4.5" step="0.05" />
               <output data-output="layout.spreadY"></output>
             </label>
             <label class="field">
-              <span>Tiefenabstand</span>
+              <span>Depth spacing</span>
               <input type="range" data-setting="layout.spacing" min="1.8" max="8" step="0.05" />
               <output data-output="layout.spacing"></output>
             </label>
             <label class="field">
-              <span>Neigung / Tilt</span>
+              <span>Tilt</span>
               <input type="range" data-setting="layout.tilt" min="0" max="45" step="1" />
               <output data-output="layout.tilt"></output>
             </label>
             <div class="field-pair">
               <label class="field">
-                <span>Skalierung min</span>
+                <span>Scale min</span>
                 <input type="range" data-setting="layout.scaleMin" min="0.4" max="1" step="0.01" />
                 <output data-output="layout.scaleMin"></output>
               </label>
               <label class="field">
-                <span>Skalierung max</span>
+                <span>Scale max</span>
                 <input type="range" data-setting="layout.scaleMax" min="0.6" max="1.6" step="0.01" />
                 <output data-output="layout.scaleMax"></output>
               </label>
@@ -205,63 +205,63 @@
             <p class="hint" id="layout-info"></p>
           </section>
 
-          <!-- Kamera -->
+          <!-- Camera -->
           <section class="section">
             <div class="section-head">
-              <h2>Kamera</h2>
+              <h2>Camera</h2>
             </div>
             <label class="field">
-              <span>Dauer</span>
+              <span>Duration</span>
               <input type="range" data-setting="camera.duration" min="4" max="60" step="0.5" />
               <output data-output="camera.duration"></output>
             </label>
             <label class="field">
-              <span>Geschwindigkeit</span>
+              <span>Speed</span>
               <input type="range" data-setting="camera.speed" min="0.25" max="3" step="0.05" />
               <output data-output="camera.speed"></output>
             </label>
             <label class="field">
-              <span>Blickwinkel (FOV)</span>
+              <span>Field of view (FOV)</span>
               <input type="range" data-setting="camera.fov" min="30" max="85" step="1" />
               <output data-output="camera.fov"></output>
             </label>
             <label class="field">
-              <span>Sanftes Schwingen</span>
+              <span>Gentle sway</span>
               <input type="range" data-setting="camera.sway" min="0" max="1" step="0.01" />
               <output data-output="camera.sway"></output>
             </label>
             <label class="field">
-              <span>Rollen</span>
+              <span>Roll</span>
               <input type="range" data-setting="camera.roll" min="0" max="12" step="0.5" />
               <output data-output="camera.roll"></output>
             </label>
             <label class="field">
-              <span>Blick voraus</span>
+              <span>Look-ahead</span>
               <input type="range" data-setting="camera.lookAhead" min="1" max="10" step="0.1" />
               <output data-output="camera.lookAhead"></output>
             </label>
             <label class="check">
               <input type="checkbox" data-setting="camera.fade" />
-              <span>Ferne sanft ausblenden (Fade)</span>
+              <span>Gently fade out far cards (fade)</span>
             </label>
             <label class="field">
-              <span>Fade-Stärke</span>
+              <span>Fade strength</span>
               <input type="range" data-setting="camera.fadeStrength" min="0.15" max="1" step="0.01" />
               <output data-output="camera.fadeStrength"></output>
             </label>
           </section>
 
-          <!-- Darstellung -->
+          <!-- Appearance -->
           <section class="section">
             <div class="section-head">
-              <h2>Darstellung</h2>
+              <h2>Appearance</h2>
             </div>
             <label class="check">
               <input type="checkbox" data-setting="render.toneMapping" />
-              <span>ACES-Tonemapping (für farbverbindlichen Export ausschalten)</span>
+              <span>ACES tone mapping (turn off for color-accurate export)</span>
             </label>
             <label class="field">
-              <span>Belichtung</span>
+              <span>Exposure</span>
               <input type="range" data-setting="render.exposure" min="0.6" max="1.4" step="0.01" />
               <output data-output="render.exposure"></output>
             </label>
@@ -275,47 +275,56 @@
             </div>
             <div id="export-controls-panel"></div>
             <p class="hint" id="export-quick-panel"></p>
-            <button class="btn primary wide" id="btn-open-export" type="button">Export-Dialog öffnen …</button>
+            <button class="btn primary wide" id="btn-open-export" type="button">Open export dialog …</button>
+          </section>
+
+          <!-- Reset -->
+          <section class="section">
+            <div class="section-head">
+              <h2>Reset</h2>
+            </div>
+            <button class="btn small ghost" id="btn-reset-settings" type="button" title="Put all settings back to their default values">Reset settings to defaults</button>
+            <p class="hint">All sliders and options go back to the default. Photos and the background image stay.</p>
           </section>
 
           <footer class="panel-footer">
-            <p class="hint">Tastatur: Leertaste = Play/Pause · ←/→ = 0,25 s zurück/vor · L = Loop · F = Rahmen an/aus</p>
-            <p class="hint">Alles läuft lokal im Browser. Keine Uploads, keine externen Assets zur Laufzeit.</p>
-            <p class="hint license-line">© 2026 Polaroid Flythrough · MIT-Lizenz · Dritte: three.js (MIT), mediabunny (MPL-2.0)<br /><button class="link-btn" type="button" data-open-license>Lizenz &amp; Danksagung</button></p>
+            <p class="hint">Keyboard: Space = play/pause · ←/→ = 0.25 s back/forward · L = loop · F = frames on/off</p>
+            <p class="hint">Everything runs locally in the browser. No uploads, no external assets at runtime.</p>
+            <p class="hint license-line">© 2026 Polaroid Flythrough · MIT License · Third party: three.js (MIT), mediabunny (MPL-2.0)<br /><button class="link-btn" type="button" data-open-license>License &amp; Credits</button></p>
           </footer>
         </div>
       </aside>
 
       <!-- Backdrop for the settings drawer on phones/tablets (visible only while the panel is open) -->
-      <button id="panel-backdrop" class="panel-backdrop" type="button" aria-label="Einstellungen schließen" tabindex="-1"></button>
+      <button id="panel-backdrop" class="panel-backdrop" type="button" aria-label="Close settings" tabindex="-1"></button>
 
       <!-- Export dialog -->
       <dialog id="export-dialog" class="dialog" aria-labelledby="export-dialog-title">
         <form method="dialog" class="dialog-inner" id="export-form">
           <header class="dialog-head">
-            <h2 id="export-dialog-title">Video exportieren</h2>
-            <button class="btn icon ghost" id="btn-export-x" type="button" aria-label="Dialog schließen" title="Schließen">✕</button>
+            <h2 id="export-dialog-title">Export video</h2>
+            <button class="btn icon ghost" id="btn-export-x" type="button" aria-label="Close dialog" title="Close">✕</button>
           </header>
 
           <div class="dialog-body">
             <div id="export-controls-dialog"></div>
 
             <div class="dialog-block">
-              <h3>Export-Plan</h3>
+              <h3>Export plan</h3>
               <p class="plan-summary" id="export-plan-summary"></p>
               <p class="alpha-hint" id="export-alpha-hint"></p>
               <ul class="warning-list" id="export-warnings" hidden></ul>
             </div>
 
             <div class="dialog-block">
-              <h3>Codec-Prüfung in diesem Browser</h3>
+              <h3>Codec check in this browser</h3>
               <p class="hint" id="export-engine-hint"></p>
               <ul class="caps-list" id="export-caps"></ul>
             </div>
 
             <div class="dialog-block progress-block" id="export-progress-block" hidden>
               <div class="progress-head">
-                <span id="export-progress-label">Export läuft …</span>
+                <span id="export-progress-label">Export running …</span>
                 <span id="export-progress-percent">0 %</span>
               </div>
               <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="export-progress-bar-wrap">
@@ -331,9 +340,9 @@
           <p class="tab-hint" id="export-tab-hint" role="status" hidden></p>
 
           <footer class="dialog-foot">
-            <button class="btn ghost" id="btn-export-close" type="button">Schließen</button>
-            <button class="btn ghost danger" id="btn-export-cancel" type="button" hidden>Export abbrechen</button>
-            <button class="btn primary" id="btn-export-start" type="button">Export starten</button>
+            <button class="btn ghost" id="btn-export-close" type="button">Close</button>
+            <button class="btn ghost danger" id="btn-export-cancel" type="button" hidden>Cancel export</button>
+            <button class="btn primary" id="btn-export-start" type="button">Start export</button>
           </footer>
         </form>
       </dialog>
@@ -342,12 +351,12 @@
       <dialog id="license-dialog" class="dialog license-dialog" aria-labelledby="license-dialog-title">
         <div class="dialog-inner">
           <header class="dialog-head">
-            <h2 id="license-dialog-title">Lizenz &amp; Danksagung</h2>
-            <button class="btn icon ghost" id="btn-license-x" type="button" aria-label="Dialog schließen" title="Schließen">✕</button>
+            <h2 id="license-dialog-title">License &amp; Credits</h2>
+            <button class="btn icon ghost" id="btn-license-x" type="button" aria-label="Close dialog" title="Close">✕</button>
           </header>
           <div class="dialog-body" id="license-body"></div>
           <footer class="dialog-foot">
-            <button class="btn primary" id="btn-license-close" type="button">Schließen</button>
+            <button class="btn primary" id="btn-license-close" type="button">Close</button>
           </footer>
         </div>
       </dialog>
@@ -361,7 +370,7 @@
     <template id="tpl-export-controls">
       <div class="field-pair">
         <label class="field">
-          <span>Auflösung</span>
+          <span>Resolution</span>
           <select data-setting="export.resolution">
             <option value="hd">HD · 1280×720</option>
             <option value="fhd">Full HD · 1920×1080</option>
@@ -378,26 +387,26 @@
         </label>
       </div>
       <label class="field">
-        <span>Codec / Container</span>
+        <span>Codec / container</span>
         <select data-setting="export.profile">
-          <option value="auto">Automatisch (empfohlen)</option>
-          <option value="webm-vp9">WebM · VP9 (Alpha möglich)</option>
-          <option value="webm-vp8">WebM · VP8 (Alpha möglich)</option>
-          <option value="webm-av1">WebM · AV1 (ohne Alpha)</option>
-          <option value="mp4-avc">MP4 · H.264 / AVC (ohne Alpha)</option>
-          <option value="mp4-av1">MP4 · AV1 (ohne Alpha)</option>
-          <option value="mediarecorder">MediaRecorder · Echtzeit-Fallback</option>
+          <option value="auto">Automatic (recommended)</option>
+          <option value="webm-vp9">WebM · VP9 (alpha possible)</option>
+          <option value="webm-vp8">WebM · VP8 (alpha possible)</option>
+          <option value="webm-av1">WebM · AV1 (no alpha)</option>
+          <option value="mp4-avc">MP4 · H.264 / AVC (no alpha)</option>
+          <option value="mp4-av1">MP4 · AV1 (no alpha)</option>
+          <option value="mediarecorder">MediaRecorder · real-time fallback</option>
         </select>
       </label>
       <label class="field">
-        <span>Alpha-Modus</span>
+        <span>Alpha mode</span>
         <select data-setting="export.alphaMode">
-          <option value="auto">Automatisch: transparent, wenn kein Hintergrundbild</option>
-          <option value="opaque">Opak mit Ersatz-Hintergrund</option>
+          <option value="auto">Automatic: transparent when there is no background image</option>
+          <option value="opaque">Opaque with replacement background</option>
         </select>
       </label>
       <label class="field inline">
-        <span>Ersatz-Hintergrund (opak)</span>
+        <span>Replacement background (opaque)</span>
         <input type="color" data-setting="export.matteColor" />
       </label>
     </template>

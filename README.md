@@ -1,249 +1,254 @@
-# Polaroid Flythrough – v0.2.0
+# Polaroid Flythrough – v0.3.0
 
-Clientseitige 3D-Polaroid-Flythrough-Web-App: Fotos werden als Polaroids im Raum verteilt, eine Kamera fliegt langsam hindurch, alle Parameter sind live editierbar, und das Ergebnis lässt sich als Video in **HD, Full HD oder 4K** exportieren – optional mit **echtem Alpha-Kanal** (Transparenz).
+Client-side 3D polaroid flythrough web app: photos are spread through space as polaroids, a camera flies slowly through them, all parameters can be edited live, and the result can be exported as a video in **HD, Full HD or 4K** – optionally with a **real alpha channel** (transparency).
 
-Alles läuft **lokal im Browser**: kein Backend, keine Uploads, keine externen Assets zur Laufzeit. Es wird nur im Projektordner installiert.
+Everything runs **locally in the browser**: no backend, no uploads, no external assets at runtime. Installation happens only inside the project folder.
 
-**Am Handy:** `Handy.cmd` startet den Server im WLAN-Modus. Die angezeigte Adresse `http://<IP>:5173/` im Browser des Handys öffnen (gleiches WLAN). Die Oberfläche ist für Touch angepasst (Panel als Schublade, große Schaltflächen, Hochformat). Details: [Variante C](#variante-c--am-handy-gleiches-wlan) und [Handbuch, Kapitel 8](docs/BENUTZERHANDBUCH.md#8-am-handy).
+**On the phone:** `Phone.cmd` starts the server in Wi-Fi mode. Open the shown address `http://<IP>:5173/` in the phone browser (same Wi-Fi). The interface is adapted for touch (panel as a drawer, large buttons, portrait). Details: [Option C](#option-c--on-the-phone-same-wi-fi) and [User guide, chapter 8](docs/USER_GUIDE.md#8-on-the-phone).
 
-**Lizenz:** MIT (siehe [LICENSE](LICENSE)) · Laufzeit-Bibliotheken: three.js (MIT), mediabunny (MPL-2.0) · Drittenhinweise: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+**License:** MIT (see [LICENSE](LICENSE)) · Runtime libraries: three.js (MIT), mediabunny (MPL-2.0) · Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-## Dokumentation
+## Documentation
 
-| Dokument | Inhalt |
+| Document | Content |
 | --- | --- |
-| [docs/BENUTZERHANDBUCH.md](docs/BENUTZERHANDBUCH.md) | Oberfläche, jeder Regler, Export in der Praxis, Rezepte, Problemlösungen |
-| [docs/EXPORT.md](docs/EXPORT.md) | Export-Engines, Profile, Alpha-Regeln, Bitrate, Browser-Kompatibilität, Messwerte |
-| [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) | Module, Datenfluss, Algorithmen, Speicherverwaltung, Erweiterungspunkte |
-| [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) | Bauen, testen, debuggen, Release-Zip, Konventionen |
-| [docs/LIZENZEN.md](docs/LIZENZEN.md) | Lizenzen, Pflichten und wo sie erfüllt werden |
-| [docs/REVIEW.md](docs/REVIEW.md) | Unabhängige Prüfung, behobene Befunde, offene Entwurfsschulden |
-| [docs/TESTBERICHT.md](docs/TESTBERICHT.md) | Alle Testläufe, Messwerte, Artefakte, Grenzen |
-| [docs/README.md](docs/README.md) | Übersicht der Dokumentation |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Interface, every slider, export in practice, recipes, troubleshooting |
+| [docs/EXPORT.md](docs/EXPORT.md) | Export engines, profiles, alpha rules, bitrate, browser compatibility, measurements |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules, data flow, algorithms, memory management, extension points |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Building, testing, debugging, release zip, conventions |
+| [docs/LICENSES.md](docs/LICENSES.md) | Licenses, obligations and where they are met |
+| [docs/REVIEW.md](docs/REVIEW.md) | Independent review, findings fixed, open design debt |
+| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | All test runs, measurements, artifacts, limits |
+| [docs/README.md](docs/README.md) | Overview of the documentation |
 
 ---
 
-## 1. Schnellstart
+## 1. Quick start
 
-Voraussetzungen: **Node.js ≥ 20** (getestet mit 26.12.1) und ein moderner Browser (getestet mit **Chrome 159**; Edge funktioniert genauso). Der Export nutzt WebCodecs; der Export-Dialog prüft die Codecs des aktuellen Browsers und zeigt das Ergebnis an.
+Requirements: **Node.js ≥ 20** (tested with 26.12.1) and a modern browser (tested with **Chrome 159**; Edge works the same way). The export uses WebCodecs; the export dialog checks the codecs of the current browser and shows the result.
 
-### Variante A – Release-Zip (One-Click)
+### Option A – Release zip (one click)
 
-1. `release/Polaroid-Flythrough-0.2.zip` entpacken.
-2. **`Polaroid-Flythrough.cmd` doppelklicken.**
-   - Der fertige Build liegt bereits in `dist/` → es wird nur der mitgelieferte Mini-Webserver gestartet und der Browser geöffnet.
-   - `npm install` ist dafür **nicht** nötig.
-3. Der Browser öffnet `http://127.0.0.1:5173/` (ist der Port belegt, nimmt der Server automatisch den nächsten freien).
+1. Unpack `release/Polaroid-Flythrough-0.3.zip`.
+2. **Double-click `Polaroid-Flythrough.cmd`.**
+   - The finished build is already in `dist/` → only the bundled mini web server starts and the browser opens.
+   - `npm install` is **not** needed for this.
+3. The browser opens `http://127.0.0.1:5173/` (if the port is in use, the server automatically takes the next free one).
 
-### Variante B – Im Projektordner
+### Option B – In the project folder
 
-| Datei / Befehl | Wirkung |
+| File / command | Effect |
 | --- | --- |
-| `Polaroid-Flythrough.cmd` | One-Click: installiert/baut nur, wenn `dist/` fehlt, startet dann den Server und öffnet den Browser |
-| `Handy.cmd` | One-Click fürs Handy: wie oben, aber mit `--lan` (Server im WLAN erreichbar) |
-| `Install.cmd` | Installiert Abhängigkeiten (in `./node_modules`) und baut `dist/` neu; Optionen: `--force`, `--rebuild`; Log in `logs/install.log` |
-| `Start.cmd` | Startet nur den Server (baut vorher, falls `dist/` fehlt) |
-| `npm install` → `npm run build` → `npm run serve` | Manueller Weg |
-| `npm run serve -- --port=5180 --no-open` | Server-Optionen: `--port`, `--no-open`, `--dir`, `--lan`, `--host=<addr>` |
-| `npm run serve:lan` | Server im LAN-Modus (wie `Handy.cmd`, ohne Browser zu öffnen) |
-| `npm run dev` | Vite-Entwicklungsserver mit Hot Reload (nur für Entwicklung) |
+| `Polaroid-Flythrough.cmd` | One click: installs/builds only if `dist/` is missing, then starts the server and opens the browser |
+| `Phone.cmd` | One click for the phone: like above, but with `--lan` (server reachable on the Wi-Fi) |
+| `Install.cmd` | Installs dependencies (in `./node_modules`) and rebuilds `dist/`; options: `--force`, `--rebuild`; log in `logs/install.log` |
+| `Start.cmd` | Starts only the server (builds first if `dist/` is missing) |
+| `npm install` → `npm run build` → `npm run serve` | Manual route |
+| `npm run serve -- --port=5180 --no-open` | Server options: `--port`, `--no-open`, `--dir`, `--lan`, `--host=<addr>` |
+| `npm run serve:lan` | Server in LAN mode (like `Phone.cmd`, without opening the browser) |
+| `npm run dev` | Vite development server with hot reload (development only) |
 
-Der Mini-Webserver (`server/serve.mjs`, keine Abhängigkeiten) bindet standardmäßig nur an `127.0.0.1`, liefert `dist/` mit korrekten MIME-Typen aus, blockiert Pfad-Ausbrüche und fällt bei unbekannten Routen ohne Dateiendung auf `index.html` zurück. Mit `--lan` (oder `--host=0.0.0.0`) hört er auf allen Schnittstellen und zeigt die WLAN-Adressen an; Dateien kommen weiterhin nur aus `dist/` (nur GET/HEAD).
+The mini web server (`server/serve.mjs`, no dependencies) binds to `127.0.0.1` only by default, serves `dist/` with correct MIME types, blocks path traversal and falls back to `index.html` for unknown routes without a file extension. With `--lan` (or `--host=0.0.0.0`) it listens on all interfaces and prints the Wi-Fi addresses; files still come only from `dist/` (GET/HEAD only).
 
-### Variante C – Am Handy (gleiches WLAN)
+### Option C – On the phone (same Wi-Fi)
 
-1. **`Handy.cmd` doppelklicken** (baut bei Bedarf, startet den Server mit `--lan`).
-2. Im Fenster steht z. B. `Handy:  http://192.168.1.23:5173/   (im gleichen WLAN öffnen)`.
-3. Diese Adresse im Browser des Handys öffnen – Handy und Rechner müssen im **gleichen WLAN** sein.
-4. Windows fragt beim ersten Start evtl. nach einer **Firewall-Freigabe für Node.js** → „Zulassen“ (private Netzwerke). Ohne Freigabe bleibt die Seite am Handy unerreichbar.
-5. Am Handy: ☰ öffnet die Einstellungen als Schublade (Tippen außerhalb schließt sie). „Zum Startbildschirm hinzufügen“ (Chrome: ⋮, Safari: Teilen) legt ein Icon an; die App startet dann im Vollbild, braucht aber weiterhin den laufenden Server.
+1. **Double-click `Phone.cmd`** (builds if needed, starts the server with `--lan`).
+2. The window shows e.g. `Phone:  http://192.168.1.23:5173/   (open on a phone in the same Wi-Fi)`.
+3. Open this address in the phone browser – phone and computer must be on the **same Wi-Fi**.
+4. On first start Windows may ask for a **firewall permission for Node.js** → “Allow” (private networks). Without it the page is not reachable from the phone.
+5. On the phone: ☰ opens the settings as a drawer (tap outside to close it). “Add to Home screen” (Chrome: ⋮, Safari: Share) creates an icon; the app then starts full screen, but still needs the running server.
 
-**Wichtig – Export am Handy:** Über `http://<LAN-IP>` ist die Seite kein „sicherer Kontext“; Browser bieten dort kein WebCodecs an. Der Export nutzt dann automatisch den **MediaRecorder-Fallback** (Echtzeit, **opak** mit Ersatzfarbe). Echter Alpha-Export (WebM VP9) bleibt auf dem Rechner selbst (`http://127.0.0.1:5173/`) und über HTTPS verfügbar. Der Export-Dialog zeigt das in der Codec-Prüfung an.
+**Important – export on the phone:** Over `http://<LAN-IP>` the page is not a “secure context”; browsers do not offer WebCodecs there. The export then automatically uses the **MediaRecorder fallback** (real time, **opaque** with the replacement colour). Real alpha export (WebM VP9) remains available on the computer itself (`http://127.0.0.1:5173/`) and over HTTPS. The export dialog shows this in the codec check.
 
 ---
 
-## 2. Bedienung
+## 2. Using the app
 
-- **Fotos:** per Drag & Drop aufs Fenster oder über „Fotos hinzufügen“ (JPEG, PNG, WebP, AVIF; bis 400 Fotos).
-- **Reihenfolge:** Foto-Zeile ziehen, ↑/↓-Buttons, „Mischen“, „Umkehren“; ✕ entfernt ein Foto.
-- **Hintergrund:** „Bild wählen“ setzt ein Cover-Backdrop (Vollbild, keine Verzerrung, Parallax-Regler). Ohne Hintergrundbild ist die Szene **wirklich transparent** – in der Vorschau als Schachbrett sichtbar.
-- **Polaroid-Rahmen:** eigener Schalter „Rahmen an“. Aus = randlose Karte mit Original-Seitenverhältnis; ausgeschaltete Regler werden ausgegraut.
-- **Transport:** Play/Pause, Timeline-Slider (Scrubbing), Loop-Schalter.
-- **Tastatur:** `Leertaste` = Play/Pause (nur wenn kein Button oder Feld fokussiert ist) · `←`/`→` = 0,25 s zurück/vor · `L` = Loop · `F` = Rahmen an/aus.
-- **Panel:** über ☰ oben rechts ein-/ausklappen; die Bühne wird dabei größer und der Renderer passt sich an. Auf schmalen Bildschirmen (≤ 920 px, Handy) ist das Panel eine Schublade, die von rechts hereinfährt und beim Start eingeklappt ist.
-- **Am Handy (Touch):** Schaltflächen und Regler sind größer, Eingabefelder nutzen 16 px Schrift (kein iOS-Zoom), Dialoge sind bildschirmfüllend. Fotos kommen über „Fotos auswählen“ aus Galerie oder Kamera. Ziehen zum Sortieren geht nur mit Maus – am Handy die ↑/↓-Knöpfe in der Fotoliste nutzen. Tastaturkürzel entfallen.
-- **Lizenz & Danksagung:** Link im Panel-Footer und im Startbildschirm öffnet einen Dialog mit App-Lizenz, Bibliotheken und Links zu den Lizenztexten (`./licenses/`).
+- **Photos:** drag & drop onto the window or use “Add photos” (JPEG, PNG, WebP, AVIF; up to 400 photos).
+- **Order:** drag a photo row, ↑/↓ buttons, “Shuffle”, “Reverse”; ✕ removes a photo.
+- **Background:** “Choose image” sets a cover backdrop (full frame, no distortion, parallax slider). Without a background image the scene is **really transparent** – visible as a checkerboard in the preview. The image is shown upright; “Parallax” moves it against the camera's sideways drift.
+- **Polaroid frame:** its own “Frames on” switch. Off = borderless card with the original aspect ratio; disabled sliders are greyed out.
+- **Reset:** the “Reset” section at the bottom of the panel has the button “Reset settings to defaults”. It puts every slider and option back to its default (camera, layout including seed, background parallax, frame, appearance, export). Photos and the background image stay. The button is disabled while an export runs. The toast confirms: “Settings reset to defaults.”
+- **Transport:** play/pause, timeline slider (scrubbing), loop switch.
+- **Keyboard:** `Space` = play/pause (only when no button or field has focus) · `←`/`→` = 0.25 s back/forward · `L` = loop · `F` = frames on/off.
+- **Panel:** show/hide with ☰ at the top right; the stage gets bigger and the renderer adapts. On narrow screens (≤ 920 px, phone) the panel is a drawer that slides in from the right and starts collapsed.
+- **On the phone (touch):** buttons and sliders are larger, input fields use 16 px text (no iOS zoom), dialogs fill the screen. Photos come from “Select photos” via gallery or camera. Drag-to-sort works with a mouse only – on the phone use the ↑/↓ buttons in the photo list. Keyboard shortcuts do not apply.
+- **License & Credits:** the link in the panel footer and on the start screen opens a dialog with the app license, the libraries and links to the license texts (`./licenses/`).
+- **Language:** the interface, console messages, tests and documentation are in English.
 
-Alle Regler mit Bereich, Standardwert und Wirkung: [docs/BENUTZERHANDBUCH.md](docs/BENUTZERHANDBUCH.md).
+All sliders with range, default value and effect: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
-### Parameter im Panel
+### Parameters in the panel
 
-| Gruppe | Parameter |
+| Group | Parameters |
 | --- | --- |
-| Polaroid-Rahmen | Rahmen an/aus, Randstärke (0,3–2,5), Papierfarbe, Beschriftung (Aus / Nummer `#01` / Dateiname), Glanz (0–1, senkt zusätzlich die Material-Rauheit) |
-| Raumverteilung | Seed + „Neu würfeln“, Modus (Endloser Tunnel / Endlicher Shot), Streuung X/Y, Tiefenabstand, Neigung/Tilt, Skalierung min/max |
-| Kamera | Dauer (4–60 s), Geschwindigkeit (0,25–3×), Blickwinkel/FOV, sanftes Schwingen, Rollen, Blick voraus (Look-Ahead), Fade an/aus + Fade-Stärke |
-| Darstellung | ACES-Tonemapping an/aus, Belichtung |
-| Export | Auflösung, FPS, Codec/Container, Alpha-Modus, Ersatz-Hintergrund |
+| Polaroid frame | Frames on/off, border width (0.3–2.5), paper color, caption (Off / Number `#01` / File name), gloss (0–1, also lowers the material roughness) |
+| Spatial layout | Seed + “Reroll”, mode (Endless tunnel / Finite shot), spread X/Y, depth spacing, tilt, scale min/max |
+| Camera | Duration (4–60 s), speed (0.25–3×), field of view (FOV), gentle sway, roll, look-ahead, fade on/off + fade strength |
+| Appearance | ACES tone mapping on/off, exposure |
+| Export | Resolution, FPS, codec/container, alpha mode, replacement background |
+| Reset | “Reset settings to defaults” (all settings back to default; photos and background image stay) |
 
 ---
 
-## 3. Video-Export
+## 3. Video export
 
-Der Export-Dialog zeigt jederzeit den **Export-Plan** (Auflösung, FPS, Frames, Dauer, Profil, Alpha/Opak, Bitrate und **geschätzte Dateigröße**), einen **Hinweis** („Transparenz aktiv“, Info, Warnung oder Fehler), **Warnungen** und die **Codec-Prüfung** des aktuellen Browsers. Während des Exports gibt es Fortschrittsbalken, Frame-Zähler, ETA und einen Abbrechen-Button; nach Abschluss startet der Download automatisch.
+The export dialog always shows the **export plan** (resolution, FPS, frames, duration, profile, alpha/opaque, bitrate and **estimated file size**), a **hint** (“Transparency on”, info, warning or error), **warnings** and the **codec check** of the current browser. During the export there is a progress bar, frame counter, ETA and a cancel button; when it finishes the download starts automatically.
 
-**Bei langen Exporten:** Die geschätzte Dateigröße (Bitrate × Dauer) steht vor dem Start im Plan und in der Panel-Zeile. Während der Export läuft, zeigt die Panel-Zeile denselben Fortschritt wie der Dialog (Prozent, Frame, ETA); die Export-Einstellungen sind dann gesperrt. Ist der Browser-Tab im Hintergrund, erscheint im Dialog ein Hinweis: Der WebCodecs-Export läuft weiter, die Echtzeitaufnahme per MediaRecorder kann dagegen stocken (Warnung). Nach dem Ende zeigt die Panel-Zeile „Zuletzt exportiert: Dateiname · Größe · Zeit“, bis sich der Plan ändert.
+**For long exports:** the estimated file size (bitrate × duration) is in the plan and in the panel line before the start. While the export runs, the panel line shows the same progress as the dialog (percent, frame, ETA); the export settings are locked then. If the browser tab is hidden, the dialog shows a hint: the WebCodecs export keeps running, real-time capture via MediaRecorder may stutter (warning). After the end the panel line shows “Last export: file name · size · time” until the plan changes.
 
-| Auflösung | Pixel | FPS |
+| Resolution | Pixels | FPS |
 | --- | --- | --- |
 | HD | 1280×720 | 24 / 30 / 60 |
 | Full HD | 1920×1080 | 24 / 30 / 60 |
 | 4K | 3840×2160 | 24 / 30 / 60 |
 
-| Profil | Container | Codec | Alpha | Engine |
+| Profile | Container | Codec | Alpha | Engine |
 | --- | --- | --- | --- | --- |
-| WebM · VP9 | `.webm` | VP9 | **ja** | WebCodecs + Muxer (mediabunny) |
-| WebM · VP8 | `.webm` | VP8 | **ja** | WebCodecs + Muxer |
-| WebM · AV1 | `.webm` | AV1 | nein | WebCodecs + Muxer |
-| MP4 · H.264 / AVC | `.mp4` | H.264 | nein | WebCodecs + Muxer |
-| MP4 · AV1 | `.mp4` | AV1 | nein | WebCodecs + Muxer |
-| MediaRecorder | `.webm`/`.mp4` | was der Browser kann | nein (immer Matte) | MediaRecorder (Echtzeit-Fallback) |
+| WebM · VP9 | `.webm` | VP9 | **yes** | WebCodecs + muxer (mediabunny) |
+| WebM · VP8 | `.webm` | VP8 | **yes** | WebCodecs + muxer |
+| WebM · AV1 | `.webm` | AV1 | no | WebCodecs + muxer |
+| MP4 · H.264 / AVC | `.mp4` | H.264 | no | WebCodecs + muxer |
+| MP4 · AV1 | `.mp4` | AV1 | no | WebCodecs + muxer |
+| MediaRecorder | `.webm`/`.mp4` | what the browser supports | no (always matte) | MediaRecorder (real-time fallback) |
 
-**Automatische Profilwahl (`Automatisch`):**
-- Kein Hintergrundbild + Alpha-Modus „Automatisch“ → erstes unterstütztes Profil mit Alpha (normalerweise WebM VP9).
-- Sonst → erstes unterstütztes Profil ohne Alpha (normalerweise MP4 H.264).
+**Automatic profile choice (`Automatic`):**
+- No background image + alpha mode “Automatic” → first supported profile with alpha (usually WebM VP9).
+- Otherwise → first supported profile without alpha (usually MP4 H.264).
 
-**Alpha-Verhalten (nie stillschweigend Schwarz):**
-- Kein Hintergrundbild + Alpha-Modus „Automatisch“ + Profil kann Alpha → Film mit echtem Alpha-Kanal (Dateiname endet auf `_alpha.webm`).
-- Kein Hintergrundbild + Profil kann kein Alpha (z. B. MP4 H.264, AV1, MediaRecorder) oder Alpha-Modus „Opak“ → deutlicher Hinweis und Film auf dem wählbaren **Ersatz-Hintergrund** (Standard `#101014`).
-- Mit Hintergrundbild → opak (das Backdrop ist Teil der Szene).
+**Alpha behaviour (never silent black):**
+- No background image + alpha mode “Automatic” + profile can do alpha → video with a real alpha channel (file name ends in `_alpha.webm`).
+- No background image + profile cannot do alpha (e.g. MP4 H.264, AV1, MediaRecorder) or alpha mode “Opaque” → clear hint and video on the selectable **replacement background** (default `#101014`).
+- With a background image → opaque (the backdrop is part of the scene).
 
-**WebCodecs-Pfad (primär):** deterministisches Frame-Stepping `t = frameIndex / fps`, kein Dropped-Frame-Risiko. Der Renderer wird für den Export temporär auf die Zielauflösung mit `devicePixelRatio = 1` gestellt, jeder Frame wird gerendert, als `VideoFrame` erfasst und an den Encoder gegeben (`keyFrame` alle 2 s). Zwischen den Frames gibt der Exporter den Main-Thread frei (MessageChannel-Yield, regelmäßig zusätzlich ein Paint-Takt), damit die Oberfläche bei 4K bedienbar bleibt. Danach werden Vorschaugröße, Pixelverhältnis und Transparenz-Zustand wiederhergestellt.
+**WebCodecs path (primary):** deterministic frame stepping `t = frameIndex / fps`, no dropped-frame risk. For the export the renderer is temporarily resized to the target resolution with `devicePixelRatio = 1`; every frame is rendered, captured as a `VideoFrame` and passed to the encoder (`keyFrame` every 2 s). Between frames the exporter yields the main thread (MessageChannel yield, regularly an extra paint tick), so the interface stays usable at 4K. Afterwards the preview size, pixel ratio and transparency state are restored.
 
-**Warum ein Muxer nötig ist:** Chrome lehnt `alpha: 'keep'` im WebCodecs-`VideoEncoder` grundsätzlich ab. Die Bibliothek **mediabunny** kodiert bei VP8/VP9 in WebM den Alpha-Kanal deshalb als zweiten VP9/VP8-Stream und schreibt ihn als WebM-`BlockAdditional`-Daten mit `AlphaMode = 1` in den Container. (Verifiziert per ffmpeg: `TAG:alpha_mode=1`, Alpha-Ebene mit transparenten und opaken Pixeln.)
+**Why a muxer is needed:** Chrome always rejects `alpha: 'keep'` in the WebCodecs `VideoEncoder`. For VP8/VP9 in WebM the library **mediabunny** therefore encodes the alpha channel as a second VP9/VP8 stream and writes it into the container as WebM `BlockAdditional` data with `AlphaMode = 1`. (Verified with ffmpeg: `TAG:alpha_mode=1`, alpha plane with transparent and opaque pixels.)
 
-**MediaRecorder-Fallback:** `canvas.captureStream(fps)` + `MediaRecorder` in Echtzeit (Dauer ≈ Videolänge). Bei 4K können Frames verworfen werden; das Tab muss sichtbar bleiben. Die App plant MediaRecorder **immer opak** (Ersatzfarbe), weil Alpha dort vom Browser abhängt (Chromium behält Canvas-Alpha, andere nicht) und nicht garantierbar ist. Der Export-Dialog sagt das klar.
+**MediaRecorder fallback:** `canvas.captureStream(fps)` + `MediaRecorder` in real time (duration ≈ video length). At 4K frames may be dropped; the tab must stay visible. The app always plans MediaRecorder as **opaque** (replacement colour), because alpha there depends on the browser (Chromium keeps canvas alpha, others do not) and cannot be guaranteed. The export dialog says this clearly.
 
-**Bitrate (Richtwert):** `clamp(Breite × Höhe × FPS × 0,16, 4 Mbit/s, 80 Mbit/s)`, H.264 ×1,25, AV1 ×0,70. Beispiele: 720p30 ≈ 4,4 Mbit/s, 1080p30 ≈ 10 Mbit/s, 4K30 ≈ 40 Mbit/s.
+**Bitrate (guide value):** `clamp(width × height × FPS × 0.16, 4 Mbit/s, 80 Mbit/s)`, H.264 ×1.25, AV1 ×0.70. Examples: 720p30 ≈ 4.4 Mbit/s, 1080p30 ≈ 10 Mbit/s, 4K30 ≈ 40 Mbit/s.
 
-Mehr Details, Entscheidungstabelle und Messwerte: [docs/EXPORT.md](docs/EXPORT.md).
+Video length is the **flight duration** = camera duration ÷ speed. Example: duration 14 s, speed 2× → 7 s video with 210 frames at 30 fps.
+
+More details, decision table and measurements: [docs/EXPORT.md](docs/EXPORT.md).
 
 ---
 
-## 4. Projektstruktur
+## 4. Project structure
 
 ```
 WebPhotoFlythrough/
-├─ index.html                  Markup, Export-Templates, Lizenzdialog, Meta-Angaben
+├─ index.html                  Markup, export templates, license dialog, meta data
 ├─ package.json / package-lock.json
 ├─ tsconfig.json / vite.config.ts
-├─ LICENSE                     MIT-Lizenz der App
-├─ THIRD_PARTY_NOTICES.md      Drittenhinweise
-├─ licenses/                   Lizenztexte three.js (MIT), mediabunny (MPL-2.0)
-├─ public/licenses/            Kopien + App-Lizenz + Notices → werden nach dist/licenses/ kopiert
-├─ public/manifest.webmanifest PWA-Manifest (Name, Icons, standalone, Theme-Farben)
+├─ LICENSE                     MIT license of the app
+├─ THIRD_PARTY_NOTICES.md      Third-party notices
+├─ licenses/                   License texts three.js (MIT), mediabunny (MPL-2.0)
+├─ public/licenses/            Copies + app license + notices → copied to dist/licenses/
+├─ public/manifest.webmanifest PWA manifest (name, icons, standalone, theme colors)
 ├─ public/icons/               icon-192.png, icon-512.png, apple-touch-icon.png
-├─ Polaroid-Flythrough.cmd     One-Click-Start (Installation nur falls nötig)
-├─ Handy.cmd                   One-Click fürs Handy: Server im LAN-Modus (--lan)
+├─ Polaroid-Flythrough.cmd     One-click start (install only if needed)
+├─ Phone.cmd                   One click for the phone: server in LAN mode (--lan)
 ├─ Install.cmd / Start.cmd
-├─ server/serve.mjs            Mini-Webserver (Node, ohne Abhängigkeiten; Standard 127.0.0.1, mit --lan im WLAN)
+├─ server/serve.mjs            Mini web server (Node, no dependencies; default 127.0.0.1, with --lan on the Wi-Fi)
 ├─ scripts/
-│  ├─ setup.mjs                Installer: Node-Check, npm ci, Build, Log in logs/install.log
-│  ├─ make-icons.ps1           erzeugt die App-Icons in public/icons/ (PowerShell, einmalig)
-│  └─ build-release.mjs        erzeugt release/Polaroid-Flythrough-0.2.zip
+│  ├─ setup.mjs                Installer: Node check, npm ci, build, log in logs/install.log
+│  ├─ make-icons.ps1           creates the app icons in public/icons/ (PowerShell, one-off)
+│  └─ build-release.mjs        creates release/Polaroid-Flythrough-0.3.zip
 ├─ src/
-│  ├─ main.ts                  Bootstrap, einheitlicher rAF-Loop
-│  ├─ app.ts                   AppController: Zustand, Upload, Frame-Pipeline, Playback, Export
-│  ├─ types.ts                 Einstellungen, Grenzen, Standardwerte
+│  ├─ main.ts                  Bootstrap, single rAF loop
+│  ├─ app.ts                   AppController: state, upload, frame pipeline, playback, export, settings reset
+│  ├─ types.ts                 Settings, limits, defaults, flightDuration(), travelSpeed()
 │  ├─ version.ts / styles.css
-│  ├─ licensing.ts             Lizenzdaten für den In-App-Dialog
+│  ├─ licensing.ts             License data for the in-app dialog
 │  ├─ polaroid/
-│  │  ├─ frameGenerator.ts     Canvas-2D-Polaroidrahmen (Seitenverhältnis, Caption, Papier, Glanz)
-│  │  └─ atlas.ts              Shelf-Packer für Textur-Atlasseiten + UV-Rechtecke
+│  │  ├─ frameGenerator.ts     Canvas 2D polaroid frames (aspect ratio, caption, paper, gloss)
+│  │  └─ atlas.ts              Shelf packer for texture atlas pages + UV rectangles
 │  ├─ scene/
-│  │  ├─ layoutEngine.ts       seedbare 3D-Verteilung (Tunnel/Shot) + Überlappungsdämpfung
-│  │  ├─ cameraRig.ts          analytische Flugbahn (Ellipsen-Sway, konstante Geschwindigkeit), Look-Ahead, Roll, Fade-Reichweite
-│  │  └─ sceneManager.ts       Three.js-Szene, Lichter, Karten, Loop-Kopien, Backdrop, renderAt(t)
+│  │  ├─ layoutEngine.ts       seedable 3D distribution (tunnel/shot) + overlap damping
+│  │  ├─ cameraRig.ts          analytic flight path (ellipse sway, constant speed), look-ahead, roll, fade range, speed factor
+│  │  └─ sceneManager.ts       Three.js scene, lights, cards, loop copies, backdrop (upright, parallax), renderAt(t)
 │  ├─ export/
-│  │  ├─ capabilities.ts       Profile, Codec-Prüfung, Export-Plan inkl. aller Texte
-│  │  └─ videoExporter.ts      WebCodecs+mediabunny, MediaRecorder-Fallback, Fortschritt/Abbruch
+│  │  ├─ capabilities.ts       Profiles, codec check, export plan incl. all texts
+│  │  └─ videoExporter.ts      WebCodecs+mediabunny, MediaRecorder fallback, progress/cancel
 │  ├─ ui/
-│  │  ├─ ui.ts                 Bindings, Fotoliste, Dialog, Fortschritt, Tastatur, Schubladen-Panel (mobil)
-│  │  └─ licenseDialog.ts      Dialog „Lizenz & Danksagung“
+│  │  ├─ ui.ts                 Bindings, photo list, dialog, progress, keyboard, drawer panel (mobile)
+│  │  └─ licenseDialog.ts      “License & Credits” dialog
 │  └─ util/math.ts · util/async.ts
 ├─ tests/
-│  ├─ unit/                    53 Vitest-Tests (7 Dateien)
-│  ├─ fixtures/                Testbilder (Erzeugerskript make-fixtures.mjs)
-│  └─ e2e/run-e2e.mjs          37 Browser-Tests inkl. ffprobe/ffmpeg-Prüfung der Exporte, LAN- und Handy-Tests (390×844, Touch), Langexport/Tab-Hinweis, Geschwindigkeit, Hintergrund/Parallax
-├─ docs/                       Handbuch, Architektur, Export, Entwicklung, Lizenzen, Review, Testbericht
-├─ dist/                       gebauter Build (im Release-Zip enthalten, inkl. dist/licenses/)
-└─ release/Polaroid-Flythrough-0.2.zip
+│  ├─ unit/                    53 Vitest tests (7 files)
+│  ├─ fixtures/                Test images (generator script make-fixtures.mjs)
+│  └─ e2e/run-e2e.mjs          38 browser tests incl. ffprobe/ffmpeg check of the exports, LAN and phone tests (390×844, touch), long export/tab hint, speed, background/parallax, reset
+├─ docs/                       User guide, architecture, export, development, licenses, review, test report
+├─ dist/                       built app (included in the release zip, incl. dist/licenses/)
+└─ release/Polaroid-Flythrough-0.3.zip
 ```
 
-### Kernpunkte der Umsetzung
+### Key implementation points
 
-- **Renderer:** `WebGLRenderer({ alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: true })`, `scene.background = null`, ACES-Tonemapping optional (Panel „Darstellung“). Die Szene ist ohne Hintergrundbild echt transparent.
-- **Polaroid-Rahmen:** Canvas 2D mit gleich breiten Seiten-/Top-Rändern und dreimal so breitem unterem Rand (Captions); das Foto passt sich mit **unverändertem Seitenverhältnis** ein. Papierfarbe, deterministische Papierstruktur, Rand-Abschattung, weicher Innenschatten, Glanz-Verlauf, gerundete Ecken (per `alphaTest` freigestellt), optional `#01` oder Dateiname.
-- **Textur-Atlas & Speicher:** Karten werden in Atlasseiten (≤ 4096 px, 2 px Padding) gepackt; 217 Fotos brauchen 4 Texturen. Die Fotokantenlänge sinkt mit der Fotozahl (1024 px bei ≤ ~48 Fotos, 476 px bei 217, min. 384 px). Beim Neuaufbau werden Texturen, Materialien und Geometrien freigegeben; ein Cache verhindert unnötige Neuerzeugung.
-- **Verteilung:** Pro Foto ein eigener Seed-Stream (`hashSeed(seed, index)`) → gleicher Seed = gleiches Layout. Karten liegen auf einer Ellipse um die Kameraachse, mit Jitter, Tilt und Skalierung; eine iterative Dämpfung verhindert Überlappungen und hält einen Freiraum um die Kamera frei.
-- **Modi:** *Endloser Tunnel* (Periode = Tiefenabstand × Anzahl; das Layout wiederholt sich nahtlos, jede Karte existiert zusätzlich bei `z − Periode`) und *Endlicher Shot* (Kamera startet vor der ersten und endet nach der letzten Karte).
-- **Kamera:** analytische Bahn in geschlossener Form (kein Spline, keine Bogenlängen-Tabelle), dadurch exakt konstante Vorwärtsgeschwindigkeit. Sanftes Schwingen = eine ruhige Ellipse pro Durchlauf (im Tunnel nahtlos); die Blickrichtung folgt nur zu 25 % der Querbewegung, damit die Kamera gleitet statt zu schwenken (Standard: ±2,8° Gieren, max. 1,2°/s). Look-Ahead, Rollen, FOV. Tempo = Strecke / Dauer.
-- **Fade:** Karten blenden per Material-Deckkraft zu **echter Transparenz** aus (kein Nebel-Farbschleier, dadurch auch im Alpha-Export sauber).
-- **Backdrop:** Kind der Kamera in 80 Einheiten Entfernung, dadurch immer formatfüllend; Cover-Fit ohne Verzerrung; Parallax verschiebt die Ebene leicht entgegen der Kamerabewegung.
-- **Erweiterte Eigenschaften:** Fotos per `createImageBitmap` (mit EXIF-Orientierung); nicht lesbare Dateien werden mit Toast übersprungen. Frame-Neuerzeugung läuft asynchron in Blöcken mit Yields und wird bei neuen Änderungen abgebrochen (letzter Stand gewinnt).
+- **Renderer:** `WebGLRenderer({ alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: true })`, `scene.background = null`, ACES tone mapping optional (panel “Appearance”). Without a background image the scene is really transparent.
+- **Polaroid frames:** Canvas 2D with equal side/top borders and a bottom border three times as wide (captions); the photo is fitted with an **unchanged aspect ratio**. Paper color, deterministic paper grain, edge shading, soft inner shadow, gloss gradient, rounded corners (cut out via `alphaTest`), optionally `#01` or file name.
+- **Texture atlas & memory:** cards are packed into atlas pages (≤ 4096 px, 2 px padding); 217 photos need 4 textures. The photo edge length shrinks with the number of photos (1024 px for ≤ ~48 photos, 476 px for 217, min 384 px). On rebuild, textures, materials and geometries are released; a cache avoids unnecessary regeneration.
+- **Distribution:** one seed stream per photo (`hashSeed(seed, index)`) → same seed = same layout. Cards sit on an ellipse around the camera axis, with jitter, tilt and scale; an iterative damping prevents overlaps and keeps a clear space around the camera.
+- **Modes:** *Endless tunnel* (period = depth spacing × count; the layout repeats seamlessly, every card also exists at `z − period`) and *Finite shot* (camera starts before the first and ends after the last card).
+- **Camera:** analytic path in closed form (no spline, no arc-length table), therefore exactly constant forward speed. Gentle sway = one calm ellipse per pass (seamless in the tunnel); the view direction follows only 25 % of the sideways motion, so the camera glides instead of panning (default: ±2.8° yaw, max 1.2°/s). Look-ahead, roll, FOV. Speed = distance / duration (video length = duration ÷ speed; a full loop stays seamless at every speed).
+- **Fade:** cards fade out via material opacity to **real transparency** (no fog color veil, so alpha exports stay clean).
+- **Backdrop:** child of the camera at 80 units distance, so it always fills the frame; cover fit without distortion; the image is shown upright (flipped V coordinates, because WebGL ignores the flip flag for `ImageBitmap`). Parallax shifts the plane against the camera's sideways drift, as a share of the visible view (up to about 12 % sideways / 9 % vertically at parallax 1), scaled to the current layout and sway setting. With sway 0 the camera does not move and the backdrop stays still.
+- **Extended properties:** photos via `createImageBitmap` (with EXIF orientation); unreadable files are skipped with a toast. Frame regeneration runs asynchronously in blocks with yields and is aborted on newer changes (last state wins).
 
-Ausführlich: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
+In detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
 ## 5. Tests
 
 ```bash
-npm test              # 53 Unit-Tests (Vitest, 7 Dateien)
-npm run test:e2e      # 37 Browser-Tests (Playwright-core + lokales Chrome + ffprobe/ffmpeg)
-npm run build         # Typecheck (tsc --noEmit) + Vite-Build
-npm run release       # baut release/Polaroid-Flythrough-0.2.zip
+npm test              # 53 unit tests (Vitest, 7 files)
+npm run test:e2e      # 38 browser tests (Playwright-core + local Chrome + ffprobe/ffmpeg)
+npm run build         # typecheck (tsc --noEmit) + Vite build
+npm run release       # builds release/Polaroid-Flythrough-0.3.zip
 ```
 
-- Die Browser-Tests starten den mitgelieferten Mini-Webserver selbst auf Port 5199, nutzen ein bereits installiertes Chrome/Edge (Pfad über `CHROME_PATH` überschreibbar, kein Browser-Download) und legen Screenshots, exportierte Videos und `report.json` unter `tests/e2e/artifacts/` ab.
-- Geprüft werden u. a.: Alpha-Renderer, Upload aller vier Formate inkl. ungültiger Datei, Rahmen-Geometrie und Seitenverhältnisse, Rahmen aus/an, Live-Parameter, Reihenfolge/Entfernen, Seed-Determinismus, Modi, Transport/Scrubben/Loop/Tastatur, Leertaste auf fokussierten Buttons, Drag & Drop, Hintergrundbild, Codec-Prüfung und Alpha-Hinweise, sieben echte Exporte (WebM VP9 mit Alpha, MP4 H.264 1080p mit Hintergrund, MP4 H.264 mit Matte, 4K VP9, MediaRecorder, Alpha-Export im Handy-Kontext, 4-Sekunden-Alpha-Export bei verstecktem Tab) mit ffprobe/ffmpeg-Verifikation, geschätzte Dateigröße im Plan, Live-Anzeige der Panel-Zeile und Sperre der Export-Einstellungen während des Exports, Tab-Hinweis bei verstecktem Tab (WebCodecs läuft weiter, MediaRecorder mit Warnung), Geschwindigkeits-Faktor (Videolänge = Dauer ÷ Tempo, Zeitachse, Export-Plan, nahtloser Loop), aufrechtes Hintergrundbild (Pixelprüfung oben/unten) und wirksamer Parallax (Verschiebung entgegen der Kamerabewegung), Abbruch, Panel-Einklappen, UI-Reaktionsfähigkeit während 4K, 217 Fotos, 1 Foto, Lizenzdialog inkl. aller Lizenztexte, Meta-Angaben und Footer, LAN-Modus des Servers (Adressen, Manifest, Icons, kein Zugriff außerhalb `dist/`), Bedienung in einem Handy-Kontext (390×844, Touch, 2× Pixeldichte: Schublade mit Backdrop, kein Überlauf, Touch-Größen, Manifest/Icons, Fotos, Sortieren per ↑/↓, Rahmen-Schalter, Alpha-Export im Hochformat) sowie „keine externen Requests“.
-- Alle Ergebnisse, Messwerte und Artefakte: **[docs/TESTBERICHT.md](docs/TESTBERICHT.md)**.
+- The browser tests start the bundled mini web server themselves on port 5199, use an already installed Chrome/Edge (path overridable via `CHROME_PATH`, no browser download) and write screenshots, exported videos and `report.json` to `tests/e2e/artifacts/`.
+- Checked among other things: alpha renderer, upload of all four formats incl. an invalid file, frame geometry and aspect ratios, frames on/off, live parameters, order/remove, seed determinism, modes, transport/scrubbing/loop/keyboard, Space on a focused button, drag & drop, background image, codec check and alpha hints, seven real exports (WebM VP9 with alpha, MP4 H.264 1080p with background, MP4 H.264 with matte, 4K VP9, MediaRecorder, alpha export in the phone context, 4-second alpha export with a hidden tab) with ffprobe/ffmpeg verification, estimated file size in the plan, live panel line and lock of the export settings during an export, tab hint for a hidden tab (WebCodecs keeps running, MediaRecorder with warning), speed factor (video length = duration ÷ speed, timeline, export plan, seamless loop), upright background image (pixel check top/bottom) and effective parallax (shift against the camera motion), reset settings to defaults (button restores every default, photos and background image stay, toast, UI controls and export plan follow), cancel, panel collapse, UI responsiveness during 4K, 217 photos, 1 photo, license dialog incl. all license texts, meta data and footer, LAN mode of the server (addresses, manifest, icons, no access outside `dist/`), use in a phone context (390×844, touch, 2× pixel density: drawer with backdrop, no overflow, touch sizes, manifest/icons, photos, sorting via ↑/↓, frame switch, alpha export in portrait) and “no external requests”.
+- All results, measurements and artifacts: **[docs/TEST_REPORT.md](docs/TEST_REPORT.md)**.
 
 ---
 
-## 6. Version & Release
+## 6. Version & release
 
-- Version: **0.2.0** (Anzeige „v0.2.0“, Release-Datei `release/Polaroid-Flythrough-0.2.zip`).
-- **Nach jeder Änderung:** Version erhöhen (z. B. 0.2.0 → 0.3.0), bauen, testen und ein neues Zip mit der neuen Version in `release/` speichern (`npm run release` erzeugt `release/Polaroid-Flythrough-<major>.<minor>.zip`). Ältere Zips bleiben liegen. Das Projekt ist lokal mit Git versioniert (siehe [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), Abschnitt 8).
-- Das Zip enthält Quellcode, vorgebauten `dist/` (inkl. `dist/licenses/`), Mini-Webserver, Installer-/Start-Skripte, Dokumentation, Lizenzen (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/`) und Tests – **ohne** `node_modules`, `release/`, `logs/` und Test-Artefakte.
-- Neu bauen: `npm run release`. Ablauf und Prüfung: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md), Abschnitt 8.
+- Version: **0.3.0** (shown as “v0.3.0”, release file `release/Polaroid-Flythrough-0.3.zip`).
+- **After every change:** bump the version (e.g. 0.3.0 → 0.4.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Polaroid-Flythrough-<major>.<minor>.zip`). Older zips stay where they are. The project is versioned locally with Git (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8); there is no remote.
+- The zip contains source code, the prebuilt `dist/` (incl. `dist/licenses/`), the mini web server, installer/start scripts, documentation, licenses (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/`) and tests – **without** `node_modules`, `release/`, `logs/` and test artifacts (83 files, 0.63 MB, 1.9 MB unpacked).
+- Rebuild: `npm run release`. Procedure and check: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8.
 
 ---
 
-## 7. Bekannte Grenzen & Hinweise
+## 7. Known limits & notes
 
-- **Alpha nur mit VP8/VP9 in WebM** (Dual-Encoder von mediabunny). MP4/H.264, AV1 und MediaRecorder liefern opak; die App sagt das im Dialog und nutzt dann den Ersatz-Hintergrund.
-- **4K mit Alpha** ist möglich (zwei parallele VP9-Encoder), aber deutlich langsamer als der geprüfte opake 4K-Export. Der 4K-Test im Bericht nutzt daher VP9 opak.
-- **MediaRecorder-Fallback** nimmt in Echtzeit auf: Die WebM-Datei von Chrome enthält keinen Duration-Header (Dauer erscheint in Playern nach dem ersten Durchlauf), und die Framerate kann leicht abweichen.
-- **AVIF** hängt vom Bild-Decoder des Browsers ab (Chrome/Edge: ja).
-- **Kein Ton** – die App exportiert stumme Videos.
-- **Farbverbindlichkeit:** ACES-Tonemapping ist standardmäßig an (filmischer Look). Für farbverbindlichen Export im Panel unter „Darstellung“ ausschalten; das Backdrop ist immer unverändert (kein Tonemapping).
-- **Obergrenze 400 Fotos** (Speicherschutz); der Upload meldet übersprungene Dateien.
-- **Getestet nur mit Chrome 159** (headless, Software-WebGL). Firefox, Safari und echte GPU-Beschleunigung sind nicht geprüft.
-- **Handy:** Geprüft ist ein emulierter Handy-Kontext in Chrome (390×844, Touch, 2× Pixeldichte), kein echtes Gerät. iOS-Safari und Android-Chrome auf echter Hardware sind nicht geprüft.
-- **Handy über LAN (http):** Kein sicherer Kontext → kein WebCodecs; Export nur per MediaRecorder (Echtzeit, opak). Echter Alpha-Export nur auf `127.0.0.1`/`localhost` oder über HTTPS. Große Auflösungen (4K) sind am Handy langsam; HD/Full HD sind die sichere Wahl. Der Bildschirm muss während der Echtzeitaufnahme an bleiben.
-- **Handy-Zugriff:** Nur im gleichen WLAN; Gäste-WLAN/AP-Isolation oder eine fehlende Firewall-Freigabe für Node.js verhindern den Zugriff. Der Rechner muss während der Nutzung laufen (kein Offline-Betrieb; kein Service Worker).
+- **Alpha only with VP8/VP9 in WebM** (dual encoder of mediabunny). MP4/H.264, AV1 and MediaRecorder are opaque; the app says so in the dialog and uses the replacement background then.
+- **4K with alpha** is possible (two parallel VP9 encoders), but clearly slower than the tested opaque 4K export. The 4K test in the report therefore uses opaque VP9.
+- **MediaRecorder fallback** records in real time: the WebM file from Chrome has no duration header (the duration appears in players after the first pass), and the frame rate may differ slightly.
+- **AVIF** depends on the image decoder of the browser (Chrome/Edge: yes).
+- **No sound** – the app exports silent videos.
+- **Color accuracy:** ACES tone mapping is on by default (cinematic look). For color-accurate export switch it off in the panel under “Appearance”; the backdrop is always unchanged (no tone mapping).
+- **Limit of 400 photos** (memory protection); the upload reports skipped files.
+- **Tested only with Chrome 159** (headless, software WebGL). Firefox, Safari and real GPU acceleration are not tested.
+- **Phone:** tested is an emulated phone context in Chrome (390×844, touch, 2× pixel density), not a real device. iOS Safari and Android Chrome on real hardware are not tested.
+- **Phone over LAN (http):** no secure context → no WebCodecs; export only via MediaRecorder (real time, opaque). Real alpha export only on `127.0.0.1`/`localhost` or over HTTPS. Large resolutions (4K) are slow on the phone; HD/Full HD are the safe choice. The screen must stay on during real-time capture.
+- **Phone access:** same Wi-Fi only; guest Wi-Fi/AP isolation or a missing firewall permission for Node.js prevent access. The computer must run while the app is used (no offline operation; no service worker).
 
-## 8. Lizenzen
+## 8. Licenses
 
-- Die App steht unter der **MIT-Lizenz**: [LICENSE](LICENSE).
-- Mitgeliefert und im Bundle enthalten: **three.js 0.188.0** (MIT) und **mediabunny 1.66.8** (MPL-2.0, unverändert; Quelltext: https://github.com/Vanilagy/mediabunny).
-- Vollständige Texte: `licenses/three-LICENSE.txt`, `licenses/mediabunny-LICENSE.txt`; im Build: `dist/licenses/`; Übersicht: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- In der App: Zeile „© 2026 Polaroid Flythrough · MIT-Lizenz · Dritte: three.js (MIT), mediabunny (MPL-2.0)“ im Panel-Footer und im Startbildschirm, Dialog „Lizenz & Danksagung“, `<meta name="license" content="MIT">` und SPDX-Kopfzeilen in den Quelldateien.
-- Details und Pflichten: [docs/LIZENZEN.md](docs/LIZENZEN.md).
+- The app is under the **MIT License**: [LICENSE](LICENSE).
+- Bundled and included in the build: **three.js 0.188.0** (MIT) and **mediabunny 1.66.8** (MPL-2.0, unchanged; source: https://github.com/Vanilagy/mediabunny).
+- Full texts: `licenses/three-LICENSE.txt`, `licenses/mediabunny-LICENSE.txt`; in the build: `dist/licenses/`; overview: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- In the app: line “© 2026 Polaroid Flythrough · MIT License · third party: three.js (MIT), mediabunny (MPL-2.0)” in the panel footer and on the start screen, the “License & Credits” dialog, `<meta name="license" content="MIT">` and SPDX headers in the source files.
+- Details and obligations: [docs/LICENSES.md](docs/LICENSES.md).
 
-## 9. Datenschutz
+## 9. Privacy
 
-- Keine Netzwerkaufrufe zur Laufzeit (im Browser-Test geprüft); Fotos und Videos verlassen den Rechner nicht.
-- Der Mini-Webserver hört standardmäßig nur auf `127.0.0.1`. Im LAN-Modus (`Handy.cmd`, `--lan`) ist die App für Geräte im gleichen WLAN lesbar (nur GET/HEAD, nur Dateien aus `dist/`), solange das Fenster offen ist.
-- Abhängigkeiten: `three` (MIT), `mediabunny` (MPL-2.0); Entwicklung: `vite` (MIT), `vitest` (MIT), `playwright-core` (Apache-2.0), `typescript` (Apache-2.0), `@types/three` (MIT).
+- No network requests at runtime (checked in the browser test); photos and videos do not leave the computer.
+- The mini web server listens on `127.0.0.1` only by default. In LAN mode (`Phone.cmd`, `--lan`) the app can be read by devices on the same Wi-Fi (GET/HEAD only, files from `dist/` only) while the window is open.
+- Dependencies: `three` (MIT), `mediabunny` (MPL-2.0); development: `vite` (MIT), `vitest` (MIT), `playwright-core` (Apache-2.0), `typescript` (Apache-2.0), `@types/three` (MIT).

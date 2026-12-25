@@ -90,7 +90,7 @@ interface ProfileDefinition {
 export const PROFILE_DEFINITIONS: ProfileDefinition[] = [
   {
     id: 'webm-vp9',
-    label: 'WebM · VP9 (Alpha möglich)',
+    label: 'WebM · VP9 (alpha possible)',
     shortLabel: 'WebM VP9',
     container: 'webm',
     codec: 'vp9',
@@ -101,7 +101,7 @@ export const PROFILE_DEFINITIONS: ProfileDefinition[] = [
   },
   {
     id: 'webm-vp8',
-    label: 'WebM · VP8 (Alpha möglich)',
+    label: 'WebM · VP8 (alpha possible)',
     shortLabel: 'WebM VP8',
     container: 'webm',
     codec: 'vp8',
@@ -112,7 +112,7 @@ export const PROFILE_DEFINITIONS: ProfileDefinition[] = [
   },
   {
     id: 'webm-av1',
-    label: 'WebM · AV1 (ohne Alpha)',
+    label: 'WebM · AV1 (no alpha)',
     shortLabel: 'WebM AV1',
     container: 'webm',
     codec: 'av1',
@@ -123,7 +123,7 @@ export const PROFILE_DEFINITIONS: ProfileDefinition[] = [
   },
   {
     id: 'mp4-avc',
-    label: 'MP4 · H.264 / AVC (ohne Alpha)',
+    label: 'MP4 · H.264 / AVC (no alpha)',
     shortLabel: 'MP4 H.264',
     container: 'mp4',
     codec: 'avc',
@@ -134,7 +134,7 @@ export const PROFILE_DEFINITIONS: ProfileDefinition[] = [
   },
   {
     id: 'mp4-av1',
-    label: 'MP4 · AV1 (ohne Alpha)',
+    label: 'MP4 · AV1 (no alpha)',
     shortLabel: 'MP4 AV1',
     container: 'mp4',
     codec: 'av1',
@@ -145,7 +145,7 @@ export const PROFILE_DEFINITIONS: ProfileDefinition[] = [
   },
   {
     id: 'mediarecorder',
-    label: 'MediaRecorder · Echtzeit-Fallback (WebM, ohne Alpha-Garantie)',
+    label: 'MediaRecorder · real-time fallback (WebM, no alpha guarantee)',
     shortLabel: 'MediaRecorder',
     container: 'webm',
     codec: 'vp9',
@@ -231,7 +231,7 @@ export async function detectCapabilities(
         extension: recorderMime?.startsWith('video/mp4') ? 'mp4' : 'webm',
         container: recorderMime?.startsWith('video/mp4') ? 'mp4' : 'webm',
         supported: recorderMime !== null,
-        reason: recorderMime ? `Echtzeitaufnahme über ${recorderMime}` : 'MediaRecorder nicht verfügbar',
+        reason: recorderMime ? `Real-time capture via ${recorderMime}` : 'MediaRecorder not available',
       });
       continue;
     }
@@ -239,7 +239,7 @@ export async function detectCapabilities(
     let supported = false;
     let reason: string | null = null;
     if (!webcodecs) {
-      reason = 'WebCodecs (VideoEncoder) nicht verfügbar';
+      reason = 'WebCodecs (VideoEncoder) not available';
     } else {
       try {
         supported = await canEncodeVideo(def.codec as VideoCodec, {
@@ -249,9 +249,9 @@ export async function detectCapabilities(
           quality: new Quality({ bitrate: bitrateFor(width, height, fps, def.codec) }),
           alpha: def.supportsAlpha ? 'keep' : 'discard',
         });
-        if (!supported) reason = `Encoder für ${def.shortLabel} bei ${width}×${height} nicht verfügbar`;
+        if (!supported) reason = `Encoder for ${def.shortLabel} at ${width}×${height} not available`;
       } catch (err) {
-        reason = err instanceof Error ? err.message : 'Encoder-Prüfung fehlgeschlagen';
+        reason = err instanceof Error ? err.message : 'Encoder check failed';
       }
     }
     profiles.push({
@@ -313,12 +313,12 @@ export function resolveExportPlan(
     if (!profile) {
       // Nothing is supported: show the problem on the primary WebCodecs profile.
       profile = getProfile(caps, 'webm-vp9');
-      blockingReason = 'Dieser Browser unterstützt weder WebCodecs noch MediaRecorder für den Video-Export.';
+      blockingReason = 'This browser supports neither WebCodecs nor MediaRecorder for video export.';
     }
   } else {
     profile = getProfile(caps, exportSettings.profile);
     if (!profile.supported) {
-      blockingReason = `Profil „${profile.label}“ wird von diesem Browser nicht unterstützt.${profile.reason ? ` (${profile.reason})` : ''}`;
+      blockingReason = `Profile “${profile.label}” is not supported by this browser.${profile.reason ? ` (${profile.reason})` : ''}`;
     }
   }
 
@@ -343,25 +343,25 @@ export function resolveExportPlan(
     hint = blockingReason;
     hintLevel = 'error';
   } else if (hasBackground) {
-    hint = 'Hintergrundbild aktiv: Der Export ist opak. Entferne das Hintergrundbild, um Transparenz zu erhalten.';
+    hint = 'Background image active: the export is opaque. Remove the background image to get transparency.';
     hintLevel = 'info';
   } else if (!wantsAlpha) {
-    hint = `Opaker Export gewählt: Der Film bekommt den Ersatz-Hintergrund ${matteColor}.`;
+    hint = `Opaque export selected: the video gets the replacement background ${matteColor}.`;
     hintLevel = 'info';
   } else if (transparent) {
-    hint = `Transparenz aktiv: ${profile.label} schreibt echtes Alpha (Farbe + Alpha-Kanal). Ideal für Overlays in Schnittprogrammen.`;
+    hint = `Transparency on: ${profile.label} writes real alpha (color + alpha channel). Ideal for overlays in video editors.`;
     hintLevel = 'neutral';
   } else {
-    hint = `Kein Alpha mit „${profile.shortLabel}“ in diesem Browser. Statt stillschweigend Schwarz zu rendern, wird der Film mit dem Ersatz-Hintergrund ${matteColor} gerendert. Für Transparenz „WebM · VP9“ (oder Automatisch) wählen.`;
+    hint = `No alpha with “${profile.shortLabel}” in this browser. Instead of silently rendering black, the video is rendered with the replacement background ${matteColor}. For transparency choose “WebM · VP9” (or Automatic).`;
     hintLevel = 'warn';
   }
 
   if (profile.engine === 'mediarecorder') {
     warnings.push(
-      'MediaRecorder ist der Fallback: Der Export läuft in Echtzeit (≈ Videolänge) und Frames können bei 4K verworfen werden. Das Tab muss sichtbar bleiben.',
+      'MediaRecorder is the fallback: the export runs in real time (≈ video length) and frames may be dropped at 4K. The tab must stay visible.',
     );
     warnings.push(
-      'MediaRecorder liefert hier keinen garantierten Alpha-Kanal: Der Film wird mit dem Ersatz-Hintergrund gerendert. Für echtes Alpha „WebM · VP9“ mit WebCodecs verwenden.',
+      'MediaRecorder does not guarantee an alpha channel here: the video is rendered with the replacement background. For real alpha use “WebM · VP9” with WebCodecs.',
     );
   }
 
@@ -369,14 +369,14 @@ export function resolveExportPlan(
   // Rough estimate only: the bitrate is a quality target for the encoder, the real
   // file size depends on the content (and on alpha, which adds a second encoder).
   const estimatedBytes = Math.round((bitrate * duration) / 8);
-  const sizeMb = (estimatedBytes / (1024 * 1024)).toFixed(2).replace('.', ',');
+  const sizeMb = (estimatedBytes / (1024 * 1024)).toFixed(2);
   const alphaText = transparent
-    ? 'mit Alpha-Kanal'
+    ? 'with alpha channel'
     : matteColor
-      ? `opak, Ersatz-Hintergrund ${matteColor}`
-      : 'opak (Hintergrundbild)';
-  const summary = `${width}×${height} · ${fps} fps · ${frames} Frames (${formatSeconds(duration)}) · ${profile.label} · ${alphaText} · Bitrate ≈ ${(bitrate / 1_000_000).toFixed(1).replace('.', ',')} Mbit/s · Dateigröße ≈ ${sizeMb} MB (geschätzt)`;
-  const quickSummary = `${width}×${height} · ${fps} fps · ${profile.shortLabel} · ${transparent ? 'mit Alpha' : 'opak'} · ${frames} Frames · ≈ ${sizeMb} MB`;
+      ? `opaque, replacement background ${matteColor}`
+      : 'opaque (background image)';
+  const summary = `${width}×${height} · ${fps} fps · ${frames} frames (${formatSeconds(duration)}) · ${profile.label} · ${alphaText} · bitrate ≈ ${(bitrate / 1_000_000).toFixed(1)} Mbit/s · file size ≈ ${sizeMb} MB (estimated)`;
+  const quickSummary = `${width}×${height} · ${fps} fps · ${profile.shortLabel} · ${transparent ? 'with alpha' : 'opaque'} · ${frames} frames · ≈ ${sizeMb} MB`;
 
   return {
     profile,

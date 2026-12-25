@@ -1,0 +1,287 @@
+# Architecture & technical reference
+
+This page describes how Polaroid Flythrough v0.3.0 is built: modules, data flow, responsibilities, algorithms, memory management and the places where you would extend it.
+
+## 1. Overview
+
+The app is a pure browser application without a backend. The whole flow – reading files, drawing polaroid frames, building the 3D scene, computing the camera flight, rendering the preview, producing the video and downloading it – happens in the browser tab.
+
+```
+ Photos (File[]) ─► decodeImage (ImageBitmap)
+ Background image ─► ImageBitmap
+                       │
+         AppController (src/app.ts)  ◄──────── UI (src/ui/ui.ts)  ◄─► index.html
+          │  settings, photos, time, playing, loop, exporting      ▲
+          │                                                       │ sync(scopes) / toast / progress
+          ├─► computeLayout()  ──► LayoutResult (card positions)
+          ├─► generateFrame()  ──► GeneratedFrame[] (canvas per photo) ─► packFrames() ─► atlas pages
+          │        (cache + token)                                         │
+          └─► SceneManager (src/scene/sceneManager.ts)  ◄──────────────────┘
+                   │  Three.js scene: card meshes, loop copies, backdrop, lights, CameraRig
+                   ▼
+              WebGL canvas  ──► preview (every rAF tick)
+                   │
+                   └─► exportVideo() (src/export/videoExporter.ts)
+                          ├─ WebCodecs + mediabunny  (frames deterministic, t = i / fps)
+                          └─ MediaRecorder           (real-time fallback, opaque)
+                                   │
+                                   ▼
+                              Blob ─► downloadBlob()
+```
+
+Basic rules:
+
+- **No network at runtime.** No CDN references, no web fonts, no analytics. The favicon is an inline SVG data URL.
+- **One controller, one scene, one view.** `AppController` holds the state and decides; `SceneManager` owns GPU objects and renders; `AppUi` reads the state and shows it. The view changes the state only through methods of the controller.
+- **Deterministic rendering.** Both preview and export call `scene.renderAt(time, matteColor)` with a time in seconds. There is no time-dependent state in the scene setup, so an export is exactly reproducible.
+- **One render path.** Preview and export share renderer, materials, light and camera. The export only enlarges the render buffer and sets `devicePixelRatio = 1`.
+- **English only.** The user interface (`index.html`, `src/ui/`, `src/app.ts`, `src/export/capabilities.ts`), the console messages of server and scripts, and the documentation are in English.
+
+## 2. Module overview
+
+| Module | Lines (approx.) | Task |
+| --- | --- | --- |
+| `src/main.ts` | 38 | Entry: creates controller and UI, `ResizeObserver` on the stage, a single `requestAnimationFrame` loop calls `controller.tick(dt)`. Exposes `window.__polaroidApp = { controller, ui }` for tests/diagnostics. |
+| `src/app.ts` | 600 | `AppController`: settings, photo list (add, remove, move, shuffle, reverse, clear), background image, layout and frame pipeline (cache, token, yields), playback, capability check, export lifecycle, `resetSettings()` (reset all settings to defaults, photos and background stay). Defines `AppView` and `ChangeScope`. |
+| `src/types.ts` | 160 | Data types and default values of all setting groups (`frame`, `layout`, `camera` incl. `speed`, `backdrop`, `render`, `export`), `DEFAULT_SETTINGS`, `RESOLUTIONS`, `MAX_PHOTOS = 400`, `flightDuration()` (duration ÷ speed), `travelSpeed()`. |
+| `src/ui/ui.ts` | 782 | `AppUi implements AppView`: bindings of the form elements via `data-setting`, photo list with drag sorting, transport, export dialog, codec list, progress, toasts, keyboard; responsive panel (`setPanelCollapsed`, `setupResponsivePanel`: drawer with backdrop below 920 px); reset button `#btn-reset-settings` (disabled during an export). |
+| `src/ui/licenseDialog.ts` | 152 | Builds and opens the “License & Credits” dialog from `src/licensing.ts`. |
+| `src/licensing.ts` | 132 | License data: app license and list of all software entries (runtime and development). |
+| `src/polaroid/frameGenerator.ts` | 272 | Draws polaroid frames or borderless cards onto a canvas, creates thumbnails, computes texture edge length and cache keys. |
+| `src/polaroid/atlas.ts` | 137 | Shelf packer: distributes generated cards onto as few texture pages as possible (≤ 4096 px) and returns UV rectangles. |
+| `src/scene/layoutEngine.ts` | 162 | Seedable 3D distribution (tunnel or shot) with deterministic PRNG, overlap damping and camera clearance. |
+| `src/scene/cameraRig.ts` | 127 | Flight path in closed form (analytic ellipse sway instead of a spline), speed factor (`flightDuration`), roll, look-ahead, fade range, progress parameter `u(time)`. |
+| `src/scene/sceneManager.ts` | 425 | Three.js scene: renderer, lights, card meshes incl. loop copies, backdrop (upright, parallax), distance fade, `renderAt()`, disposal, diagnostic counters. |
+| `src/export/capabilities.ts` | 409 | Profiles, codec check (`canEncodeVideo`), export plan with alpha/matte decision, all wording (summary, hint, warnings), bitrate and file names. |
+| `src/export/videoExporter.ts` | 305 | Runs the export: WebCodecs + mediabunny with frame stepping, MediaRecorder fallback, progress, cancel, download. |
+| `src/util/math.ts` | 45 | `mulberry32`, `hashSeed`, `clamp`, `lerp`, `smoothstep`, `mod`. |
+| `src/util/async.ts` | 52 | `yieldToMain` (MessageChannel), `yieldForPaint` (rAF with timeout), `formatBytes`, `formatSeconds`. |
+| `src/version.ts` | 3 | `APP_VERSION = '0.3.0'`, `APP_NAME`. |
+| `src/styles.css` | 1360 | Entire layout (dark panel, stage, dialogs, license dialog, responsive behaviour; block “Mobile & Touch”: drawer, backdrop, touch sizes, full-screen dialogs below 620 px, safe-area insets). |
+| `index.html` | 416 | Static markup, two `<template>` copies of the export controls (panel and dialog), license dialog, file inputs, backdrop button, viewport/PWA meta, manifest and icon links, phone hint in the empty state, “Reset” section with the reset button. |
+| `public/manifest.webmanifest`, `public/icons/` | 4 | PWA manifest (name, icons, `standalone`, theme/background colour) and three PNG icons (192, 512, Apple touch); copied to `dist/`. Created with `scripts/make-icons.ps1`. |
+| `server/serve.mjs` | 196 | Mini web server without dependencies: default `127.0.0.1`, with `--lan`/`--host=` on the network, MIME table (incl. `.webmanifest`), SPA fallback, protection against path traversal, auto port, optional browser open, LAN address list. |
+| `scripts/setup.mjs` | 130 | Installer: Node check, `npm ci`/`npm install`, build when needed, log in `logs/install.log`. |
+| `scripts/build-release.mjs` | 114 | Builds the release zip via a staging folder in the temp directory. |
+
+## 3. State and reactivity
+
+### Settings
+
+`AppController.settings` is a tree of six groups (defaults in `src/types.ts`). The UI binds controls declaratively via `data-setting="group.key"` (e.g. `layout.seed`, `export.fps`). `AppUi.bindSettings()` reads the value (checkbox → boolean, `data-kind="number"` or `type="range"`/`number` → number, otherwise string) and calls `controller.setSetting(path, value)`.
+
+`setSetting` checks that group and key exist, normalises the seed (integer, 0…999 999) and distributes the work by group:
+
+| Group | Effect in `setSetting` |
+| --- | --- |
+| `frame` | Schedule frame rebuild (`frames`), update the view |
+| `layout` | Schedule layout recomputation (`layout`) |
+| `camera` | Clamp time (tunnel: modulo, shot: to the duration), rebuild camera rig |
+| `backdrop` | Set the parallax value only |
+| `render` | Apply tone mapping / exposure |
+| `export` | Refresh the codec check (result is cached) |
+
+### Resetting settings
+
+`AppController.resetSettings()` puts every setting back to its default value:
+
+1. While an export is running, the call returns early (the button is also disabled during an export).
+2. `this.settings = structuredClone(DEFAULT_SETTINGS)` – all six groups, including layout seed, camera duration/speed/sway/roll, parallax, tone mapping and the export options.
+3. `lastExport` is cleared, and the current time is clamped to the new `flightDuration` (tunnel: modulo, shot: to the duration).
+4. The scene is updated directly (`setRender`, `setBackdropParallax`, `setCamera`), `layout` and `frames` are queued for the next flush, and the capability check is refreshed.
+5. The view is synchronised with `['settings', 'layout', 'playback', 'export', 'backdrop']`, and a toast reads “Settings reset to defaults.”.
+
+Photos and the background image are content, not settings, so they stay untouched.
+
+### Updating the view (`ChangeScope`)
+
+`AppUi.sync(scopes)` receives a list of scopes and updates only the affected parts:
+
+| Scope | Updates |
+| --- | --- |
+| `photos` | Photo list, counter, empty state, scene info, transport visibility |
+| `settings` | All form values and `output` displays, frame fields active/inactive, export plan |
+| `layout` | Layout line, scene info, timeline maximum |
+| `backdrop` | Background status and “Remove” button |
+| `playback` | Play icon, time label, timeline position, loop toggle |
+| `busy` | Status pill “Generating frames …”, export start button |
+| `caps` / `export` | Export plan, alpha hint, warnings, codec list, buttons |
+
+### Planning and coalescing (`pending` / `flush`)
+
+Layout and frame recomputation are not executed immediately; they are collected in `pending` and run once per task via `queueMicrotask`. So several changes (e.g. `addPhotoFiles` with 210 files) trigger only one layout run and one frame run. Every frame run increments `frameToken`; an older run stops at its next yield when a newer one has started (“last state wins”).
+
+## 4. Spatial layout (`layoutEngine.ts`)
+
+Constants: `CARD_HEIGHT = 1.7` world units (card height at scale 1), `CARD_RADIUS = 0.95` (rough card radius), `MAX_SWAY_X = 0.38`, `MAX_SWAY_Y = 0.34` (maximum lateral camera offset relative to the corridor width), `DAMPING_ITERATIONS = 16`.
+
+### Randomness
+
+`mulberry32` produces a fast deterministic number sequence. `hashSeed(...parts)` mixes several 32-bit numbers (xmur3 style). Every card gets its own stream `hashSeed(seed, index, 0x51ed270b)`. Result: the same seed gives the same layout, and a new photo at the end does not change the places of the existing photos.
+
+### Initial position per card i
+
+```
+z      = -spacing * (i + 0.5)
+scale  = scaleMin + (scaleMax - scaleMin) * rng()
+angle  = rng() * 2π
+rx     = spreadX,  ry = spreadY * (0.55 + 0.45 * rng())
+x      = cos(angle) * rx,  y = sin(angle) * ry
+Rotation: rxRot = ±tilt * 0.45, ryRot = ±tilt, rzRot = ±tilt (each rng(), radians)
+```
+
+So cards sit on an ellipse around the Z axis. `spacing * 1.7` (default 3.4) is the distance in Z; the default scale ranges from 0.72 to 1.08.
+
+### Modes
+
+| Mode | `period` | `travel` | Meaning |
+| --- | --- | --- | --- |
+| `tunnel` | `spacing * n` | `spacing * (n + 2)` | Layout repeats seamlessly after one period in −Z. The camera flies exactly one period per duration. |
+| `shot` | `null` | `spacing * (n + 2)` | Single pass; the camera starts before the first and ends after the last card. |
+
+### Clearance and damping
+
+- `clearanceX = 1.1 * 0.95 * scaleMax + 0.35 + spreadX * 0.38`
+- `clearanceY = 0.92 * 0.95 * scaleMax + 0.30 + spreadY * 0.34`
+
+The camera can sway sideways up to `spreadX * 0.38` or `spreadY * 0.34`. The clearance also accounts for half the card width/height, so the camera never passes through a card.
+
+16 damping rounds:
+
+1. **Overlap in X/Y:** For each pair (i, j) with Z distance `dz < spacing * 1.05` (cyclic in the tunnel: `dz = min(|zi − zj|, period − |zi − zj|)`) a minimum distance of `(0.8 + 0.45 * dz/spacing) * (radius_i + radius_j)` applies, with `radius = 0.95 * scale`. When two cards are too close, both are pushed apart by half the difference. At an exactly equal position, a deterministic direction from `hashSeed(seed, i, j, round, 0xd1ce)` is used.
+2. **Camera clearance:** When a card centre lies inside the ellipse (`x²/clearanceX² + y²/clearanceY² < 1`), it is projected away from the origin.
+
+The loop stops early when nothing moves any more. The result is fully deterministic and is checked in unit tests (determinism, clearance, overlap, 0/1/250 cards).
+
+## 5. Camera (`cameraRig.ts`)
+
+The path is evaluated in **closed form** (no spline, no arc-length table): `getPose(t)` computes position, view direction and roll directly from `u(t)`. Therefore the forward speed is exactly constant and every derivative is continuous. (Previously the path used a `CatmullRomCurve3` with arc-length parameterisation and two superimposed harmonics; that produced a restless yaw of up to ±13.6° at about 20°/s and a forward speed varying by ±2 % – the “jerky” sway.)
+
+For both modes (`θ = 2π · u`, one wave per pass):
+
+- `x(u) = swayX · sin(θ + phaseX)`, `y(u) = swayY · sin(θ + phaseY)` – an ellipse, `swayX = spreadX · 0.38 · sway`, `swayY = spreadY · 0.34 · sway`. The phases come from `mulberry32(hashSeed(seed, 0xca3e1a))`.
+- `z(u) = zStart − zSlope · u` → forward speed `zSlope / duration` = `speed`.
+- View direction: `dir = normalize( (swayX · cos(θ + phaseX) · 0.25, swayY · cos(θ + phaseY) · 0.25, −zSlope / 2π) )`. The factor `SWAY_LEAN = 0.25` couples only a quarter of the lateral motion into the view direction: the camera glides sideways instead of panning (at default settings ±2.8° yaw, max. 1.2°/s, two direction changes per loop).
+
+### Tunnel
+
+- `zStart = 0`, `zSlope = P` (period), `speed = P / duration`, `u(time) = mod(time / duration, 1)`.
+- One wave per loop: position, velocity and acceleration are equal at `u = 0` and `u = 1` – the loop closes without a jump.
+- Without cards (period 0): straight tube toward `−Z`, `swayX = swayY = 0`, `zSlope = 1`.
+
+### Shot
+
+- `zStart = spacing · 1.25`, `zEnd = −spacing · max(0, n − 0.5) − spacing · 1.25`, `zSlope = travel = zStart − zEnd = spacing · (n + 2)`, `speed = travel / duration`.
+- Same ellipse sway as in the tunnel (one wave over the whole flight), `u(time) = clamp(time / duration, 0, 1)`.
+
+### View, roll, fade
+
+- Look-at target: `position + dir · lookAhead` (default 4.5 units).
+- Roll: `roll = rollDeg · sin(2π · waves · u + rollPhase)`, `waves = 2` in the tunnel (seamless), `1.5` in the shot.
+- Fade: `fadeEnd = max(6, spacing · (2 + 12 · fadeStrength))`, `fadeStart = 0.55 · fadeEnd`. Without fade both are infinite.
+
+The camera speed follows as distance / flight duration with `flight duration = flightDuration(camera) = camera.duration / camera.speed` (shown in the panel under “Spatial layout”, including “speed ×”). The speed factor (`camera.speed`, 0.25–3) flies the same path faster or slower: `CameraRig`, timeline, playback, `planForSettings()` (video length and frames) and `travelSpeed()` all use `flightDuration()`; the loop stays seamless for every factor because one full round (period, sway, roll) is complete after `duration / speed` seconds.
+
+## 6. Polaroid frames (`frameGenerator.ts`)
+
+### Texture size
+
+`longSideForCount(n) = clamp(round(√(44 000 000 / (0.9 · n)) / 4) · 4, 384, 1024)` – the longer photo edge in pixels. Result: 1024 px for up to ~48 photos, 476 px at 217 photos, 384 px from ~350 photos. That keeps 400 photos within the GPU memory budget.
+
+### Card
+
+- **Frames off:** borderless card, photo scaled to `longSide`, aspect ratio unchanged.
+- **Frames on:** `side = max(10, round(longSide · 0.055 · border))`, `bottom = side · 3.0` with caption or `· 2.55` without. Card `W = pw + 2·side`, `H = ph + side + bottom`. The photo is drawn with `pw = round(bw · s)`, `ph = round(bh · s)`, `s = longSide / max(bw, bh)` – the aspect ratio of the photo is preserved exactly.
+- Drawing order: rounded paper background (radius `clamp(side · 0.42, 3, 26)`, transparent outside → cut away in the 3D material via `alphaTest: 0.45`), deterministic paper structure (flecks and fibres from `mulberry32(hashSeed(index+1, 0x9a9e))`), edge darkening, soft inner shadow under the photo, photo, thin dark edge, gloss gradient (depends on `gloss`), caption (`#01` with leading zeros, file name, or empty; text that is too long is shortened with “…”).
+- **Cache key:** `photoId | index | frames on/off | border | paper color | caption | gloss | longSide | caption text`. Only changed cards are drawn again.
+
+### Atlas (`atlas.ts`)
+
+`computeAtlasLayout(sizes, maxSize = 4096, padding = 2)` is pure (no canvas) and is checked in unit tests. Cards are sorted by height (then width) in descending order and placed shelf by shelf: `cursorX + rw > maxSize` starts a new shelf, `cursorY + rh > maxSize` a new page. Pages are at most 4096 px, multiples of 256 px. `packFrames()` copies the cards onto page canvases and returns UV rectangles (texture `flipY = true`, therefore `v = 1 − y/H`). In practice 217 photos give 4 texture pages.
+
+## 7. Scene (`sceneManager.ts`)
+
+### Renderer and light
+
+- `WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: true, powerPreference: 'high-performance' })`, clear color `(0,0,0,0)`, `outputColorSpace = SRGBColorSpace`, tone mapping ACES Filmic (can be turned off), exposure 0.6…1.4.
+- `scene.background = null` – without a background image the scene is truly transparent.
+- Lights: hemisphere (`0xffffff` / `0xa8a29a`, intensity 2.8), key light from the camera side (1.9), weak warm rim light from behind (0.5).
+
+### Cards
+
+- One mesh per logical card: `PlaneGeometry(CARD_HEIGHT · aspect, CARD_HEIGHT)`, UVs rewritten to the atlas rectangle.
+- Material: `MeshStandardMaterial` with atlas texture, `transparent: true`, `alphaTest: 0.45`, `roughness = 0.92 − 0.42 · gloss`, `metalness: 0`.
+- **Loop copies:** In the tunnel every card also exists at `z − period` (same geometry, own material for the fading). So at the loop end the next round is already visible; the shot has no copies. Mesh count = cards (shot) or 2 · cards (tunnel).
+- `setCards()` frees old textures, materials and geometries before it builds new ones; `getStats()` counts `cardsBuilt`, `texturesDisposed`, `materialsDisposed`, `geometriesDisposed`.
+- `setLayout()` only sets position/rotation/scale; meshes are only rebuilt when the loop mode changes (tunnel ↔ shot).
+
+### Backdrop
+
+- A `MeshBasicMaterial` (no tone mapping, `depthTest: false`, `renderOrder = −100`) on a 1×1 plane, **as a child of the camera**. That way the plane follows tilt and roll exactly and always covers the whole frame.
+- **Upright:** The texture is made from an `ImageBitmap`; WebGL ignores the flag `UNPACK_FLIP_Y` for `ImageBitmap`, so Three.js uploads it without flipping (row 0 on top). `texture.flipY = false` plus mirrored V coordinates of the plane (`v → 1 − v`) turn the image back – top is top (checked by the browser test “Background image is upright (top = top)”).
+- Distance 80 units. Size in `updateBackdrop()`: `halfH = tan(fov/2) · 80 · margin` with `margin = 1.12 + 0.06 · parallax`, `halfW = halfH · aspect`. Cover fit: the overflowing axis is enlarged (`imgAspect > baseW/baseH → height = baseH, width = baseH · imgAspect`, otherwise the other way round), so the image fills the frame and is never distorted or framed.
+- **Parallax:** Shift opposite to the lateral camera motion, as a share of the visible view: `nx = clamp(camPos.x / rangeX, −1, 1)` with `rangeX = max(0.25, spreadX · 0.38 · sway)` (likewise `ny`, `rangeY`), `offX = −nx · parallax · halfW · 0.10`, `offY = −ny · parallax · halfH · 0.08`. At parallax 1 that is up to ≈ 12 % (X) or ≈ 9 % (Y) of half the view – clearly visible, and the edge reserve (`margin`) grows with it. Without lateral motion (`sway = 0` or no cards) there is no shift. (Before: shift in world units on the plane at distance 80 – effectively < 1 % of the view, so invisible.)
+
+### Rendering and fade
+
+`renderAt(time, matteColor = null)`:
+
+1. Get pose from the `CameraRig`, set the camera (`lookAt`, optional roll around the Z axis), apply FOV.
+2. For every card determine the distance to the camera: `opacity = 1 − smoothstep(fadeStart, fadeEnd, d)`; cards with `opacity ≤ 0.004` are hidden. The fade uses real transparency (no fog colour veil) so alpha exports stay clean.
+3. Update the backdrop.
+4. Clear color: `matteColor` (opaque) or `(0,0,0,0)` (transparent).
+5. `renderer.render(scene, camera)`.
+
+## 8. Frame pipeline in `AppController`
+
+`regenerateFrames()`:
+
+1. `token = ++frameToken`, freeze photos and options, determine `longSideForCount(total)`.
+2. Build the cache key of every photo; delete entries that no longer match; reuse existing entries.
+3. Draw missing cards one by one. Every 4 cards the main thread gets control back (`yieldToMain`), every 24th additionally waits for a paint (`yieldForPaint`, max. 34 ms). After each yield, abort if `token` is outdated.
+4. Write the result into the cache, set `frames`, `busyFrames = false`, `scene.setCards(frames, layout, frameSettings)`, render one frame, update the view.
+
+## 9. Export
+
+Details on profiles, alpha, bitrate and verification: [EXPORT.md](EXPORT.md). The short version:
+
+- `detectCapabilities(resolution, fps, force)` checks `canEncodeVideo(codec, { width, height, frameRate, quality, alpha })` for every profile (result cached per resolution/FPS) and whether MediaRecorder is available.
+- `resolveExportPlan(exportSettings, caps, hasBackground, duration)` picks the profile (“Auto” with a fixed order), decides alpha/opaque, sets the matte colour and produces all wording (`summary`, `quickSummary`, `hint`, `hintLevel`, `warnings`, `blockingReason`). The view only displays this wording.
+- `exportVideo()` switches the renderer to the target size with `dpr = 1`, renders every frame with `t = i / fps` and hands it to `mediabunny` (`CanvasSource`, `Output`, `WebMOutputFormat`/`Mp4OutputFormat`). After completion or cancel the preview size is restored.
+- Progress goes to the view via `onProgress` (phases: `prepare`, `encode`, `finalize`, `done`); cancel via `AbortSignal` throws `ExportCancelledError` and cleans up the muxer.
+
+## 10. User interface (`ui.ts`)
+
+- **Bindings:** `[data-setting]` elements are registered once at start (sliders and colour pickers on `input`, otherwise `change`). `output[data-output]` shows formatted numbers (table `OUTPUT_FORMATTERS`).
+- **Export controls:** live once in `<template id="tpl-export-controls">` and are cloned into the panel and the dialog; both stay in sync through the same setting path.
+- **Reset:** the button `#btn-reset-settings` in the panel's “Reset” section calls `controller.resetSettings()`; `syncExport()` disables it while an export runs, so settings cannot change mid-export.
+- **Photo list:** rebuilt on every change (thumbnail, number, name, ↑/↓/✕). Sorting via HTML5 drag & drop; file drops from outside reach `addPhotoFiles` through the `window` listener.
+- **Dialog:** `<dialog>` with `showModal()`; closing via ✕, “Close”, click on the backdrop or Escape (locked during an export).
+- **License dialog:** separate file `licenseDialog.ts`, content from `licensing.ts`; opened via all elements with `[data-open-license]`.
+- **Keyboard:** `ownsKeyboard()` keeps form fields, links and buttons out of the global shortcuts. Open dialogs (`dialog[open]`) lock all shortcuts.
+- **Export status:** `renderPanelQuick()` keeps the panel line under “Export” in sync: plan (incl. estimated file size), during export `Export running: …% · frame … · ETA …` (from `onExportProgress`), afterwards `Last export: …` (from `controller.lastExport`; reset on plan changes and when the dialog opens). The controller keeps the running plan in `activePlan`; export settings in panel and dialog are disabled during the export. `updateTabHint()` reacts to `visibilitychange` and `onExportProgress`: when `document.hidden`, `#export-tab-hint` (fixed between dialog body and footer) shows a note – WebCodecs “still running”, MediaRecorder as a warning. The first progress event scrolls the progress block into view.
+- **Responsive panel:** `setupResponsivePanel()` observes `matchMedia('(max-width: 920px)')` and collapses the panel on narrow screens (state class `panel-collapsed` on `#app`). The ☰ button opens/closes the drawer; `#panel-backdrop` (visible on mobile only) closes it on tap/click. The class `ready` is only set after the first state, so the width transition is not visible on load. Drag sorting stays for mouse users; ↑/↓ are the touch way.
+
+## 11. Memory management
+
+| Resource | Lifetime | Release |
+| --- | --- | --- |
+| `ImageBitmap` per photo | until removal/clear | `bitmap.close()` in `removePhoto`, `clearPhotos`, `dispose` |
+| `ImageBitmap` background | until removal/replacement | `old.close()` or `clearBackground` |
+| Frame canvas | in `frameCache` as long as the key matches | on new frame generation, `clearPhotos`, `dispose` |
+| Atlas textures, materials, geometries | until the next `setCards` | `disposeCards()` incl. counter |
+| Backdrop texture and material | until removal | `disposeBackdrop()` before `bitmap.close()` |
+| Export blob | until download | object URL is released after 60 s |
+| Title/photo list DOM | rebuild on `photos` | old nodes are replaced |
+
+When switching from 217 to 5 photos, no textures or meshes remain according to the test (`getStats()`, `getAtlasTextureCount()`).
+
+## 12. Testability
+
+- `window.__polaroidApp = { controller, ui }` (intended read-only for tests): tests read `settings`, `layout`, `scene.getCardCount()`, `scene.getMeshCount()`, `scene.getAtlasTextureCount()`, `scene.getStats()`, `getPlan()`, `frames`.
+- Visible states are reachable through fixed IDs (`#export-dialog`, `#license-dialog`, `#export-plan-summary`, `#export-alpha-hint`, `#export-result`, `#btn-panel`, `#btn-reset-settings`, …).
+- Determinism: same seed, same photos and same settings give the same layout and the same frames (canvas drawing without randomness except the seed-based paper grain).
+
+## 13. Known design debt
+
+See [REVIEW.md](REVIEW.md), section 2: `AppController` and `AppUi` are large, `SceneManager` keeps a small copy of the last frames, the setting paths are strings. These points are noted deliberately for a later refactor.

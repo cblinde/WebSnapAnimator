@@ -33,7 +33,7 @@ function makeCaps(over: CapOverrides = {}): ExportCapabilities {
       ...d,
       supported: supported.has(d.id),
       alphaCapable: supported.has(d.id) && alphaCapable.has(d.id),
-      reason: supported.has(d.id) ? null : 'nicht unterstützt (Test)',
+      reason: supported.has(d.id) ? null : 'not supported (test)',
     })),
   };
 }
@@ -50,10 +50,10 @@ describe('export plan resolution', () => {
     expect(plan.blockingReason).toBeNull();
     expect(plan.warnings).toEqual([]);
     expect(plan.hintLevel).toBe('neutral');
-    expect(plan.hint).toContain('Transparenz aktiv');
-    expect(plan.summary).toContain('mit Alpha-Kanal');
+    expect(plan.hint).toContain('Transparency on');
+    expect(plan.summary).toContain('with alpha channel');
     expect(plan.summary).toContain('WebM · VP9');
-    expect(plan.quickSummary).toContain('mit Alpha');
+    expect(plan.quickSummary).toContain('with alpha');
     expect(exportFilename(plan)).toBe('polaroid-flythrough_1920x1080_30fps_webm-vp9_alpha.webm');
   });
 
@@ -73,8 +73,8 @@ describe('export plan resolution', () => {
     expect(plan.matteColor).toBeNull();
     expect(plan.warnings).toEqual([]);
     expect(plan.hintLevel).toBe('info');
-    expect(plan.hint).toContain('Hintergrundbild aktiv');
-    expect(plan.summary).toContain('opak (Hintergrundbild)');
+    expect(plan.hint).toContain('Background image active');
+    expect(plan.summary).toContain('opaque (background image)');
   });
 
   it('alpha mode "opaque" uses the matte colour and no alpha channel', () => {
@@ -95,8 +95,8 @@ describe('export plan resolution', () => {
     expect(plan.transparent).toBe(false);
     expect(plan.matteColor).toBe('#445566');
     expect(plan.hintLevel).toBe('info');
-    expect(plan.hint).toMatch(/Opaker Export/);
-    expect(plan.summary).toContain('Ersatz-Hintergrund #445566');
+    expect(plan.hint).toMatch(/Opaque export/);
+    expect(plan.summary).toContain('replacement background #445566');
   });
 
   it('explicit non-alpha profile without background → matte colour + clear warning (never silent black)', () => {
@@ -105,7 +105,7 @@ describe('export plan resolution', () => {
     expect(plan.transparent).toBe(false);
     expect(plan.matteColor).toBe('#101014');
     expect(plan.hintLevel).toBe('warn');
-    expect(plan.hint).toMatch(/kein Alpha/i);
+    expect(plan.hint).toMatch(/no alpha/i);
     expect(plan.hint).toContain('#101014');
     expect(plan.blockingReason).toBeNull();
     expect(exportFilename(plan)).not.toContain('_alpha');
@@ -117,19 +117,19 @@ describe('export plan resolution', () => {
     expect(plan.transparent).toBe(false);
     expect(plan.matteColor).toBe('#0a0a0a');
     expect(plan.hintLevel).toBe('warn');
-    expect(plan.hint).toMatch(/kein Alpha/i);
+    expect(plan.hint).toMatch(/no alpha/i);
   });
 
   it('explicit unsupported profile blocks the export with a reason', () => {
     const caps = makeCaps({ supported: ['webm-vp9', 'mediarecorder'], alphaCapable: ['webm-vp9'] });
     const plan = resolveExportPlan({ ...exportSettings, profile: 'mp4-avc' }, caps, true, 10);
-    expect(plan.blockingReason).toMatch(/nicht unterstützt/);
+    expect(plan.blockingReason).toMatch(/not supported/);
   });
 
   it('auto without any supported profile blocks the export', () => {
     const caps = makeCaps({ supported: [], alphaCapable: [], recorderMime: null });
     const plan = resolveExportPlan({ ...exportSettings }, caps, true, 10);
-    expect(plan.blockingReason).toMatch(/weder WebCodecs noch MediaRecorder/);
+    expect(plan.blockingReason).toMatch(/neither WebCodecs nor MediaRecorder/);
     expect(plan.hintLevel).toBe('error');
     expect(plan.hint).toBe(plan.blockingReason);
   });
@@ -137,7 +137,7 @@ describe('export plan resolution', () => {
   it('auto with only MediaRecorder falls back with realtime warnings', () => {
     const plan = resolveExportPlan({ ...exportSettings, alphaMode: 'opaque' }, makeCaps({ supported: ['mediarecorder'], alphaCapable: [] }), false, 10);
     expect(plan.profile.id).toBe('mediarecorder');
-    expect(plan.warnings.some((w) => w.includes('Echtzeit'))).toBe(true);
+    expect(plan.warnings.some((w) => w.includes('real time'))).toBe(true);
     expect(plan.matteColor).toBe(exportSettings.matteColor);
   });
 
@@ -148,8 +148,8 @@ describe('export plan resolution', () => {
     expect(plan.transparent).toBe(false);
     expect(plan.matteColor).toBe('#101014');
     expect(plan.hintLevel).toBe('warn');
-    expect(plan.hint).toMatch(/kein Alpha/i);
-    expect(plan.warnings.some((w) => w.includes('Alpha') && w.includes('Ersatz-Hintergrund'))).toBe(true);
+    expect(plan.hint).toMatch(/no alpha/i);
+    expect(plan.warnings.some((w) => w.toLowerCase().includes('alpha') && w.includes('replacement background'))).toBe(true);
     expect(exportFilename(plan)).not.toContain('_alpha');
     expect(exportFilename(plan)).toMatch(/mediarecorder\.webm$/);
   });
@@ -178,9 +178,9 @@ describe('export plan resolution', () => {
     const plan = resolveExportPlan({ ...exportSettings, resolution: 'fhd', fps: 30 }, makeCaps(), false, 14);
     expect(plan.estimatedBytes).toBe(Math.round((plan.bitrate * 14) / 8));
     expect(plan.estimatedBytes).toBeGreaterThan(10 * 1024 * 1024);
-    expect(plan.summary).toMatch(/Dateigröße ≈ \d+,\d{2} MB \(geschätzt\)/);
+    expect(plan.summary).toMatch(/file size ≈ \d+\.\d{2} MB \(estimated\)/);
     expect(plan.summary).toContain('Mbit/s');
-    expect(plan.quickSummary).toMatch(/≈ \d+,\d{2} MB/);
+    expect(plan.quickSummary).toMatch(/≈ \d+\.\d{2} MB/);
     const short = resolveExportPlan({ ...exportSettings, resolution: 'hd', fps: 24 }, makeCaps(), false, 1);
     const long = resolveExportPlan({ ...exportSettings, resolution: 'hd', fps: 24 }, makeCaps(), false, 10);
     expect(long.estimatedBytes).toBe(short.estimatedBytes * 10);

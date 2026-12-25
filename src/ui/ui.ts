@@ -91,6 +91,7 @@ export class AppUi implements AppView {
   private readonly alphaBadge = byId<HTMLSpanElement>('alpha-badge');
   private readonly toastEl = byId<HTMLDivElement>('toast');
   private readonly panelBtn = byId<HTMLButtonElement>('btn-panel');
+  private readonly resetBtn = byId<HTMLButtonElement>('btn-reset-settings');
 
   private readonly dialog = byId<HTMLDialogElement>('export-dialog');
   private readonly dialogForm = byId<HTMLFormElement>('export-form');
@@ -219,6 +220,7 @@ export class AppUi implements AppView {
       if (file) void this.ctrl.setBackgroundFile(file);
     });
     this.bgClear.addEventListener('click', () => this.ctrl.clearBackground());
+    this.resetBtn.addEventListener('click', () => this.ctrl.resetSettings());
 
     document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -376,9 +378,9 @@ export class AppUi implements AppView {
         return b;
       };
       actions.append(
-        makeBtn('↑', 'Nach oben', 'data-move', '-1'),
-        makeBtn('↓', 'Nach unten', 'data-move', '1'),
-        makeBtn('✕', 'Entfernen', 'data-remove', '1', 'remove'),
+        makeBtn('↑', 'Move up', 'data-move', '-1'),
+        makeBtn('↓', 'Move down', 'data-move', '1'),
+        makeBtn('✕', 'Remove', 'data-remove', '1', 'remove'),
       );
 
       li.append(grip, img, meta, actions);
@@ -479,7 +481,7 @@ export class AppUi implements AppView {
     const ctrl = this.ctrl;
     const plan = ctrl.activePlan ?? ctrl.getPlan();
     if (plan) {
-      this.alphaBadge.textContent = plan.transparent ? 'Alpha aktiv' : 'Opak';
+      this.alphaBadge.textContent = plan.transparent ? 'Alpha on' : 'Opaque';
       this.alphaBadge.classList.toggle('alpha-on', plan.transparent);
       this.alphaBadge.classList.toggle('alpha-off', !plan.transparent);
     } else {
@@ -495,18 +497,18 @@ export class AppUi implements AppView {
       const eta = progress.etaSeconds !== null && progress.phase !== 'done' ? ` · ETA ${formatSeconds(progress.etaSeconds)}` : '';
       const bg = hidden
         ? engine === 'mediarecorder'
-          ? ' · Tab im Hintergrund – Echtzeitaufnahme kann stocken'
-          : ' · Tab im Hintergrund – läuft weiter'
+          ? ' · tab hidden – real-time capture may stutter'
+          : ' · tab hidden – still running'
         : '';
-      this.exportQuick.textContent = `Export läuft: ${percent} % · Frame ${progress.frame} / ${progress.totalFrames}${eta}${bg}`;
+      this.exportQuick.textContent = `Export running: ${percent}% · frame ${progress.frame} / ${progress.totalFrames}${eta}${bg}`;
     } else if (ctrl.exporting) {
-      this.exportQuick.textContent = 'Export wird vorbereitet …';
+      this.exportQuick.textContent = 'Preparing export …';
     } else if (ctrl.lastExport) {
-      this.exportQuick.textContent = `Zuletzt exportiert: ${ctrl.lastExport.filename} · ${formatBytes(ctrl.lastExport.sizeBytes)} · ${formatSeconds(ctrl.lastExport.elapsedMs / 1000)}`;
+      this.exportQuick.textContent = `Last export: ${ctrl.lastExport.filename} · ${formatBytes(ctrl.lastExport.sizeBytes)} · ${formatSeconds(ctrl.lastExport.elapsedMs / 1000)}`;
     } else if (plan) {
       this.exportQuick.textContent = plan.quickSummary;
     } else {
-      this.exportQuick.textContent = ctrl.caps ? 'Export-Plan wird berechnet …' : 'Codec-Prüfung läuft …';
+      this.exportQuick.textContent = ctrl.caps ? 'Calculating export plan …' : 'Codec check running …';
     }
   }
 
@@ -523,8 +525,8 @@ export class AppUi implements AppView {
       this.tabHint.classList.toggle('is-warn', engine === 'mediarecorder');
       this.tabHint.textContent =
         engine === 'mediarecorder'
-          ? 'Der Tab ist im Hintergrund. Die Echtzeitaufnahme (MediaRecorder) kann jetzt stocken oder Frames verlieren – hol den Tab wieder in den Vordergrund.'
-          : 'Der Tab ist im Hintergrund. Der Export läuft weiter (WebCodecs) – du musst nichts tun. Lass das Fenster nur offen, bis der Download startet.';
+          ? 'The tab is hidden. Real-time capture (MediaRecorder) may now stutter or drop frames – bring the tab back to the foreground.'
+          : 'The tab is hidden. The export keeps running (WebCodecs) – you do not need to do anything. Just keep the window open until the download starts.';
     } else {
       this.tabHint.hidden = true;
       this.tabHint.textContent = '';
@@ -542,12 +544,12 @@ export class AppUi implements AppView {
     this.renderPanelQuick();
 
     // All export wording (summary, hint, warnings) comes from the plan itself.
-    this.planSummary.textContent = plan ? plan.summary : 'Browser-Fähigkeiten werden geprüft …';
+    this.planSummary.textContent = plan ? plan.summary : 'Checking browser capabilities …';
 
     this.alphaHint.classList.remove('is-warn', 'is-info', 'is-error');
     if (!plan) {
       this.alphaHint.classList.add('is-info');
-      this.alphaHint.textContent = 'Codec-Prüfung läuft …';
+      this.alphaHint.textContent = 'Codec check running …';
     } else {
       if (plan.hintLevel !== 'neutral') this.alphaHint.classList.add(`is-${plan.hintLevel}`);
       this.alphaHint.textContent = plan.hint;
@@ -565,8 +567,8 @@ export class AppUi implements AppView {
     // Capability list.
     if (caps) {
       this.engineHint.textContent = caps.webcodecs
-        ? 'WebCodecs (VideoEncoder) ist verfügbar. Der Export rendert jeden Frame deterministisch (t = Frame / FPS), auch bei 4K.'
-        : 'WebCodecs ist nicht verfügbar. Es bleibt der MediaRecorder-Fallback (Echtzeitaufnahme).';
+        ? 'WebCodecs (VideoEncoder) is available. The export renders every frame deterministically (t = frame / FPS), even at 4K.'
+        : 'WebCodecs is not available. The MediaRecorder fallback (real-time capture) is used.';
       this.capsList.innerHTML = '';
       for (const p of caps.profiles) {
         const li = document.createElement('li');
@@ -579,19 +581,20 @@ export class AppUi implements AppView {
         if (p.reason) label.title = p.reason;
         const tag = document.createElement('span');
         tag.className = 'cap-tag';
-        tag.textContent = p.supported ? (p.alphaCapable ? 'Alpha' : 'ohne Alpha') : 'nicht verfügbar';
+        tag.textContent = p.supported ? (p.alphaCapable ? 'Alpha' : 'no alpha') : 'not available';
         li.append(state, label, tag);
         this.capsList.appendChild(li);
       }
     } else {
-      this.engineHint.textContent = 'Browser-Fähigkeiten werden geprüft …';
+      this.engineHint.textContent = 'Checking browser capabilities …';
       this.capsList.innerHTML = '';
     }
 
     // Button states and disabled controls during export.
     this.startBtn.disabled =
       exporting || ctrl.busyFrames || ctrl.photos.length === 0 || !plan || Boolean(plan.blockingReason);
-    this.startBtn.textContent = exporting ? 'Export läuft …' : 'Export starten';
+    this.startBtn.textContent = exporting ? 'Export running …' : 'Start export';
+    this.resetBtn.disabled = exporting;
     this.cancelBtn.hidden = !exporting;
     this.closeBtn.disabled = exporting;
     this.closeX.disabled = exporting;
@@ -615,15 +618,15 @@ export class AppUi implements AppView {
     this.progressPercent.textContent = `${percent} %`;
     this.progressBarWrap.setAttribute('aria-valuenow', String(percent));
     const phaseLabel: Record<ExportProgress['phase'], string> = {
-      prepare: 'Vorbereitung',
-      encode: 'Kodieren',
-      finalize: 'Abschluss',
-      done: 'Fertig',
+      prepare: 'Preparing',
+      encode: 'Encoding',
+      finalize: 'Finalizing',
+      done: 'Done',
     };
     this.progressLabel.textContent =
       progress.phase === 'prepare'
         ? phaseLabel.prepare
-        : `${phaseLabel[progress.phase]} · Frame ${progress.frame} / ${progress.totalFrames}`;
+        : `${phaseLabel[progress.phase]} · frame ${progress.frame} / ${progress.totalFrames}`;
     const eta = progress.etaSeconds !== null && progress.phase !== 'done' ? ` · ETA ${formatSeconds(progress.etaSeconds)}` : '';
     this.progressDetail.textContent = `${progress.message}${eta}`;
     this.exportProgress = progress;
@@ -642,7 +645,7 @@ export class AppUi implements AppView {
       return;
     }
     if (result) {
-      this.resultBox.textContent = `Fertig: ${result.filename} · ${formatBytes(result.sizeBytes)} · ${formatSeconds(result.elapsedMs / 1000)} Exportzeit · ${result.frames} Frames · Download automatisch gestartet.`;
+      this.resultBox.textContent = `Done: ${result.filename} · ${formatBytes(result.sizeBytes)} · ${formatSeconds(result.elapsedMs / 1000)} export time · ${result.frames} frames · download started automatically.`;
     }
   }
 
@@ -666,8 +669,8 @@ export class AppUi implements AppView {
   private syncBackdrop(): void {
     const name = this.ctrl.backgroundName;
     this.bgStatus.textContent = name
-      ? `Hintergrundbild: ${name} · Cover-Fit ohne Verzerrung, opak.`
-      : 'Kein Hintergrundbild: Die Szene ist transparent (Schachbrett in der Vorschau).';
+      ? `Background image: ${name} · cover fit, no distortion, opaque.`
+      : 'No background image: the scene is transparent (checkerboard in the preview).';
     this.bgClear.disabled = !this.ctrl.backgroundBitmap;
   }
 
@@ -676,7 +679,7 @@ export class AppUi implements AppView {
     this.renderStatus.hidden = !busy;
     if (busy) {
       const n = this.ctrl.photos.length;
-      this.renderStatusText.textContent = `Rahmen werden erzeugt … (${n} Foto${n === 1 ? '' : 's'})`;
+      this.renderStatusText.textContent = `Generating frames … (${n} photo${n === 1 ? '' : 's'})`;
     }
   }
 
@@ -693,11 +696,11 @@ export class AppUi implements AppView {
     const dist = layout.mode === 'tunnel' ? (layout.period ?? 0) : layout.travel;
     const speed = travelSpeed(layout, cam.duration, cam.speed);
     const flight = flightDuration(cam);
-    this.layoutInfo.textContent = `${layout.cards.length} Karten im ${layout.mode === 'tunnel' ? 'Tunnel (Periode ' + dist.toFixed(1) + ' E)' : 'Shot (' + dist.toFixed(1) + ' E)'} · Kamera: ${speed.toFixed(2)} E/s bei ${flight.toFixed(1)} s (Tempo ${cam.speed.toFixed(2)}×).`;
+    this.layoutInfo.textContent = `${layout.cards.length} cards in the ${layout.mode === 'tunnel' ? 'tunnel (period ' + dist.toFixed(1) + ' u)' : 'shot (' + dist.toFixed(1) + ' u)'} · camera: ${speed.toFixed(2)} u/s over ${flight.toFixed(1)} s (speed ${cam.speed.toFixed(2)}×).`;
 
-    const bg = ctrl.backgroundBitmap ? 'Bild' : 'transparent';
+    const bg = ctrl.backgroundBitmap ? 'image' : 'transparent';
     const pages = ctrl.scene.getAtlasTextureCount();
-    this.sceneInfo.textContent = `${count} Foto${count === 1 ? '' : 's'} · ${layout.cards.length} Karten · ${layout.mode === 'tunnel' ? 'Endlos-Tunnel' : 'Endlicher Shot'} · ${pages} Atlas-Textur${pages === 1 ? '' : 'en'} · Hintergrund: ${bg}`;
+    this.sceneInfo.textContent = `${count} photo${count === 1 ? '' : 's'} · ${layout.cards.length} cards · ${layout.mode === 'tunnel' ? 'Endless tunnel' : 'Finite shot'} · ${pages} atlas texture${pages === 1 ? '' : 's'} · background: ${bg}`;
   }
 
   sync(scopes: ChangeScope[]): void {

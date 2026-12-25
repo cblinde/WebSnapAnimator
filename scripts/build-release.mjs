@@ -32,7 +32,7 @@ const includeFiles = [
   'LICENSE',
   'THIRD_PARTY_NOTICES.md',
   'Polaroid-Flythrough.cmd',
-  'Handy.cmd',
+  'Phone.cmd',
   'Install.cmd',
   'Start.cmd',
 ];
@@ -59,12 +59,12 @@ function run(cmd, args, opts = {}) {
 }
 
 if (!fs.existsSync(path.join(root, 'dist', 'index.html'))) {
-  console.error('dist/index.html fehlt. Zuerst "npm run build" ausführen.');
+  console.error('dist/index.html is missing. Run "npm run build" first.');
   process.exit(1);
 }
-for (const required of ['README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'Handy.cmd', 'dist/manifest.webmanifest', 'dist/icons/icon-192.png', 'dist/licenses/LICENSE.txt', 'dist/licenses/three.js-LICENSE.txt', 'dist/licenses/mediabunny-LICENSE.txt']) {
+for (const required of ['README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'Phone.cmd', 'dist/manifest.webmanifest', 'dist/icons/icon-192.png', 'dist/licenses/LICENSE.txt', 'dist/licenses/three.js-LICENSE.txt', 'dist/licenses/mediabunny-LICENSE.txt']) {
   if (!fs.existsSync(path.join(root, required))) {
-    console.error(`${required} fehlt. Zuerst "npm run build" ausführen und Lizenzdateien prüfen.`);
+    console.error(`${required} is missing. Run "npm run build" first and check the license files.`);
     process.exit(1);
   }
 }
@@ -76,7 +76,7 @@ fs.mkdirSync(stageRoot, { recursive: true });
 for (const file of includeFiles) {
   const src = path.join(root, file);
   if (fs.existsSync(src)) copyRecursive(src, path.join(stageRoot, file));
-  else console.warn(`Hinweis: ${file} fehlt und wird nicht eingepackt.`);
+  else console.warn(`Note: ${file} is missing and is not packed.`);
 }
 for (const dir of includeDirs) {
   const src = path.join(root, dir);
@@ -111,4 +111,4 @@ if (process.platform === 'win32') {
 fs.rmSync(staging, { recursive: true, force: true });
 
 const size = fs.statSync(zipPath).size;
-console.log(`Release erstellt: ${zipPath} (${(size / (1024 * 1024)).toFixed(2)} MB)`);
+console.log(`Release created: ${zipPath} (${(size / (1024 * 1024)).toFixed(2)} MB)`);

@@ -133,11 +133,11 @@ export class AppController {
     let added = 0;
 
     if (imageFiles.length < all.length) {
-      failed.push(`${all.length - imageFiles.length} Datei(en) mit nicht unterstütztem Format`);
+      failed.push(`${all.length - imageFiles.length} file(s) with an unsupported format`);
     }
     for (const file of imageFiles) {
       if (this.photos.length >= MAX_PHOTOS) {
-        failed.push(`Maximum von ${MAX_PHOTOS} Fotos erreicht (${file.name} übersprungen)`);
+        failed.push(`Limit of ${MAX_PHOTOS} photos reached (${file.name} skipped)`);
         continue;
       }
       try {
@@ -154,18 +154,18 @@ export class AppController {
         });
         added++;
       } catch {
-        failed.push(`${file.name}: konnte nicht gelesen werden`);
+        failed.push(`${file.name}: could not be read`);
       }
     }
 
     if (added > 0) {
       this.photosChanged();
       this.view?.toast(
-        `${added} Foto${added === 1 ? '' : 's'} hinzugefügt${failed.length ? ` · ${failed.length} übersprungen` : ''}`,
+        `${added} photo${added === 1 ? '' : 's'} added${failed.length ? ` · ${failed.length} skipped` : ''}`,
         failed.length ? 'error' : 'info',
       );
     } else if (failed.length) {
-      this.view?.toast(`${failed[0]}${failed.length > 1 ? ` (+${failed.length - 1} weitere)` : ''}`, 'error');
+      this.view?.toast(`${failed[0]}${failed.length > 1 ? ` (+${failed.length - 1} more)` : ''}`, 'error');
     }
     this.view?.sync(['photos', 'settings', 'playback', 'export']);
   }
@@ -233,7 +233,7 @@ export class AppController {
 
   async setBackgroundFile(file: File): Promise<void> {
     if (!isSupportedImageFile(file)) {
-      this.view?.toast('Nicht unterstütztes Bildformat für den Hintergrund (JPEG, PNG, WebP, AVIF).', 'error');
+      this.view?.toast('Unsupported image format for the background (JPEG, PNG, WebP, AVIF).', 'error');
       return;
     }
     try {
@@ -245,9 +245,9 @@ export class AppController {
       this.scene.setBackdrop(bitmap, { ...this.settings.backdrop });
       old?.close();
       this.needsRender = true;
-      this.view?.toast(`Hintergrundbild gesetzt: ${file.name}`);
+      this.view?.toast(`Background image set: ${file.name}`);
     } catch {
-      this.view?.toast(`${file.name}: Hintergrundbild konnte nicht gelesen werden.`, 'error');
+      this.view?.toast(`${file.name}: background image could not be read.`, 'error');
     }
     this.view?.sync(['backdrop', 'settings', 'export']);
   }
@@ -323,6 +323,28 @@ export class AppController {
   rerollSeed(): void {
     const next = Math.floor(Math.random() * 1_000_000);
     this.setSetting('layout.seed', next === this.settings.layout.seed ? (next + 1) % 1_000_000 : next);
+  }
+
+  /**
+   * Restores every setting to its default value. Photos and the background
+   * image are content, not settings, so they stay. Ignored during an export.
+   */
+  resetSettings(): void {
+    if (this.exporting) return;
+    this.settings = structuredClone(DEFAULT_SETTINGS);
+    this.lastExport = null;
+    const duration = flightDuration(this.settings.camera);
+    if (this.time > duration) this.time = this.settings.layout.mode === 'tunnel' ? this.time % duration : duration;
+    this.scene.setRender({ ...this.settings.render });
+    this.scene.setBackdropParallax(this.settings.backdrop.parallax);
+    this.scene.setCamera(this.layout, { ...this.settings.camera }, this.settings.layout.seed);
+    this.pending.add('layout');
+    this.pending.add('frames');
+    this.scheduleFlush();
+    this.needsRender = true;
+    void this.refreshCapabilities(false);
+    this.view?.sync(['settings', 'layout', 'playback', 'export', 'backdrop']);
+    this.view?.toast('Settings reset to defaults.');
   }
 
   // ------------------------------------------------------- layout & frames
@@ -423,7 +445,7 @@ export class AppController {
   play(): void {
     if (this.exporting) return;
     if (this.photos.length === 0) {
-      this.view?.toast('Zuerst Fotos hinzufügen.');
+      this.view?.toast('Add photos first.');
       return;
     }
     const duration = flightDuration(this.settings.camera);
@@ -506,11 +528,11 @@ export class AppController {
   async startExport(): Promise<void> {
     if (this.exporting) return;
     if (this.photos.length === 0) {
-      this.view?.toast('Zum Export zuerst Fotos hinzufügen.', 'error');
+      this.view?.toast('Add photos before exporting.', 'error');
       return;
     }
     if (this.busyFrames) {
-      this.view?.toast('Die Polaroid-Rahmen werden noch erzeugt – bitte kurz warten.', 'error');
+      this.view?.toast('The polaroid frames are still being generated – please wait a moment.', 'error');
       return;
     }
     if (!this.caps) {
@@ -518,7 +540,7 @@ export class AppController {
     }
     const plan = this.getPlan();
     if (!plan) {
-      this.view?.toast('Codec-Prüfung läuft noch – bitte kurz warten.', 'error');
+      this.view?.toast('The codec check is still running – please wait a moment.', 'error');
       return;
     }
     if (plan.blockingReason) {
@@ -546,7 +568,7 @@ export class AppController {
       downloadBlob(result.blob, result.filename);
     } catch (err) {
       if (err instanceof ExportCancelledError) {
-        errorText = 'Export abgebrochen.';
+        errorText = 'Export cancelled.';
       } else {
         console.error('Export failed', err);
         errorText = err instanceof Error ? err.message : String(err);

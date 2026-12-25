@@ -1,0 +1,418 @@
+# User guide
+
+Everything you need to use Polaroid Flythrough v0.3.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+
+## 1. What the app does
+
+You load photos. The app turns them into polaroids (paper frames with a caption, switchable) and spreads them out in a 3D space using a seed: either as an endless tunnel that the camera flies through in a loop, or as a finite shot for a single pass. Everything can be adjusted live. You export the result as a video in HD, Full HD or 4K – with a transparent background (alpha), with your background image or with a selectable replacement color.
+
+The app runs fully in your browser. Photos are not uploaded. No external files are loaded.
+
+## 2. Starting
+
+**Requirements:** Node.js 20 or newer and a current browser (recommended: Chrome or Edge).
+
+### From the release zip
+
+1. Unpack `release/Polaroid-Flythrough-0.3.zip`.
+2. Double-click `Polaroid-Flythrough.cmd`.
+3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
+
+The prebuilt build is inside the zip. `npm install` is not needed to start.
+
+### In the project folder
+
+| File | Effect |
+| --- | --- |
+| `Polaroid-Flythrough.cmd` | checks and installs if needed, builds if needed, then starts the server and opens the browser |
+| `Phone.cmd` | like above, but the server starts in LAN mode (for phones in the same Wi-Fi, see chapter 8) |
+| `Install.cmd` | installs dependencies and rebuilds (`--force` forces a reinstall, `--rebuild` forces a rebuild) |
+| `Start.cmd` | starts only the server |
+| `npm run serve -- --port=5180 --no-open` | start the server by hand (`--port`, `--dir`, `--no-open`, `--lan`, `--host=<address>`) |
+| `npm run serve:lan` | start the server in LAN mode without opening a browser |
+
+By default the server listens only on `127.0.0.1` (not reachable from the network). With `Phone.cmd` or `--lan` it is reachable on the local network (chapter 8). Stop it with `Ctrl+C` in the window.
+
+### Browser
+
+**Chrome 159** is tested (also headless). Edge uses the same engine and should work the same way. Firefox and Safari are not tested; the export dialog shows which codecs are available in each browser and falls back to MediaRecorder if needed.
+
+## 3. The interface
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Top bar:  Polaroid Flythrough v0.3.0   [Add photos] [Export video] [☰]  │
+├───────────────────────────────────────────────┬─────────────────────────┤
+│                                               │  Panel (settings)       │
+│  Stage: 3D preview (canvas)                   │  Photos / Background    │
+│  · empty state with "Select photos"           │  Polaroid frame         │
+│  · checkerboard = transparent (no background) │  Spatial layout         │
+│  · status pill "Generating frames …"          │  Camera / Appearance    │
+│  · scene info (bottom left)                   │  Export                 │
+│  · transport bar at the bottom: ▶ ──timeline── Loop │ Reset / footer   │
+└───────────────────────────────────────────────┴─────────────────────────┘
+```
+
+- **☰** collapses and expands the panel. The stage gets bigger; the preview adjusts automatically.
+- **Checkerboard** on the stage means: no background image, the scene is transparent. That is the wanted state for alpha exports.
+- **Status pill** appears while polaroid frames are being drawn (a few seconds with many photos).
+- **Scene info** shows e.g. "7 photos · 7 cards · Endless tunnel · 1 atlas texture · background: transparent".
+- **Toasts** appear at the bottom center and report added photos, skipped files or errors.
+
+## 4. How to use it
+
+### 4.1 Adding photos
+
+- Drag image files onto the window with the mouse. An overlay "Drop photos here" appears.
+- Or click "Add photos" (top bar), "Add" (panel) or "Select photos" (empty state).
+- **On the phone:** tap "Select photos"; the browser opens the gallery or camera. Dragging onto the window does not exist on a phone.
+
+**Supported formats:** JPEG, PNG, WebP, AVIF. Other files and unreadable images are skipped; the toast gives the count. Each photo gets an object in memory; it is released when you remove the photo.
+
+**Limit:** 400 photos. Further files are skipped with a note. For 200+ photos the app shrinks the frames automatically (see `ARCHITECTURE.md`, section 6) so memory is enough.
+
+**Photo list:** Each row shows a thumbnail, the running number, the file name and three buttons: ↑ (move up), ↓ (move down), ✕ (remove). You can also grab a row at the handle `⋮⋮` or at the thumbnail and drag it to another position (mouse only; on the phone use the ↑/↓ buttons). "Shuffle" rolls the order at random, "Reverse" turns it around, "Clear" removes all photos.
+
+The order defines the number `#01`, `#02`, … and (with caption "File name") the text on the polaroid.
+
+### 4.2 Background image (optional)
+
+- "Choose image" sets a background image. It is shown upright (top = top) as a full-bleed plane (cover fit, no distortion, no frame) behind the polaroids and follows the camera, including roll and tilt.
+- "Parallax" (0 to 1) moves the image against the camera's sideways motion: 0 = fixed, 1 = clearly visible (up to about 12 % of half the view width back and forth). The effect needs sideways camera motion – with "Gentle sway" above 0 the image slides along in the opposite direction. With sway 0 the camera stays still in the center, so the background does not move either.
+- "Remove" deletes the image; the scene is transparent again.
+
+With a background image the export is always opaque. For transparency, remove the background image.
+
+### 4.3 Polaroid frame
+
+The checkbox **"Frames on"** (also key `F`) turns the frame on and off.
+
+- **On:** Every photo sits in a paper frame: equally wide borders at the sides and top, a wider border at the bottom for the caption. The photo keeps its aspect ratio – portrait and landscape photos give differently shaped cards.
+- **Off:** Every photo becomes a borderless card with its original aspect ratio. The frame sliders are grayed out and are not applied.
+
+| Slider | Range | Default | Effect |
+| --- | --- | --- | --- |
+| Frames on | On/Off | On | Frame or borderless card |
+| Border width | 0.3 – 2.5 | 1.00 | Width of the paper borders (and indirectly the caption font size) |
+| Paper color | Color picker | `#f6f3ec` | Paper color (light cream) |
+| Caption | Off / Number (#01) / File name | Number | Text in the bottom border; text that is too long is shortened |
+| Gloss | 0 – 1 | 0.35 | Light gloss gradient on the paper; also lowers the roughness of the material (shinier light) |
+
+Paper grain (fine speckles and fibers) and a slight edge darkening are always built in; they are fixed per card, so they do not flicker when the frame is redrawn.
+
+### 4.4 Spatial layout
+
+| Slider | Range | Default | Effect |
+| --- | --- | --- | --- |
+| Seed | 0 – 999,999 | 4711 | Starting value for the layout. Same seed + same photos = same layout. "Reroll" picks a random value. |
+| Mode | Endless tunnel / Finite shot | Tunnel | Tunnel: the layout repeats seamlessly, the camera can fly in a loop. Shot: one pass through a finite distance. |
+| Spread X | 1.2 – 6 | 3.20 | Width of the corridor (X direction) |
+| Spread Y | 0.8 – 4.5 | 2.10 | Height of the corridor (Y direction) |
+| Depth spacing | 1.8 – 8 | 3.40 | Distance of the cards in the flight direction (Z) |
+| Tilt | 0 – 45° | 14° | Maximum rotation of the cards around all axes |
+| Scale min / max | 0.4 – 1 / 0.6 – 1.6 | 0.72 / 1.08 | Size of the cards; each card gets a value in between |
+
+Below the section there is an info line, e.g. "7 cards in the tunnel (period 23.8 u) · camera: 1.70 u/s over 14.0 s (speed 1.00×)." "u" means world units; the time is the real flight and video length (duration ÷ speed).
+
+The app pushes cards at the same depth apart and keeps a clear space around the camera axis so the camera does not pass through a card and nothing overlaps in an obvious way. Switching between tunnel and shot rebuilds the scene briefly.
+
+### 4.5 Camera
+
+| Slider | Range | Default | Effect |
+| --- | --- | --- | --- |
+| Duration | 4 – 60 s | 14.0 s | Length of the flight at speed 1×. The real video length is duration ÷ speed. The route stays the same. |
+| Speed | 0.25 – 3.00× | 1.00× | Tempo of the camera. The route (tunnel lap or shot) stays the same and is only flown faster or slower: 2× = half the video length, 0.5× = twice the video length. The export defaults (frames, duration, estimated size) and the timeline follow automatically. The tunnel loop stays seamless at every speed. |
+| Field of view (FOV) | 30 – 85° | 50° | Wide angle shows more cards, tele (small value) pushes them together. |
+| Gentle sway | 0 – 1 | 0.60 | Calm sideways glide of the camera: one smooth ellipse per pass (seamless in the tunnel), constant forward speed. The camera looks almost straight along the corridor and leans only slightly into the direction of motion – it does not pan. In the preview never so strong that the camera passes through a card. |
+| Roll | 0 – 12° | 4.0° | Gentle tilting of the camera around the view axis |
+| Look-ahead | 1 – 10 | 4.5 | How far the camera looks in the flight direction; affects the view of the cards |
+| Gently fade out far cards (fade) | On/Off | On | Cards far away fade out softly into transparency |
+| Fade strength | 0.15 – 1 | 0.50 | How far the view reaches: end ≈ depth spacing · (2 + 12 · strength) |
+
+Tunnel: position and view direction match exactly at the start and end of the loop. Shot: the camera starts before the first card and ends after the last one.
+
+### 4.6 Appearance
+
+| Slider | Range | Default | Effect |
+| --- | --- | --- | --- |
+| ACES tone mapping | On/Off | On | Cinematic contrast. Turn off for color-accurate output. |
+| Exposure | 0.6 – 1.4 | 1.00 | Brightness of the polaroids |
+
+The background image is not affected by tone mapping and exposure.
+
+### 4.7 Transport and playback
+
+The transport bar appears as soon as at least one photo is loaded:
+
+- **▶ / ❚❚**: start or pause playback.
+- **Timeline**: slider from 0 to the duration; dragging jumps to that point (works while paused too).
+- **Loop**: start over at the end (seamless in the tunnel, from the start in the shot). Without loop, playback stops at the end.
+- **Time label**: `0:03.4 / 0:14.0`.
+
+During an export, playback is paused.
+
+### 4.8 Keyboard
+
+Only applies with a keyboard (computer); not available on a phone.
+
+| Key | Effect |
+| --- | --- |
+| `Space` | Play/pause – **only** when no control has the focus |
+| `←` / `→` | 0.25 s back / forward (also while held down) |
+| `L` | Loop on/off |
+| `F` | Frames on/off |
+
+Rules:
+
+- When an input field, a select box, a slider or a button has the focus, the keys act only on that element. `Space` or `Enter` then triggers the button (accessibility).
+- When a dialog is open (export or license), all shortcuts are off. `Escape` closes the dialog (the export dialog stays open while an export is running).
+- `Ctrl`, `Alt` and `⌘` cancel all shortcuts.
+
+### 4.9 License & Credits
+
+In the panel footer and on the start screen there is the line "© 2026 Polaroid Flythrough · MIT License · Third party: three.js (MIT), mediabunny (MPL-2.0)" with the link **"License & Credits"**. The dialog shows:
+
+- the MIT license of the app,
+- the two bundled libraries (three.js, mediabunny) with version, license, description and links to the project page, license text and source code,
+- the development and test tools (not in the build),
+- links to the shipped license texts under `./licenses/`.
+
+Close it with `Escape`, "Close" or a click next to the dialog. More: [LICENSES.md](LICENSES.md).
+
+### 4.10 Reset to defaults
+
+At the bottom of the panel, in the section **"Reset"**, there is the button **"Reset settings to defaults"**. It puts every slider and option back to its default value:
+
+- Camera: duration 14 s, speed 1.00×, FOV 50°, gentle sway 0.60, roll 4.0°, look-ahead 4.5, fade on, fade strength 0.50.
+- Spatial layout: seed 4711, mode Endless tunnel, spread X 3.20, spread Y 2.10, depth spacing 3.40, tilt 14°, scale min 0.72, scale max 1.08.
+- Background: parallax 0.50.
+- Polaroid frame: frames on, border width 1.00, paper color `#f6f3ec`, caption Number (#01), gloss 0.35.
+- Appearance: ACES tone mapping on, exposure 1.00.
+- Export: Full HD, 30 fps, codec Automatic, alpha mode Automatic, replacement background `#101014`.
+
+Photos and the background image stay – they are content, not settings. The toast "Settings reset to defaults." confirms the reset. While an export is running, the button is disabled. A short hint under the button explains this behavior.
+
+## 5. Exporting video
+
+### 5.1 Opening the dialog
+
+"Export video" (top bar) or "Open export dialog …" (panel). At the top, the dialog shows the export controls (Resolution, FPS, Codec / container, Alpha mode, Replacement background) – the same ones as in the panel; they stay in sync.
+
+Below that:
+
+1. **Export plan** – one line with everything: resolution, FPS, frames (and duration), profile name, alpha status, bitrate and **estimated file size** (e.g. "file size ≈ 2.11 MB (estimated)"). The value is a guide from bitrate × duration; depending on the image content and alpha, the finished file can be smaller or larger.
+2. **Hint box** – colored: neutral ("Transparency on …"), blue (info), yellow (warning), red (error/blocked).
+3. **Warnings** – extra points, e.g. real time with MediaRecorder.
+4. **Codec check in this browser** – list of all six profiles with ✓/✗ and "Alpha"/"no alpha".
+5. Progress bar, percent, phase, frame counter, ETA and message (during the export).
+6. Result line with file name, size, export time in seconds and frame count.
+
+### 5.2 Settings
+
+| Setting | Choice | Default | Note |
+| --- | --- | --- | --- |
+| Resolution | HD 1280×720 · Full HD 1920×1080 · 4K 3840×2160 | Full HD | 4K needs more time and memory |
+| FPS | 24 · 30 · 60 | 30 | Frames = duration · FPS (rounded, at least 1) |
+| Codec / container | Automatic · WebM VP9 · WebM VP8 · WebM AV1 · MP4 H.264 · MP4 AV1 · MediaRecorder | Automatic | Details below |
+| Alpha mode | Automatic (transparent when there is no background image) · Opaque with replacement background | Automatic | "Opaque" forces the replacement color |
+| Replacement background (opaque) | Color picker | `#101014` | only effective when opaque without a background image |
+
+Duration and frames follow the camera duration (4 to 60 s) and the camera speed. Example: 14 s at 30 fps = 420 frames; with speed 2× the video is 7 s with 210 frames.
+
+### 5.3 Which profile?
+
+| Goal | Recommendation | Reason |
+| --- | --- | --- |
+| Overlay for video editors, presentations, web (transparency) | **Automatic** (picks WebM VP9 with alpha) or **WebM · VP9** | real alpha, deterministic frames, good compression |
+| Video with background image | **Automatic** (picks MP4 H.264) | plays everywhere, small file |
+| Video with a black/colored area without transparency | **MP4 · H.264** + "Opaque" | most compatible format |
+| Browser without WebCodecs | **Automatic** or MediaRecorder | only option; real time, opaque |
+| Small file at the same quality | WebM VP9 or AV1 | AV1 needs more computing time during playback |
+
+**Alpha rules in short:**
+
+- No background image + alpha mode "Automatic" + profile can do alpha (WebM VP9/VP8 with WebCodecs) → **transparent**, file name ends with `_alpha.webm`.
+- No background image + profile cannot do alpha (e.g. MP4 H.264, AV1, MediaRecorder) → **opaque with replacement color**, clear warning. It never silently renders black.
+- With background image → **opaque**, the image is part of the video.
+- MediaRecorder is **always opaque** (replacement color), even if the file name or Chromium might suggest otherwise.
+
+### 5.4 Starting, watching, cancelling an export
+
+- "Start export" renders the frames and starts the download automatically at the end. The dialog stays open and shows the result.
+- "Cancel export" cancels immediately; the message "Export cancelled." appears and the preview is restored. No file is created.
+- During the export, the settings in the dialog are locked. The preview may switch briefly to the target size; afterwards it returns to the stage.
+- At 4K the interface stays usable; progress and ETA keep updating.
+
+### 5.5 Long exports, background tab and panel
+
+- **Panel stays in sync:** Under "Export" in the panel you see the same state as in the dialog: before the start the plan with the estimated size, during the export `Export running: 42% · frame 178 / 420 · ETA 0:05`, afterwards `Last export: file name · size · time`. As soon as you change the duration, the export settings or the background image, the line shows the current plan again.
+- **Settings locked:** While an export runs, the export settings in the panel and in the dialog are locked. That way the shown plan cannot drift away from the running export. Camera and layout sliders (e.g. duration, seed) can still be moved; they affect the preview after the export.
+- **Tab in the background (WebCodecs):** If you switch to another tab or window during the export, the dialog shows the note "The tab is hidden. The export keeps running (WebCodecs) – you do not need to do anything. Just keep the window open until the download starts." The export keeps running and the download starts as soon as it is done. When you come back, the note disappears.
+- **Tab in the background (MediaRecorder):** With real-time capture, a yellow warning appears instead: the capture may stutter or drop frames. Bring the tab back to the foreground, or cancel the export and start it again.
+- **Do not close the window:** Do not close the tab, window or browser during the export – the export runs in the tab and is lost if you do.
+
+### 5.6 File name
+
+```
+polaroid-flythrough_<width>x<height>_<FPS>fps_<profile>[_alpha].<webm|mp4>
+```
+
+Examples:
+
+- `polaroid-flythrough_1280x720_30fps_webm-vp9_alpha.webm`
+- `polaroid-flythrough_1920x1080_30fps_mp4-avc.mp4`
+- `polaroid-flythrough_3840x2160_24fps_webm-vp9.webm`
+- `polaroid-flythrough_1280x720_24fps_mediarecorder.webm`
+
+## 6. Recipes
+
+**Overlay for a video editor (Premiere, DaVinci, CapCut …)**
+1. Add photos, set frame and camera (watch the preview).
+2. Do not set a background image (the stage shows a checkerboard).
+3. "Export video" → "Automatic" → the hint must say "Transparency on".
+4. Start the export. Put the `.webm` file with alpha on the timeline above your video material.
+
+**Slideshow with your own background**
+1. Choose photos and a background image.
+2. Appearance → ACES as you like.
+3. Export "Full HD, 30 fps, Automatic" → MP4 H.264. Result: opaque, background full-bleed.
+
+**Endless tunnel with loop**
+1. Mode "Endless tunnel" (default).
+2. Loop on in the transport bar.
+3. Duration e.g. 14 s. Because the period fits the duration exactly, the video repeats seamlessly (especially important for alpha overlays and social media loops). The same holds for every speed value: one lap takes exactly duration ÷ speed.
+
+**One-off "shot" for an end screen**
+1. Mode "Finite shot", loop off.
+2. Camera duration = wanted video length. Without loop, the last frame stays.
+
+**Single photo as a postcard**
+1. Add one photo, "Finite shot" or tunnel.
+2. Frames on, caption "File name" or "Number".
+3. Short duration (4 s), 4K, alpha or matte – depending on use.
+
+## 7. Problems and solutions
+
+| Problem | Cause / solution |
+| --- | --- |
+| The browser does not open after double-clicking the `.cmd` | Look at the URL in the window and type it into the browser by hand. The server runs as soon as `URL: http://127.0.0.1:…` appears. |
+| "The port is taken" | The server itself searches for the next free port from 5173. Just use the shown URL. |
+| "Node.js … missing" | Install Node.js 20 or newer. The installer checks the Node version and writes messages to `logs/install.log`. |
+| "Start export" is grayed out | No photo loaded, frames are still being generated, the codec check is still running, or the chosen profile is not supported (red hint). |
+| The "Start export" button gives an error message | Read the message in the result box (e.g. encoder not available). Choose another profile or "Automatic". |
+| "The tab is hidden" – what happens? | With WebCodecs the export keeps running (you do not need to do anything, just keep the window open). With MediaRecorder (real time) the capture may stutter or drop frames; bring the tab back to the foreground, or cancel and start again. |
+| Estimated file size differs from the finished file | The value before the start is bitrate × duration, a guide only. The real size depends on the image content (in the test: 2.11 MB estimated, 1.57 MB actual). After the export, the result line shows the real size. |
+| The export is opaque although I wanted alpha | The profile cannot do alpha (MP4, AV1, MediaRecorder) or a background image is set. Choose "WebM · VP9" and remove the background image; the hint box must show "Transparency on". |
+| The file is called `…_mediarecorder.webm` and is opaque | The browser has no WebCodecs. MediaRecorder records in real time and gives no guaranteed alpha. For real transparency use Chrome/Edge. |
+| The video has no duration in some players | That is common with MediaRecorder WebM (no duration header). After playback, or in a video editor, the duration is calculated. |
+| 4K export takes long or stutters | Normal without GPU acceleration. Keep the tab visible and let the export run in Chrome/Edge. Alternatively use Full HD. |
+| 4K export with alpha | Works, but is slower (two encoders). Progress stays visible in the interface. |
+| A photo is not accepted | Unsupported format (allowed: JPEG, PNG, WebP, AVIF) or the file is damaged. The toast names the file. AVIF needs a browser with an AVIF decoder (Chrome/Edge). |
+| Only parts of the photos are visible | 400-photo limit, or `Fade`/`Fade strength` fades out cards far away. Increase the fade strength or turn fade off. |
+| After removing a photo, the layout of the others changes | The seed stays, but the count changes (period in the tunnel, distance in the shot). With the same count and the same seed, the layout is identical. Existing photos keep their random streams; the overlap damping redistributes. |
+| Space does not toggle playback | A control has the focus (e.g. the slider you clicked last). Click on the stage or press `Tab` until nothing is focused. |
+| `F`, `L`, `←`, `→` do not work | A dialog is open or an input field has the focus. |
+| "Generating frames …" stays for a long time | With 200+ photos all cards are drawn and packed into textures (a few seconds). For small changes afterwards, the cache is used. |
+| Mouse wheel / dragging on the stage | The stage is a preview without free camera control; camera and scene are controlled through the panel. |
+| Server does not start: "Build not found" | Run `Install.cmd` or `npm run build` in the project folder. |
+| Source changes do not show up | Rebuild with `npm run build` and reload the page. The server serves `dist/` and caches files for 1 hour (`index.html` without cache). |
+| License link leads nowhere | Only with a manually copied `dist/` without the `licenses/` folder. Always serve the whole `dist/` (or the zip). |
+| Phone shows "page not reachable" | Same Wi-Fi? Guest Wi-Fi or AP isolation separates devices. Allow the Windows firewall permission for Node.js (dialog on first start of `Phone.cmd` → "Allow", private networks). Take the right address from the window (`Phone: http://…`), not `127.0.0.1`. |
+| Wrong/multiple phone addresses in the window | VPN, VMware or Tailscale adapters show up too. Take the address that fits the Wi-Fi (usually `192.168.x.x`, `10.x.x.x` or `172.16–31.x.x`). The server tries all of them. |
+| WebCodecs is missing on the phone / export is opaque | Over `http://<LAN-IP>` the page is not a secure context. The export falls back to MediaRecorder (real time, opaque with replacement color). Real alpha export only on the computer itself (`127.0.0.1`) or over HTTPS. |
+| Export on the phone cancels or is very slow | Real-time capture needs the screen on and the tab in the foreground. 4K is too much on a phone – choose HD or Full HD. |
+| Dragging in the photo list does not work on the phone | Drag & drop is made for the mouse. The ↑/↓ buttons of each row move the photo. |
+
+## 8. On the phone
+
+The app runs in the phone's browser as long as phone and computer are in the same Wi-Fi. The small server runs on the computer and serves the app; nothing is installed on the phone.
+
+### 8.1 Starting
+
+1. On the computer, double-click **`Phone.cmd`** (or `npm run serve:lan`).
+2. The window shows e.g.:
+   ```
+   URL:    http://127.0.0.1:5173/
+   Phone:  http://192.168.1.23:5173/   (open on a phone in the same Wi-Fi)
+   ```
+3. On first start, Windows may ask for a **firewall permission** → "Allow" (private networks).
+4. Type the address `Phone: http://…` into the phone's browser and open it.
+5. Done. The browser loads the app; photos stay on the phone and are processed only in the browser.
+
+**Requirements:** phone and computer in the same Wi-Fi; Node.js ≥ 20 on the computer (for the server only); a current browser on the phone (Chrome/Edge/Safari). The computer must run and the server window must stay open.
+
+**If the page does not load:**
+
+- Are both devices really in the same Wi-Fi (not guest Wi-Fi)?
+- Firewall: allow Node.js, or start `Phone.cmd` again and confirm the dialog.
+- Check the address: several `Phone:` lines appear if VPN/VMware/Tailscale are active. The right one is the Wi-Fi address (e.g. `192.168.1.x`).
+- Router setting "AP isolation" / "client isolation" prevents the connection between devices.
+- The network profile of the computer in Windows should be "Private" (with "Public" the firewall blocks more strictly).
+
+### 8.2 Using it with your finger
+
+- **Panel:** At start the panel is collapsed so the stage has the whole screen. ☰ at the top right opens the settings as a **drawer**; tapping the dark area next to it closes it again.
+- **Buttons and sliders** are enlarged for fingers; sliders can be dragged with the thumb.
+- **Photos:** Tap "Select photos" → gallery or camera. Multiple selection is possible if the browser offers it.
+- **Order:** In the photo list (panel), move with ↑ and ↓ – dragging with a finger is not intended. "Shuffle" and "Reverse" work by tap.
+- **Frames on/off:** In the photo list, ✕ removes a photo; you switch frames in the "Polaroid frame" section with the checkbox **"Frames on"**.
+- **Playback:** Play/pause, timeline and loop are in the bar at the bottom.
+- **Dialogs** (export, license) fill the screen and can be left with "Close" or ✕.
+- **Keyboard shortcuts** (chapter 4.8) only work on a computer.
+
+### 8.3 Export on the phone
+
+The export dialog is the same as on the computer. But there is one important difference:
+
+| Connection | WebCodecs available? | Export |
+| --- | --- | --- |
+| `http://<LAN-IP>:5173/` (phone over Wi-Fi) | **no** (not a secure context) | MediaRecorder fallback: **real time**, **opaque** with replacement color, file name ends with `_mediarecorder.webm` |
+| `http://127.0.0.1:5173/` or `http://localhost:5173/` (on the computer itself) | yes | WebCodecs export, including real alpha (WebM VP9/VP8) |
+| HTTPS (e.g. behind your own web server) | yes, if the browser supports it | WebCodecs export, including alpha |
+
+The codec check in the dialog shows on the phone that the WebCodecs profiles are not available and MediaRecorder is ready as fallback.
+
+**Tips for exporting on the phone:**
+
+- **Keep the screen on** and the app in the foreground – the capture runs in real time; a locked screen or a tab switch cancels it.
+- Choose **HD or Full HD**; 4K is slow and memory-hungry on a phone.
+- A download is offered; where the file lands depends on the browser (usually "Downloads", on the iPhone in "Files").
+- For an **alpha overlay**, export on the computer (there the WebCodecs export runs with transparency).
+
+### 8.4 To the home screen (optional)
+
+The app ships a manifest and icons:
+
+- **Chrome/Android:** ⋮ → "Add to Home screen" / "Install app".
+- **Safari/iOS:** Share → "Add to Home Screen".
+
+After that the app starts full screen without browser bars. It still needs the running server in the Wi-Fi – offline use is not built in (no service worker).
+
+## 9. Privacy
+
+- Photos and videos stay on the computer. There is no upload, no account, no analytics.
+- On every run, the browser test checks that no request goes to a foreign address.
+- External links in the license dialog open only on click.
+- By default the server is reachable only via `127.0.0.1`. In LAN mode (`Phone.cmd`), any device in the same Wi-Fi can read it (GET/HEAD only, files from `dist/` only) as long as the window is open. No data is sent to third parties, and photos are not uploaded to the server.
+
+## 10. Further reading
+
+- [README.md](../README.md) – short overview and quick start
+- [ARCHITECTURE.md](ARCHITECTURE.md) – structure and algorithms
+- [EXPORT.md](EXPORT.md) – export in detail
+- [DEVELOPMENT.md](DEVELOPMENT.md) – building, testing, extending
+- [LICENSES.md](LICENSES.md) – licenses and third-party notices
+- [TEST_REPORT.md](TEST_REPORT.md) – all test results
+- [REVIEW.md](REVIEW.md) – review report and actions
+
+---
+
+## Reset button reference
+
+| Element | Text / value |
+| --- | --- |
+| Panel section | Reset |
+| Button | Reset settings to defaults (`#btn-reset-settings`) |
+| Hint under the button | All sliders and options go back to the default. Photos and the background image stay. |
+| Toast after the click | Settings reset to defaults. |
+| Disabled while | an export is running |

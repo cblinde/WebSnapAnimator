@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * In-app dialog "Lizenz & Danksagung": shows the app license, the bundled
+ * In-app dialog "License & Credits": shows the app license, the bundled
  * libraries and the development tools, with links to the shipped license texts.
  * Content comes from src/licensing.ts; the dialog markup lives in index.html.
  */
@@ -51,9 +51,9 @@ function runtimeEntry(entry: SoftwareEntry): HTMLElement {
   row.appendChild(head);
   row.appendChild(el('p', 'license-note', entry.note));
   const links = el('p', 'license-links');
-  links.appendChild(externalLink(entry.url, 'Projektseite'));
-  if (entry.textFile) links.appendChild(externalLink(entry.textFile, 'Lizenztext'));
-  if (entry.id === 'mediabunny') links.appendChild(externalLink(MEDIABUNNY_SOURCE_URL, 'Quelltext (MPL-2.0)'));
+  links.appendChild(externalLink(entry.url, 'Project page'));
+  if (entry.textFile) links.appendChild(externalLink(entry.textFile, 'License text'));
+  if (entry.id === 'mediabunny') links.appendChild(externalLink(MEDIABUNNY_SOURCE_URL, 'Source code (MPL-2.0)'));
   row.appendChild(links);
   return row;
 }
@@ -75,16 +75,16 @@ function buildBody(body: HTMLElement): void {
     el(
       'p',
       'license-intro',
-      `${APP_NAME_FOR_LICENSE} v${APP_VERSION} ist freie Software unter der ${APP_LICENSE.name} (SPDX: ${APP_LICENSE.spdx}). ` +
-        'Es werden keine Daten hochgeladen und keine externen Dateien geladen.',
+      `${APP_NAME_FOR_LICENSE} v${APP_VERSION} is free software under the ${APP_LICENSE.name} (SPDX: ${APP_LICENSE.spdx}). ` +
+        'No data is uploaded and no external files are loaded.',
     ),
   );
 
   const appLinks = el('p', 'license-links');
-  appLinks.appendChild(externalLink(APP_LICENSE.textFile, 'Vollständiger Lizenztext (MIT)'));
+  appLinks.appendChild(externalLink(APP_LICENSE.textFile, 'Full license text (MIT)'));
   body.appendChild(
     section(
-      'Lizenz der App',
+      'App license',
       el('p', 'license-note', `© ${APP_LICENSE.year} ${APP_LICENSE.holder}. ${APP_LICENSE.summary}`),
       appLinks,
     ),
@@ -93,16 +93,16 @@ function buildBody(body: HTMLElement): void {
   const runtimeBox = el('div', 'license-entries');
   for (const entry of RUNTIME_SOFTWARE) runtimeBox.appendChild(runtimeEntry(entry));
   const noticeLinks = el('p', 'license-links');
-  noticeLinks.appendChild(externalLink('./licenses/THIRD_PARTY_NOTICES.txt', 'Drittenhinweise (Übersicht) als Text'));
-  noticeLinks.appendChild(externalLink(MEDIABUNNY_SOURCE_URL, 'mediabunny Quelltext (GitHub)'));
+  noticeLinks.appendChild(externalLink('./licenses/THIRD_PARTY_NOTICES.txt', 'Third-party notices (overview) as text'));
+  noticeLinks.appendChild(externalLink(MEDIABUNNY_SOURCE_URL, 'mediabunny source code (GitHub)'));
   body.appendChild(
     section(
-      'Mitgelieferte Bibliotheken (im Build enthalten)',
+      'Bundled libraries (included in the build)',
       runtimeBox,
       el(
         'p',
         'license-note',
-        'Diese Bibliotheken stecken im gebauten JavaScript-Bundle. Ihre Lizenztexte liegen unter ./licenses/ neben der App und in der Release-Zip.',
+        'These libraries are part of the built JavaScript bundle. Their license texts are in ./licenses/ next to the app and in the release zip.',
       ),
       noticeLinks,
     ),
@@ -111,15 +111,15 @@ function buildBody(body: HTMLElement): void {
   const devList = el('ul', 'license-dev-list');
   for (const entry of DEV_SOFTWARE) devList.appendChild(devEntry(entry));
   body.appendChild(
-    section('Werkzeuge für Entwicklung und Test (nicht im Build)', devList),
+    section('Development and test tools (not in the build)', devList),
   );
 
   body.appendChild(
     el(
       'p',
       'license-footnote',
-      'Lizenztexte: ./licenses/LICENSE.txt · ./licenses/three.js-LICENSE.txt · ./licenses/mediabunny-LICENSE.txt · ' +
-        'Übersicht: THIRD_PARTY_NOTICES.md bzw. ./licenses/ in der Release-Zip.',
+      'License texts: ./licenses/LICENSE.txt · ./licenses/three.js-LICENSE.txt · ./licenses/mediabunny-LICENSE.txt · ' +
+        'Overview: THIRD_PARTY_NOTICES.md or ./licenses/ in the release zip.',
     ),
   );
 }

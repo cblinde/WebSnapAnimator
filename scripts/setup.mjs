@@ -68,21 +68,21 @@ function newestMtime(target) {
 
 function needsBuild() {
   const distIndex = path.join(root, 'dist', 'index.html');
-  if (!fs.existsSync(distIndex)) return 'dist fehlt';
+  if (!fs.existsSync(distIndex)) return 'dist is missing';
   const built = fs.statSync(distIndex).mtimeMs;
   const sources = ['src', 'index.html', 'package.json', 'vite.config.ts', 'tsconfig.json'];
   const newest = Math.max(...sources.map((s) => newestMtime(path.join(root, s))));
-  if (newest > built) return 'Quellcode ist neuer als der Build';
+  if (newest > built) return 'source is newer than the build';
   return null;
 }
 
 log('Polaroid Flythrough – Setup');
-log(`Projektordner: ${root}`);
+log(`Project folder: ${root}`);
 log(`Node.js: ${process.version} (${process.execPath})`);
 
 const major = Number(process.versions.node.split('.')[0]);
 if (major < 20) {
-  log('FEHLER: Node.js 20 oder neuer wird benötigt.');
+  log('ERROR: Node.js 20 or newer is required.');
   flushLog();
   process.exit(1);
 }
@@ -93,38 +93,38 @@ const hasLock = fs.existsSync(path.join(root, 'package-lock.json'));
 const installedMarker = path.join(nodeModules, '.package-lock.json');
 const depsMissing = !fs.existsSync(nodeModules) || !fs.existsSync(path.join(nodeModules, 'vite')) || !fs.existsSync(installedMarker);
 if (depsMissing || force) {
-  const ok = hasLock ? runNpm(['ci', '--no-audit', '--no-fund'], 'Abhängigkeiten installieren (npm ci)') : runNpm(['install', '--no-audit', '--no-fund'], 'Abhängigkeiten installieren (npm install)');
+  const ok = hasLock ? runNpm(['ci', '--no-audit', '--no-fund'], 'Install dependencies (npm ci)') : runNpm(['install', '--no-audit', '--no-fund'], 'Install dependencies (npm install)');
   if (!ok) {
-    log('\nFEHLER: npm-Installation fehlgeschlagen. Siehe Ausgabe oben / logs/install.log');
+    log('\nERROR: npm install failed. See output above / logs/install.log');
     flushLog();
     process.exit(1);
   }
 } else {
-  log('\n> Abhängigkeiten sind bereits installiert (node_modules vorhanden).');
+  log('\n> Dependencies are already installed (node_modules exists).');
 }
 
 // 2) Build
 if (!skipBuild) {
-  const reason = rebuild ? 'Neubau angefordert' : needsBuild();
+  const reason = rebuild ? 'rebuild requested' : needsBuild();
   if (reason) {
-    log(`\n> Build starten (${reason}) …`);
-    const ok = runNpm(['run', 'build'], 'App bauen (tsc + vite build)');
+    log(`\n> Start build (${reason}) …`);
+    const ok = runNpm(['run', 'build'], 'Build app (tsc + vite build)');
     if (!ok) {
-      log('\nFEHLER: Build fehlgeschlagen. Siehe Ausgabe oben / logs/install.log');
+      log('\nERROR: build failed. See output above / logs/install.log');
       flushLog();
       process.exit(1);
     }
   } else {
-    log('\n> Build ist aktuell (dist/index.html).');
+    log('\n> Build is up to date (dist/index.html).');
   }
 }
 
 const distIndex = path.join(root, 'dist', 'index.html');
 if (!fs.existsSync(distIndex)) {
-  log('\nFEHLER: dist/index.html fehlt nach dem Build.');
+  log('\nERROR: dist/index.html is missing after the build.');
   flushLog();
   process.exit(1);
 }
-log('\nFertig. Start mit:  node server/serve.mjs   (oder Polaroid-Flythrough.cmd doppelklicken)');
+log('\nDone. Start with:  node server/serve.mjs   (or double-click Polaroid-Flythrough.cmd)');
 flushLog();
 process.exit(0);

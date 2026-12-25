@@ -1,39 +1,39 @@
-# Dokumentation – Polaroid Flythrough v0.2.0
+# Documentation – Polaroid Flythrough v0.3.0
 
-Hier liegt die ausführliche Dokumentation. Jede Seite beantwortet eine andere Frage.
+The detailed documentation lives here. Each page answers a different question.
 
-| Dokument | Für wen | Beantwortet |
+| Document | For whom | Answers |
 | --- | --- | --- |
-| [README.md](../README.md) | alle | Was ist die App, was kann sie, wie starte ich sie in 2 Minuten? |
-| [BENUTZERHANDBUCH.md](BENUTZERHANDBUCH.md) | Anwender | Oberfläche, jeder Regler mit Bereich und Standardwert, Export, Tastatur, Rezepte, Problemlösungen |
-| [ARCHITEKTUR.md](ARCHITEKTUR.md) | Entwickler | Module, Datenfluss, Zustand, Algorithmen (Layout, Kamera, Rahmen, Atlas, Szene), Speicherverwaltung, Erweiterungspunkte |
-| [EXPORT.md](EXPORT.md) | Anwender & Entwickler | Export-Engines, Profile, Alpha-Entscheidung, Codec-Prüfung, Bitrate, Fortschritt/Abbruch, Browser-Kompatibilität, geprüfte Ergebnisse |
-| [ENTWICKLUNG.md](ENTWICKLUNG.md) | Entwickler | Voraussetzungen, Skripte, Konventionen, Änderungsablauf, Tests, Debuggen, Release-Zip, Server |
-| [LIZENZEN.md](LIZENZEN.md) | alle | Lizenzen der App und der Bibliotheken, Pflichten und ihre Erfüllung, wo alles hinterlegt ist, Lizenz ändern |
-| [REVIEW.md](REVIEW.md) | Projektverantwortliche | Ergebnis der unabhängigen Prüfung, behobene Befunde, offene Entwurfsschulden |
-| [TESTBERICHT.md](TESTBERICHT.md) | alle | Umgebung, alle Unit- und Browser-Tests, ffprobe-Messwerte, Lastfall 217 Fotos, Zip-Prüfung, Grenzen |
+| [README.md](../README.md) | everyone | What is the app, what can it do, how do I start it in 2 minutes? |
+| [USER_GUIDE.md](USER_GUIDE.md) | users | Interface, every slider with range and default value, export, keyboard, recipes, troubleshooting |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | developers | Modules, data flow, state, algorithms (layout, camera, frames, atlas, scene), memory management, extension points |
+| [EXPORT.md](EXPORT.md) | users & developers | Export engines, profiles, alpha decision, codec check, bitrate, progress/cancel, browser compatibility, tested results |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | developers | Requirements, scripts, conventions, change workflow, tests, debugging, release zip, server |
+| [LICENSES.md](LICENSES.md) | everyone | Licenses of the app and the libraries, obligations and how they are met, where everything is stored, changing the license |
+| [REVIEW.md](REVIEW.md) | project owners | Result of the independent review, findings fixed, open design debt |
+| [TEST_REPORT.md](TEST_REPORT.md) | everyone | Environment, all unit and browser tests, ffprobe measurements, 217-photo load case, zip check, limits |
 
-## Auf einen Blick
+## At a glance
 
-- Version 0.2.0 (Release-Datei `release/Polaroid-Flythrough-0.2.zip`)
-- Lizenz: MIT; Laufzeit-Bibliotheken: three.js (MIT), mediabunny (MPL-2.0) – siehe [LIZENZEN.md](LIZENZEN.md)
-- Voraussetzungen: Node.js ≥ 20, aktueller Browser (getestet: Chrome 159)
-- Start: `Polaroid-Flythrough.cmd` doppelklicken (baut nur, wenn nötig) → `http://127.0.0.1:5173/`
-- Handy: `Handy.cmd` doppelklicken → `Handy: http://<IP>:5173/` im gleichen WLAN öffnen ([Handbuch, Kapitel 8](BENUTZERHANDBUCH.md#8-am-handy))
-- Tests: 53/53 Unit-Tests, 37/37 Browser-Tests (inkl. LAN-Modus, Handy-Kontext 390×844, Langexport/Tab-Hinweis, Geschwindigkeit, Hintergrund/Parallax)
-- Alles läuft lokal im Browser: keine Uploads, keine externen Dateien zur Laufzeit
+- Version 0.3.0 (release file `release/Polaroid-Flythrough-0.3.zip`)
+- License: MIT; runtime libraries: three.js (MIT), mediabunny (MPL-2.0) – see [LICENSES.md](LICENSES.md)
+- Requirements: Node.js ≥ 20, current browser (tested: Chrome 159)
+- Start: double-click `Polaroid-Flythrough.cmd` (builds only if needed) → `http://127.0.0.1:5173/`
+- Phone: double-click `Phone.cmd` → open `Phone: http://<IP>:5173/` on the same Wi-Fi ([User guide, chapter 8](USER_GUIDE.md#8-on-the-phone))
+- Tests: 53/53 unit tests, 38/38 browser tests (incl. LAN mode, phone context 390×844, long export/tab hint, speed, background/parallax, reset)
+- Everything runs locally in the browser: no uploads, no external files at runtime
 
-## Wo finde ich was im Projekt?
+## Where do I find what in the project?
 
-| Ich möchte … | Datei / Ort |
+| I want to … | File / place |
 | --- | --- |
-| die App starten | `Polaroid-Flythrough.cmd`, `Start.cmd` |
-| die App am Handy öffnen | `Handy.cmd`, [BENUTZERHANDBUCH.md](BENUTZERHANDBUCH.md), Kapitel 8 |
-| neu installieren oder bauen | `Install.cmd`, `npm run build` |
-| einen Regler erklären | [BENUTZERHANDBUCH.md](BENUTZERHANDBUCH.md), Abschnitt 4 |
-| wissen, warum ein Export opak ist | [EXPORT.md](EXPORT.md), Abschnitt 4 |
-| den Code verstehen | [ARCHITEKTUR.md](ARCHITEKTUR.md), `src/` |
-| etwas ändern und testen | [ENTWICKLUNG.md](ENTWICKLUNG.md), Abschnitte 5–8 |
-| die Lizenzen prüfen | `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, [LIZENZEN.md](LIZENZEN.md) |
-| Testergebnisse sehen | [TESTBERICHT.md](TESTBERICHT.md), `tests/e2e/artifacts/report.json` |
-| eine neue Release-Zip bauen | `npm run release` |
+| start the app | `Polaroid-Flythrough.cmd`, `Start.cmd` |
+| open the app on the phone | `Phone.cmd`, [USER_GUIDE.md](USER_GUIDE.md), chapter 8 |
+| reinstall or build | `Install.cmd`, `npm run build` |
+| understand a slider | [USER_GUIDE.md](USER_GUIDE.md), section 4 |
+| know why an export is opaque | [EXPORT.md](EXPORT.md), section 4 |
+| understand the code | [ARCHITECTURE.md](ARCHITECTURE.md), `src/` |
+| change something and test it | [DEVELOPMENT.md](DEVELOPMENT.md), sections 5–8 |
+| check the licenses | `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, [LICENSES.md](LICENSES.md) |
+| see test results | [TEST_REPORT.md](TEST_REPORT.md), `tests/e2e/artifacts/report.json` |
+| build a new release zip | `npm run release` |

@@ -78,8 +78,8 @@ const MIME = {
 
 const indexFile = path.join(rootDir, 'index.html');
 if (!fs.existsSync(indexFile)) {
-  console.error(`[polaroid-flythrough] Build nicht gefunden: ${indexFile}`);
-  console.error('Bitte zuerst installieren/bauen:  node scripts/setup.mjs   (oder Polaroid-Flythrough.cmd doppelklicken)');
+  console.error(`[polaroid-flythrough] Build not found: ${indexFile}`);
+  console.error('Please install/build first:  node scripts/setup.mjs   (or double-click Polaroid-Flythrough.cmd)');
   process.exit(1);
 }
 
@@ -162,26 +162,26 @@ function listen() {
       listen();
       return;
     }
-    console.error('[polaroid-flythrough] Serverfehler:', err.message);
+    console.error('[polaroid-flythrough] Server error:', err.message);
     process.exit(1);
   });
   server.listen(port, bindHost, () => {
     const localUrl = `http://127.0.0.1:${port}/`;
     console.log('');
-    console.log('  Polaroid Flythrough – Mini-Webserver');
-    console.log('  ------------------------------------');
+    console.log('  Polaroid Flythrough – mini web server');
+    console.log('  ---------------------------------------');
     console.log(`  URL:    ${localUrl}`);
     if (bindHost !== '127.0.0.1') {
       const addrs = lanAddresses();
       if (addrs.length === 0) {
-        console.log('  Handy:  keine Netzwerkadresse gefunden (WLAN/LAN prüfen)');
+        console.log('  Phone:  no network address found (check Wi-Fi/LAN)');
       }
-      for (const addr of addrs) console.log(`  Handy:  http://${addr}:${port}/   (im gleichen WLAN öffnen)`);
-      console.log('  Hinweis: Windows kann beim ersten Start eine Firewall-Freigabe abfragen.');
-      console.log('  Hinweis: Nur dieses WLAN kann die App lesen. Dateien liegen nur in dist/.');
+      for (const addr of addrs) console.log(`  Phone:  http://${addr}:${port}/   (open on a phone in the same Wi-Fi)`);
+      console.log('  Note: Windows may ask for a firewall permission on first start.');
+      console.log('  Note: Only this Wi-Fi can read the app. Files are served from dist/ only.');
     }
-    console.log(`  Ordner: ${rootDir}`);
-    console.log('  Beenden mit Strg+C');
+    console.log(`  Folder: ${rootDir}`);
+    console.log('  Press Ctrl+C to stop');
     console.log('');
     if (openBrowser) openInBrowser(localUrl);
   });

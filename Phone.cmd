@@ -8,27 +8,27 @@ rem local network and prints the address to open on the phone.
 where node >nul 2>nul
 if errorlevel 1 (
   echo.
-  echo Node.js wurde nicht gefunden.
-  echo Bitte Node.js 20 oder neuer installieren: https://nodejs.org
+  echo Node.js was not found.
+  echo Please install Node.js 20 or newer: https://nodejs.org
   echo.
   pause
   exit /b 1
 )
 
 if not exist "dist\index.html" (
-  echo Die App wird installiert und gebaut ^(nur im Projektordner^) ...
+  echo Installing and building the app ^(inside the project folder only^) ...
   call node scripts\setup.mjs
   if errorlevel 1 (
     echo.
-    echo Installation fehlgeschlagen. Details in logs\install.log
+    echo Installation failed. Details in logs\install.log
     pause
     exit /b 1
   )
 )
 
 echo.
-echo Handy-Modus: Der Server ist im lokalen Netzwerk erreichbar.
-echo Oeffne die angezeigte "Handy"-Adresse im Browser des Handys ^(gleiches WLAN^).
+echo Phone mode: the server is reachable on the local network.
+echo Open the shown "Phone" address in the phone browser ^(same Wi-Fi^).
 echo.
 node server\serve.mjs --lan %*
 if errorlevel 1 pause
