@@ -7,7 +7,8 @@ import type { AppController, AppView, ChangeScope } from '../app';
 import type { ExportProgress, ExportResult } from '../export/videoExporter';
 import { formatBytes, formatSeconds } from '../util/async';
 import { APP_VERSION } from '../version';
-import { MAX_PHOTOS, flightDuration, travelSpeed } from '../types';
+import { MAX_PHOTOS, flightDuration, travelSpeed, type LayoutMode } from '../types';
+import { isMotionMode } from '../scene/motion';
 import { initLicenseDialog } from './licenseDialog';
 
 type ControlEl = HTMLInputElement | HTMLSelectElement;
@@ -696,11 +697,15 @@ export class AppUi implements AppView {
     const dist = layout.mode === 'tunnel' ? (layout.period ?? 0) : layout.travel;
     const speed = travelSpeed(layout, cam.duration, cam.speed);
     const flight = flightDuration(cam);
-    this.layoutInfo.textContent = `${layout.cards.length} cards in the ${layout.mode === 'tunnel' ? 'tunnel (period ' + dist.toFixed(1) + ' u)' : 'shot (' + dist.toFixed(1) + ' u)'} · camera: ${speed.toFixed(2)} u/s over ${flight.toFixed(1)} s (speed ${cam.speed.toFixed(2)}×).`;
+    if (isMotionMode(layout.mode)) {
+      this.layoutInfo.textContent = `${layout.cards.length} cards · ${MODE_NAMES[layout.mode]} · ${flight.toFixed(1)} s (speed ${cam.speed.toFixed(2)}×).`;
+    } else {
+      this.layoutInfo.textContent = `${layout.cards.length} cards in the ${layout.mode === 'tunnel' ? 'tunnel (period ' + dist.toFixed(1) + ' u)' : 'shot (' + dist.toFixed(1) + ' u)'} · camera: ${speed.toFixed(2)} u/s over ${flight.toFixed(1)} s (speed ${cam.speed.toFixed(2)}×).`;
+    }
 
     const bg = ctrl.backgroundBitmap ? 'image' : 'transparent';
     const pages = ctrl.scene.getAtlasTextureCount();
-    this.sceneInfo.textContent = `${count} photo${count === 1 ? '' : 's'} · ${layout.cards.length} cards · ${layout.mode === 'tunnel' ? 'Endless tunnel' : 'Finite shot'} · ${pages} atlas texture${pages === 1 ? '' : 's'} · background: ${bg}`;
+    this.sceneInfo.textContent = `${count} photo${count === 1 ? '' : 's'} · ${layout.cards.length} cards · ${MODE_NAMES[layout.mode]} · ${pages} atlas texture${pages === 1 ? '' : 's'} · background: ${bg}`;
   }
 
   sync(scopes: ChangeScope[]): void {
@@ -768,6 +773,15 @@ export class AppUi implements AppView {
     });
   }
 }
+
+const MODE_NAMES: Record<LayoutMode, string> = {
+  tunnel: 'Endless tunnel',
+  shot: 'Finite shot',
+  rain: 'Rain',
+  pile: 'Pile',
+  orbit: 'Orbit',
+  carousel: 'Carousel',
+};
 
 function fmtTime(time: number, tenths: boolean): string {
   const t = Math.max(0, time);

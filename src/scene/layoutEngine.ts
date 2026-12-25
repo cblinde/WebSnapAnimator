@@ -5,9 +5,12 @@
  * "tunnel": cards repeat around the Z axis with period = spacing * count, so the
  * camera can fly in an endless looping tunnel.
  * "shot":   one finite corridor, the camera flies through it once.
+ * "rain", "pile", "orbit", "carousel": motion modes (see motion.ts) where the
+ * cards and/or the camera move over one loop.
  */
 import type { LayoutMode, LayoutSettings } from '../types';
 import { clamp, hashSeed, mulberry32 } from '../util/math';
+import { buildMotionCards, isMotionMode, type MotionExtent } from './motion';
 
 /** Base world height of a card with scale 1 (before aspect ratio is applied). */
 export const CARD_HEIGHT = 1.7;
@@ -40,6 +43,10 @@ export interface LayoutResult {
   /** Elliptical clearance around the camera axis (no card centre inside). */
   clearanceX: number;
   clearanceY: number;
+  /** Seed of the layout (the motion modes derive their card phases from it). */
+  seed: number;
+  /** Geometry of the motion modes (undefined for tunnel/shot). */
+  extent?: MotionExtent;
 }
 
 const DAMPING_ITERATIONS = 16;
@@ -68,6 +75,23 @@ export function computeLayout(count: number, s: LayoutSettings): LayoutResult {
   const tiltRad = (clamp(s.tilt, 0, 89) * Math.PI) / 180;
   const cards: CardPlacement[] = [];
   const seed = s.seed >>> 0;
+
+  if (isMotionMode(s.mode)) {
+    const built = buildMotionCards(s.mode, n, s, seed, scaleLo, scaleHi);
+    return {
+      mode: s.mode,
+      cards: built.cards,
+      period: null,
+      travel: 0,
+      spacing,
+      spreadX,
+      spreadY,
+      clearanceX,
+      clearanceY,
+      seed,
+      extent: built.extent,
+    };
+  }
 
   for (let i = 0; i < n; i++) {
     // Independent random stream per card: changing the photo count keeps the
@@ -145,6 +169,7 @@ export function computeLayout(count: number, s: LayoutSettings): LayoutResult {
     spreadY,
     clearanceX,
     clearanceY,
+    seed,
   };
 }
 

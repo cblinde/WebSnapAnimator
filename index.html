@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Polaroid Flythrough v0.3.0
+  Polaroid Flythrough v0.4.0
   © 2026 Polaroid Flythrough contributors · SPDX-License-Identifier: MIT
   License texts: ./licenses/ · Third-party notices: THIRD_PARTY_NOTICES.md
 -->
@@ -29,7 +29,7 @@
         <div class="brand">
           <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-name">Polaroid Flythrough</span>
-          <span class="version" id="version-badge" title="Version 0.3.0 · MIT License">v0.3.0</span>
+          <span class="version" id="version-badge" title="Version 0.4.0 · MIT License">v0.4.0</span>
         </div>
         <div class="topbar-actions">
           <button class="btn" id="btn-add-photos-top" type="button">Add photos</button>
@@ -168,6 +168,10 @@
               <select data-setting="layout.mode">
                 <option value="tunnel">Endless tunnel (loop along Z)</option>
                 <option value="shot">Finite shot (one pass)</option>
+                <option value="rain">Rain (photos fall from top to bottom)</option>
+                <option value="pile">Pile (photos fly onto a heap, top view)</option>
+                <option value="orbit">Orbit (camera circles floating photos)</option>
+                <option value="carousel">Carousel (photos turn on a round rack)</option>
               </select>
             </label>
             <label class="field">

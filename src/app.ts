@@ -8,6 +8,7 @@ import {
   MAX_PHOTOS,
   RESOLUTIONS,
   flightDuration,
+  isLoopingMode,
   type PhotoItem,
   type Settings,
 } from './types';
@@ -295,7 +296,7 @@ export class AppController {
         break;
       case 'camera': {
         const duration = flightDuration(this.settings.camera);
-        if (this.time > duration) this.time = this.settings.layout.mode === 'tunnel' ? this.time % duration : duration;
+        if (this.time > duration) this.time = isLoopingMode(this.settings.layout.mode) ? this.time % duration : duration;
         this.scene.setCamera(this.layout, { ...this.settings.camera }, this.settings.layout.seed);
         this.needsRender = true;
         this.view?.sync(['settings', 'playback', 'layout', 'export']);
@@ -334,7 +335,7 @@ export class AppController {
     this.settings = structuredClone(DEFAULT_SETTINGS);
     this.lastExport = null;
     const duration = flightDuration(this.settings.camera);
-    if (this.time > duration) this.time = this.settings.layout.mode === 'tunnel' ? this.time % duration : duration;
+    if (this.time > duration) this.time = isLoopingMode(this.settings.layout.mode) ? this.time % duration : duration;
     this.scene.setRender({ ...this.settings.render });
     this.scene.setBackdropParallax(this.settings.backdrop.parallax);
     this.scene.setCamera(this.layout, { ...this.settings.camera }, this.settings.layout.seed);

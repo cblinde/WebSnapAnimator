@@ -15,6 +15,7 @@ import { packFrames } from '../polaroid/atlas';
 import type { GeneratedFrame } from '../polaroid/frameGenerator';
 import { CameraRig } from './cameraRig';
 import { CARD_HEIGHT, MAX_SWAY_X, MAX_SWAY_Y, type LayoutResult } from './layoutEngine';
+import { isMotionMode, motionCardPose, type MotionPose } from './motion';
 
 interface CardEntry {
   mesh: THREE.Mesh;
@@ -26,6 +27,8 @@ interface CardEntry {
   zShift: number;
   /** Geometry is shared between the original and its loop copy. */
   ownsGeometry: boolean;
+  /** Extra opacity from a motion mode (rain edges, pile fade); 1 otherwise. */
+  motionOpacity: number;
 }
 
 export interface Viewport {
@@ -159,7 +162,7 @@ export class SceneManager {
         mesh.frustumCulled = true;
         this.cardGroup.add(mesh);
         this.primary[i] = this.cards.length;
-        this.cards.push({ mesh, geometry, material, placement: i, zShift: 0, ownsGeometry: true });
+        this.cards.push({ mesh, geometry, material, placement: i, zShift: 0, ownsGeometry: true, motionOpacity: 1 });
         this.stats.cardsBuilt++;
 
         // Tunnel loop: the card also exists one period earlier (z - period) so
@@ -176,6 +179,7 @@ export class SceneManager {
             placement: i,
             zShift: -layout.period,
             ownsGeometry: false,
+            motionOpacity: 1,
           });
           this.stats.cardsBuilt++;
         }
@@ -296,6 +300,7 @@ export class SceneManager {
       entry.mesh.position.set(c.x, c.y, c.z + entry.zShift);
       entry.mesh.rotation.set(c.rx, c.ry, c.rz);
       entry.mesh.scale.setScalar(c.scale);
+      entry.motionOpacity = 1;
     }
   }
 
@@ -356,18 +361,38 @@ export class SceneManager {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld(true);
 
+    // Motion modes: cards (rain, pile, carousel) get their pose from the layout
+    // and the loop position u. Orbit is static here; its camera moves instead.
+    if (isMotionMode(this.rig.mode) && this.layout) {
+      const layout = this.layout;
+      const u = this.rig.getU(time);
+      // Tunnel-style loop copies share one pose per logical card.
+      const poses: Array<MotionPose | undefined> = [];
+      for (const card of this.cards) {
+        let cardPose = poses[card.placement];
+        if (!cardPose) {
+          cardPose = motionCardPose(layout, card.placement, u);
+          poses[card.placement] = cardPose;
+        }
+        card.mesh.position.set(cardPose.x, cardPose.y, cardPose.z);
+        card.mesh.rotation.set(cardPose.rx, cardPose.ry, cardPose.rz);
+        card.motionOpacity = cardPose.opacity;
+      }
+    }
+
     // Distance fade: cards fade towards full transparency (no fog colour veil).
     const fadeStart = this.rig.fadeStart;
     const fadeEnd = this.rig.fadeEnd;
     const camPos = pose.position;
     for (const card of this.cards) {
+      const motionOpacity = card.motionOpacity;
       if (!Number.isFinite(fadeEnd)) {
-        card.mesh.visible = true;
-        card.material.opacity = 1;
+        card.material.opacity = motionOpacity;
+        card.mesh.visible = motionOpacity > 0.004;
         continue;
       }
       const d = card.mesh.position.distanceTo(camPos);
-      const opacity = 1 - smoothstep(fadeStart, fadeEnd, d);
+      const opacity = (1 - smoothstep(fadeStart, fadeEnd, d)) * motionOpacity;
       card.material.opacity = opacity;
       card.mesh.visible = opacity > 0.004;
     }

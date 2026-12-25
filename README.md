@@ -1,4 +1,4 @@
-# Polaroid Flythrough – v0.3.0
+# Polaroid Flythrough – v0.4.0
 
 Client-side 3D polaroid flythrough web app: photos are spread through space as polaroids, a camera flies slowly through them, all parameters can be edited live, and the result can be exported as a video in **HD, Full HD or 4K** – optionally with a **real alpha channel** (transparency).
 
@@ -29,7 +29,7 @@ Requirements: **Node.js ≥ 20** (tested with 26.12.1) and a modern browser (tes
 
 ### Option A – Release zip (one click)
 
-1. Unpack `release/Polaroid-Flythrough-0.3.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.4.zip`.
 2. **Double-click `Polaroid-Flythrough.cmd`.**
    - The finished build is already in `dist/` → only the bundled mini web server starts and the browser opens.
    - `npm install` is **not** needed for this.
@@ -83,7 +83,7 @@ All sliders with range, default value and effect: [docs/USER_GUIDE.md](docs/USER
 | Group | Parameters |
 | --- | --- |
 | Polaroid frame | Frames on/off, border width (0.3–2.5), paper color, caption (Off / Number `#01` / File name), gloss (0–1, also lowers the material roughness) |
-| Spatial layout | Seed + “Reroll”, mode (Endless tunnel / Finite shot), spread X/Y, depth spacing, tilt, scale min/max |
+| Spatial layout | Seed + “Reroll”, mode (Endless tunnel / Finite shot / Rain / Pile / Orbit / Carousel), spread X/Y, depth spacing, tilt, scale min/max |
 | Camera | Duration (4–60 s), speed (0.25–3×), field of view (FOV), gentle sway, roll, look-ahead, fade on/off + fade strength |
 | Appearance | ACES tone mapping on/off, exposure |
 | Export | Resolution, FPS, codec/container, alpha mode, replacement background |
@@ -155,7 +155,7 @@ WebPhotoFlythrough/
 ├─ scripts/
 │  ├─ setup.mjs                Installer: Node check, npm ci, build, log in logs/install.log
 │  ├─ make-icons.ps1           creates the app icons in public/icons/ (PowerShell, one-off)
-│  └─ build-release.mjs        creates release/Polaroid-Flythrough-0.3.zip
+│  └─ build-release.mjs        creates release/Polaroid-Flythrough-0.4.zip
 ├─ src/
 │  ├─ main.ts                  Bootstrap, single rAF loop
 │  ├─ app.ts                   AppController: state, upload, frame pipeline, playback, export, settings reset
@@ -167,7 +167,8 @@ WebPhotoFlythrough/
 │  │  └─ atlas.ts              Shelf packer for texture atlas pages + UV rectangles
 │  ├─ scene/
 │  │  ├─ layoutEngine.ts       seedable 3D distribution (tunnel/shot) + overlap damping
-│  │  ├─ cameraRig.ts          analytic flight path (ellipse sway, constant speed), look-ahead, roll, fade range, speed factor
+│  │  ├─ motion.ts             motion modes: rain, pile, orbit, carousel (card poses, phases, camera extents)
+│  │  ├─ cameraRig.ts          analytic flight path (ellipse sway, constant speed), look-ahead, roll, fade range, speed factor, motion-mode cameras
 │  │  └─ sceneManager.ts       Three.js scene, lights, cards, loop copies, backdrop (upright, parallax), renderAt(t)
 │  ├─ export/
 │  │  ├─ capabilities.ts       Profiles, codec check, export plan incl. all texts
@@ -177,12 +178,12 @@ WebPhotoFlythrough/
 │  │  └─ licenseDialog.ts      “License & Credits” dialog
 │  └─ util/math.ts · util/async.ts
 ├─ tests/
-│  ├─ unit/                    53 Vitest tests (7 files)
+│  ├─ unit/                    60 Vitest tests (8 files)
 │  ├─ fixtures/                Test images (generator script make-fixtures.mjs)
-│  └─ e2e/run-e2e.mjs          38 browser tests incl. ffprobe/ffmpeg check of the exports, LAN and phone tests (390×844, touch), long export/tab hint, speed, background/parallax, reset
+│  └─ e2e/run-e2e.mjs          39 browser tests incl. ffprobe/ffmpeg check of the exports, LAN and phone tests (390×844, touch), long export/tab hint, speed, background/parallax, reset, motion modes
 ├─ docs/                       User guide, architecture, export, development, licenses, review, test report
 ├─ dist/                       built app (included in the release zip, incl. dist/licenses/)
-└─ release/Polaroid-Flythrough-0.3.zip
+└─ release/Polaroid-Flythrough-0.4.zip
 ```
 
 ### Key implementation points
@@ -191,7 +192,7 @@ WebPhotoFlythrough/
 - **Polaroid frames:** Canvas 2D with equal side/top borders and a bottom border three times as wide (captions); the photo is fitted with an **unchanged aspect ratio**. Paper color, deterministic paper grain, edge shading, soft inner shadow, gloss gradient, rounded corners (cut out via `alphaTest`), optionally `#01` or file name.
 - **Texture atlas & memory:** cards are packed into atlas pages (≤ 4096 px, 2 px padding); 217 photos need 4 textures. The photo edge length shrinks with the number of photos (1024 px for ≤ ~48 photos, 476 px for 217, min 384 px). On rebuild, textures, materials and geometries are released; a cache avoids unnecessary regeneration.
 - **Distribution:** one seed stream per photo (`hashSeed(seed, index)`) → same seed = same layout. Cards sit on an ellipse around the camera axis, with jitter, tilt and scale; an iterative damping prevents overlaps and keeps a clear space around the camera.
-- **Modes:** *Endless tunnel* (period = depth spacing × count; the layout repeats seamlessly, every card also exists at `z − period`) and *Finite shot* (camera starts before the first and ends after the last card).
+- **Modes:** *Endless tunnel* (period = depth spacing × count; the layout repeats seamlessly, every card also exists at `z − period`) and *Finite shot* (camera starts before the first and ends after the last card). Four **motion modes** add realistic movement over one loop (one flight duration, seamless wrap): *Rain* (photos fall from top to bottom in front of a still camera with a soft flutter; they fade in at the top and out at the bottom), *Pile* (top view of a heap: photos fly in one after another from alternating sides, tumble and land flat; then the heap fades out), *Orbit* (photos float in a loose cloud facing outward; the camera circles the cloud once per loop) and *Carousel* (photos stand on a round, tiered rack that turns once per loop in front of the camera). All four are analytic and deterministic (`src/scene/motion.ts`), so preview, export and tests see the same motion.
 - **Camera:** analytic path in closed form (no spline, no arc-length table), therefore exactly constant forward speed. Gentle sway = one calm ellipse per pass (seamless in the tunnel); the view direction follows only 25 % of the sideways motion, so the camera glides instead of panning (default: ±2.8° yaw, max 1.2°/s). Look-ahead, roll, FOV. Speed = distance / duration (video length = duration ÷ speed; a full loop stays seamless at every speed).
 - **Fade:** cards fade out via material opacity to **real transparency** (no fog color veil, so alpha exports stay clean).
 - **Backdrop:** child of the camera at 80 units distance, so it always fills the frame; cover fit without distortion; the image is shown upright (flipped V coordinates, because WebGL ignores the flip flag for `ImageBitmap`). Parallax shifts the plane against the camera's sideways drift, as a share of the visible view (up to about 12 % sideways / 9 % vertically at parallax 1), scaled to the current layout and sway setting. With sway 0 the camera does not move and the backdrop stays still.
@@ -204,22 +205,22 @@ In detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## 5. Tests
 
 ```bash
-npm test              # 53 unit tests (Vitest, 7 files)
-npm run test:e2e      # 38 browser tests (Playwright-core + local Chrome + ffprobe/ffmpeg)
+npm test              # 60 unit tests (Vitest, 8 files)
+npm run test:e2e      # 39 browser tests (Playwright-core + local Chrome + ffprobe/ffmpeg)
 npm run build         # typecheck (tsc --noEmit) + Vite build
-npm run release       # builds release/Polaroid-Flythrough-0.3.zip
+npm run release       # builds release/Polaroid-Flythrough-0.4.zip
 ```
 
 - The browser tests start the bundled mini web server themselves on port 5199, use an already installed Chrome/Edge (path overridable via `CHROME_PATH`, no browser download) and write screenshots, exported videos and `report.json` to `tests/e2e/artifacts/`.
-- Checked among other things: alpha renderer, upload of all four formats incl. an invalid file, frame geometry and aspect ratios, frames on/off, live parameters, order/remove, seed determinism, modes, transport/scrubbing/loop/keyboard, Space on a focused button, drag & drop, background image, codec check and alpha hints, seven real exports (WebM VP9 with alpha, MP4 H.264 1080p with background, MP4 H.264 with matte, 4K VP9, MediaRecorder, alpha export in the phone context, 4-second alpha export with a hidden tab) with ffprobe/ffmpeg verification, estimated file size in the plan, live panel line and lock of the export settings during an export, tab hint for a hidden tab (WebCodecs keeps running, MediaRecorder with warning), speed factor (video length = duration ÷ speed, timeline, export plan, seamless loop), upright background image (pixel check top/bottom) and effective parallax (shift against the camera motion), reset settings to defaults (button restores every default, photos and background image stay, toast, UI controls and export plan follow), cancel, panel collapse, UI responsiveness during 4K, 217 photos, 1 photo, license dialog incl. all license texts, meta data and footer, LAN mode of the server (addresses, manifest, icons, no access outside `dist/`), use in a phone context (390×844, touch, 2× pixel density: drawer with backdrop, no overflow, touch sizes, manifest/icons, photos, sorting via ↑/↓, frame switch, alpha export in portrait) and “no external requests”.
+- Checked among other things: alpha renderer, upload of all four formats incl. an invalid file, frame geometry and aspect ratios, frames on/off, live parameters, order/remove, seed determinism, modes, transport/scrubbing/loop/keyboard, Space on a focused button, drag & drop, background image, codec check and alpha hints, seven real exports (WebM VP9 with alpha, MP4 H.264 1080p with background, MP4 H.264 with matte, 4K VP9, MediaRecorder, alpha export in the phone context, 4-second alpha export with a hidden tab) with ffprobe/ffmpeg verification, estimated file size in the plan, live panel line and lock of the export settings during an export, tab hint for a hidden tab (WebCodecs keeps running, MediaRecorder with warning), speed factor (video length = duration ÷ speed, timeline, export plan, seamless loop), upright background image (pixel check top/bottom) and effective parallax (shift against the camera motion), reset settings to defaults (button restores every default, photos and background image stay, toast, UI controls and export plan follow), motion modes Rain, Pile, Orbit and Carousel (cards or camera move between two times, the cycle wraps seamlessly, the frame is not empty, info line shows the mode), cancel, panel collapse, UI responsiveness during 4K, 217 photos, 1 photo, license dialog incl. all license texts, meta data and footer, LAN mode of the server (addresses, manifest, icons, no access outside `dist/`), use in a phone context (390×844, touch, 2× pixel density: drawer with backdrop, no overflow, touch sizes, manifest/icons, photos, sorting via ↑/↓, frame switch, alpha export in portrait) and “no external requests”.
 - All results, measurements and artifacts: **[docs/TEST_REPORT.md](docs/TEST_REPORT.md)**.
 
 ---
 
 ## 6. Version & release
 
-- Version: **0.3.0** (shown as “v0.3.0”, release file `release/Polaroid-Flythrough-0.3.zip`).
-- **After every change:** bump the version (e.g. 0.3.0 → 0.4.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Polaroid-Flythrough-<major>.<minor>.zip`). Older zips stay where they are. The project is versioned locally with Git (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8); there is no remote.
+- Version: **0.4.0** (shown as “v0.4.0”, release file `release/Polaroid-Flythrough-0.4.zip`).
+- **After every change:** bump the version (e.g. 0.4.0 → 0.4.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Polaroid-Flythrough-<major>.<minor>.zip`). Older zips stay where they are. The project is versioned locally with Git (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8); there is no remote.
 - The zip contains source code, the prebuilt `dist/` (incl. `dist/licenses/`), the mini web server, installer/start scripts, documentation, licenses (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/`) and tests – **without** `node_modules`, `release/`, `logs/` and test artifacts (83 files, 0.63 MB, 1.9 MB unpacked).
 - Rebuild: `npm run release`. Procedure and check: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8.
 

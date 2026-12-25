@@ -11,10 +11,11 @@
  * calm glide rather than a swinging heading.
  */
 import * as THREE from 'three';
-import { flightDuration, type CameraSettings, type LayoutMode } from '../types';
+import { flightDuration, isLoopingMode, type CameraSettings, type LayoutMode } from '../types';
 import { clamp, hashSeed, mod, mulberry32 } from '../util/math';
 import type { LayoutResult } from './layoutEngine';
 import { MAX_SWAY_X, MAX_SWAY_Y } from './layoutEngine';
+import { isMotionMode, type MotionExtent } from './motion';
 
 /** Share of the lateral drift that tilts the view direction (0 = straight ahead, 1 = full tangent). */
 const SWAY_LEAN = 0.25;
@@ -45,6 +46,9 @@ export class CameraRig {
   private phaseY = 0;
   private rollAmp = 0;
   private rollPhase = 0;
+  // Motion modes only (rain, pile, orbit, carousel).
+  private orbitPhase = 0;
+  private motionExtent: MotionExtent = { radius: 5, height: 0, camHeight: 0, camDistance: 5 };
 
   update(layout: LayoutResult, camera: CameraSettings, seed: number): void {
     this.layout = layout;
@@ -55,13 +59,19 @@ export class CameraRig {
     this.phaseX = rng() * Math.PI * 2;
     this.phaseY = rng() * Math.PI * 2;
     this.rollPhase = rng() * Math.PI * 2;
+    this.orbitPhase = rng() * Math.PI * 2;
 
     const sway = clamp(camera.sway, 0, 1);
     this.swayX = layout.spreadX * MAX_SWAY_X * sway;
     this.swayY = layout.spreadY * MAX_SWAY_Y * sway;
     this.rollAmp = (camera.roll * Math.PI) / 180;
 
-    if (layout.mode === 'tunnel' && (layout.period ?? 0) > 1e-3) {
+    if (isMotionMode(layout.mode)) {
+      this.motionExtent = layout.extent ?? { radius: 5, height: 0, camHeight: 0, camDistance: 5 };
+      this.zStart = 0;
+      this.zSlope = 0;
+      this.speed = 0;
+    } else if (layout.mode === 'tunnel' && (layout.period ?? 0) > 1e-3) {
       const P = layout.period as number;
       // One full sway cycle per loop: position, velocity and acceleration are
       // identical at u = 0 and u = 1, so the flight wraps seamlessly.
@@ -97,12 +107,67 @@ export class CameraRig {
   /** Normalised path parameter for a timeline time in seconds. */
   getU(time: number): number {
     const duration = flightDuration(this.settings ?? { duration: 1, speed: 1 });
-    if (this.mode === 'tunnel') return mod(time / duration, 1);
+    if (isLoopingMode(this.mode)) return mod(time / duration, 1);
     return clamp(time / duration, 0, 1);
+  }
+
+  /** Camera pose for a motion mode at loop position u. */
+  private motionPose(u: number): CameraPose {
+    const ext = this.motionExtent;
+    const theta = 2 * Math.PI * u;
+    const lookAhead = Math.max(0.5, this.settings?.lookAhead ?? 4);
+    let position: THREE.Vector3;
+    let target: THREE.Vector3;
+    let roll: number;
+    if (this.mode === 'rain') {
+      // Still camera in front of the falling photos, just a soft breathing drift.
+      position = new THREE.Vector3(
+        this.swayX * 0.45 * Math.sin(theta + this.phaseX),
+        this.swayY * 0.45 * Math.sin(theta + this.phaseY),
+        0,
+      );
+      target = new THREE.Vector3(
+        position.x + this.swayX * 0.08 * Math.cos(theta + this.phaseX),
+        position.y + this.swayY * 0.08 * Math.cos(theta + this.phaseY),
+        -lookAhead,
+      );
+      roll = this.rollAmp * 0.6 * Math.sin(theta + this.rollPhase);
+    } else if (this.mode === 'pile') {
+      // Top view: camera above the heap, tilted a little towards the viewer.
+      position = new THREE.Vector3(
+        this.swayX * 0.3 * Math.sin(theta + this.phaseX),
+        ext.camHeight + this.swayY * 0.1 * Math.sin(theta + this.phaseY),
+        ext.camDistance + this.swayX * 0.18 * Math.cos(theta + this.phaseX),
+      );
+      target = new THREE.Vector3(0, 0.35, 0);
+      roll = this.rollAmp * 0.35 * Math.sin(theta + this.rollPhase);
+    } else if (this.mode === 'orbit') {
+      // Camera circles the static cloud once per loop.
+      const ang = theta + this.orbitPhase;
+      const r = ext.radius + this.swayX * 0.45 * Math.sin(2 * theta + this.phaseX);
+      position = new THREE.Vector3(
+        r * Math.sin(ang),
+        ext.camHeight + this.swayY * 0.6 * Math.sin(theta + this.phaseY),
+        r * Math.cos(ang),
+      );
+      target = new THREE.Vector3(0, 0.15, 0);
+      roll = this.rollAmp * 0.7 * Math.sin(theta + this.rollPhase);
+    } else {
+      // Carousel: fixed camera in front of the turning rack.
+      position = new THREE.Vector3(
+        this.swayX * 0.3 * Math.sin(theta + this.phaseX),
+        this.swayY * 0.2 * Math.sin(theta + this.phaseY),
+        ext.radius + ext.camDistance + this.swayX * 0.12 * Math.sin(theta + this.phaseX),
+      );
+      target = new THREE.Vector3(0, 0, 0);
+      roll = this.rollAmp * 0.5 * Math.sin(theta + this.rollPhase);
+    }
+    return { position, target, roll };
   }
 
   getPose(time: number): CameraPose {
     const u = this.getU(time);
+    if (isMotionMode(this.mode)) return this.motionPose(u);
     const theta = 2 * Math.PI * u;
     const position = new THREE.Vector3(
       this.swayX * Math.sin(theta + this.phaseX),

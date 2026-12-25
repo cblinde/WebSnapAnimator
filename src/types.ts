@@ -2,7 +2,7 @@
 /** Shared types, defaults and limits of the application state. */
 
 export type CaptionMode = 'none' | 'index' | 'filename';
-export type LayoutMode = 'shot' | 'tunnel';
+export type LayoutMode = 'shot' | 'tunnel' | 'rain' | 'pile' | 'orbit' | 'carousel';
 export type ResolutionId = 'hd' | 'fhd' | '4k';
 export type ExportProfileId =
   | 'auto'
@@ -93,6 +93,11 @@ export const RESOLUTIONS: Record<ResolutionId, { width: number; height: number; 
   fhd: { width: 1920, height: 1080, label: 'Full HD · 1920×1080' },
   '4k': { width: 3840, height: 2160, label: '4K · 3840×2160' },
 };
+
+/** Modes that repeat over one loop (one flight duration). Only "shot" is finite. */
+export function isLoopingMode(mode: LayoutMode): boolean {
+  return mode !== 'shot';
+}
 
 export const MAX_PHOTOS = 400;
 

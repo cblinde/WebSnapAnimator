@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.3.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Polaroid Flythrough v0.4.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.3.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.4.zip`.
 2. Double-click `Polaroid-Flythrough.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.3.0   [Add photos] [Export video] [☰]  │
+│ Top bar:  Polaroid Flythrough v0.4.0   [Add photos] [Export video] [☰]  │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -105,7 +105,7 @@ Paper grain (fine speckles and fibers) and a slight edge darkening are always bu
 | Slider | Range | Default | Effect |
 | --- | --- | --- | --- |
 | Seed | 0 – 999,999 | 4711 | Starting value for the layout. Same seed + same photos = same layout. "Reroll" picks a random value. |
-| Mode | Endless tunnel / Finite shot | Tunnel | Tunnel: the layout repeats seamlessly, the camera can fly in a loop. Shot: one pass through a finite distance. |
+| Mode | Endless tunnel / Finite shot / Rain / Pile / Orbit / Carousel | Endless tunnel | Tunnel: the layout repeats seamlessly, the camera can fly in a loop. Shot: one pass through a finite distance. The four motion modes are described below. |
 | Spread X | 1.2 – 6 | 3.20 | Width of the corridor (X direction) |
 | Spread Y | 0.8 – 4.5 | 2.10 | Height of the corridor (Y direction) |
 | Depth spacing | 1.8 – 8 | 3.40 | Distance of the cards in the flight direction (Z) |
@@ -114,7 +114,20 @@ Paper grain (fine speckles and fibers) and a slight edge darkening are always bu
 
 Below the section there is an info line, e.g. "7 cards in the tunnel (period 23.8 u) · camera: 1.70 u/s over 14.0 s (speed 1.00×)." "u" means world units; the time is the real flight and video length (duration ÷ speed).
 
-The app pushes cards at the same depth apart and keeps a clear space around the camera axis so the camera does not pass through a card and nothing overlaps in an obvious way. Switching between tunnel and shot rebuilds the scene briefly.
+#### Motion modes
+
+Rain, Pile, Orbit and Carousel add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement.
+
+| Mode | What happens |
+| --- | --- |
+| Rain (photos fall from top to bottom) | The camera stays still in front of a volume of photos. The polaroids fall from the top edge to the bottom edge at different depths and lanes, with a soft sideways wobble and a slight rocking like leaves in a light breeze. They fade in at the top and out at the bottom, so the wrap around is invisible. |
+| Pile (photos fly onto a heap, top view) | The camera looks down at a heap from above (slightly tilted). One after another, the polaroids fly in from alternating sides, tumble through the air and land flat on the heap; later cards rest on earlier ones. After the last card has landed, the heap rests briefly and fades out; then the cycle starts again. |
+| Orbit (camera circles floating photos) | The polaroids float in a loose cloud in the middle, each facing outward from the centre. The camera circles the cloud once per cycle and looks at its centre, with a soft up-and-down drift. Photos on the far side face away and stay hidden, so you always see the fronts. |
+| Carousel (photos turn on a round rack) | The polaroids stand upright on a round rack (up to 10 per tier; more photos get more tiers). The rack turns once per cycle in front of the camera, like a lazy susan; the fronts face outward, so the cards on the near side sweep past the camera. |
+
+For a motion mode the info line is shorter, e.g. "9 cards · Pile · 14.0 s (speed 1.00×).", and the scene info names the mode (e.g. "Carousel").
+
+The app pushes cards at the same depth apart and keeps a clear space around the camera axis so the camera does not pass through a card and nothing overlaps in an obvious way (tunnel and shot). Switching between tunnel, shot and the motion modes rebuilds the scene briefly.
 
 ### 4.5 Camera
 

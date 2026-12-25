@@ -1,10 +1,10 @@
-# Test report – Polaroid Flythrough v0.3.0
+# Test report – Polaroid Flythrough v0.4.0
 
-Status: 25.12.2026 · Tested version: 0.3.0 · Result: **all automated tests passed** (53/53 unit, 38/38 browser E2E) plus manual checks of the installer, mini web server, LAN mode, release zip and screenshots.
+Status: 25.12.2026 · Tested version: 0.4.0 · Result: **all automated tests passed** (60/60 unit, 39/39 browser E2E) plus manual checks of the installer, mini web server, LAN mode, release zip and screenshots.
 
-Last full browser test run: 2026-12-25T15:47:32Z (report: `tests/e2e/artifacts/report.json`, log: `tests/e2e/artifacts/e2e.log`).
+Last full browser test run: 2026-12-25T16:05:37Z (report: `tests/e2e/artifacts/report.json`, log: `tests/e2e/artifacts/e2e.log`).
 
-> Changes since the first test report: independent review ([REVIEW.md](REVIEW.md)) with fixes (Space key on buttons, MediaRecorder no longer advertised as alpha-capable, export wording in the plan, dead code removed), license information in the app and repository, detailed documentation, **phone support** (responsive drawer panel, touch sizes, PWA manifest and icons, `--lan` mode in the server, `Phone.cmd`), **export dialog for long exports** (estimated file size before the start, live panel line, tab-in-background hint) and **gentle sway reimplemented** (analytic ellipse path, calm heading). That made 51 unit tests and 34 instead of 29 browser tests. After that: **speed slider** (0.25–3×, video length = duration ÷ speed), **upright background image** and **effective parallax** (user feedback, see section 7, items 10 and 11) – 53 unit tests and 37 browser tests. Now: **reset settings to defaults** (new "Reset" panel section, button "Reset settings to defaults"; a new browser test sets many options away from default plus a background image, clicks the button and checks that every setting is back at its default while photos and the background image stay) and **complete English translation** of the UI, all messages, the server/script output and the documentation (version 0.3.0). Result: 53 unit tests and 38 browser tests. See also section 7.
+> Changes since the first test report: independent review ([REVIEW.md](REVIEW.md)) with fixes (Space key on buttons, MediaRecorder no longer advertised as alpha-capable, export wording in the plan, dead code removed), license information in the app and repository, detailed documentation, **phone support** (responsive drawer panel, touch sizes, PWA manifest and icons, `--lan` mode in the server, `Phone.cmd`), **export dialog for long exports** (estimated file size before the start, live panel line, tab-in-background hint) and **gentle sway reimplemented** (analytic ellipse path, calm heading). That made 51 unit tests and 34 instead of 29 browser tests. After that: **speed slider** (0.25–3×, video length = duration ÷ speed), **upright background image** and **effective parallax** (user feedback, see section 7, items 10 and 11) – 53 unit tests and 37 browser tests. Now: **reset settings to defaults** (new "Reset" panel section, button "Reset settings to defaults"; a new browser test sets many options away from default plus a background image, clicks the button and checks that every setting is back at its default while photos and the background image stay) and **complete English translation** of the UI, all messages, the server/script output and the documentation (version 0.4.0) and **four motion modes** for the spatial layout (Rain, Pile, Orbit, Carousel). Result: 60 unit tests and 39 browser tests. See also section 7.
 
 ## 1. Test environment
 
@@ -24,9 +24,9 @@ Note: the browser tests ran headless with software WebGL. Export times are there
 
 | Check group | Tool | Result |
 | --- | --- | --- |
-| Typecheck + production build | `npm run build` | passed (`tsc --noEmit` without errors, Vite build in ~0.25 s, bundle 839 kB / 216 kB gzip, `dist/licenses/` with 4 files) |
-| Unit tests | `npm test` (Vitest) | **53/53 passed** in 7 files |
-| Browser end-to-end tests | `npm run test:e2e` | **38/38 passed**, no console/page errors, no external requests |
+| Typecheck + production build | `npm run build` | passed (`tsc --noEmit` without errors, Vite build in ~0.25 s, bundle 845 kB / 218 kB gzip, `dist/licenses/` with 4 files) |
+| Unit tests | `npm test` (Vitest) | **60/60 passed** in 8 files |
+| Browser end-to-end tests | `npm run test:e2e` | **39/39 passed**, no console/page errors, no external requests |
 | Installer / setup | `node scripts/setup.mjs` | passed (detects installed dependencies and an up-to-date build; log in `logs/install.log`) |
 | One-click script + server | `Polaroid-Flythrough.cmd --port=5182 --no-open` | passed (start, delivery, MIME types, SPA fallback, 404, traversal protection) |
 | Release zip | `npm run release` | created and checked as standalone runnable (section 8) |
@@ -34,6 +34,7 @@ Note: the browser tests ran headless with software WebGL. Export times are there
 | Long exports | Export 7/8 (4 s alpha export, `document.hidden` emulated) | passed: estimated file size in the plan (2.11 MB), live panel line ("Export running …", "Last export …"), export settings locked, hint in the dialog while the tab is hidden (WebCodecs keeps running, 120 frames, `alpha_mode=1`), warning for MediaRecorder |
 | Phone / LAN | Phone context in Chrome (390×844, touch, 2× DPR) + `serve.mjs --lan` | passed (tests 29–31): drawer, backdrop, no overflow, touch sizes, manifest/icons, touch upload, sorting via ↑/↓, frame switch, alpha export in portrait |
 | Reset settings | Test 37 (button "Reset settings to defaults") | passed: all settings back at their default values, photos and background image stay, plan and UI follow |
+| Motion modes | Test 38 (Rain, Pile, Orbit, Carousel) | passed: cards or camera move between two times, the cycle wraps seamlessly, the frame is not empty, info line shows the mode |
 
 Unit tests in detail:
 
@@ -42,18 +43,19 @@ Unit tests in detail:
 | `tests/unit/math.test.ts` | 3 | Deterministic PRNG, seed hashing, clamp/lerp/smoothstep/mod |
 | `tests/unit/layoutEngine.test.ts` | 11 | Determinism, seed change, count 0/1/250, tunnel period, shot distance, clearance ellipse, overlap damping, tilt/scale limits, wrap distance |
 | `tests/unit/cameraRig.test.ts` | 11 | Seamless loop (position/tangent), flight direction −Z, clearance, shot start/end, sway/roll, look-ahead, fade range, 0 photos without NaN, ellipse sway with constant forward speed and calm heading (tunnel and shot), amplitude limits, speed factor (twice the speed = twice the flight speed, half the time = half the path, loop seamless after duration ÷ speed, shot at its end afterwards) |
+| `tests/unit/motionModes.test.ts` | 7 | Mode flags and loop flag; determinism and no NaN with 0 and 200 cards; rain: cards in front of the camera, fall downwards, fade at the edges, wrap seamlessly, periodic, still camera; pile: top view, cards fly in from alternating sides, land in order and stay on the heap, fade-out at the end; orbit: camera circles once per loop, cards face outward; carousel: ring, outward facing, quarter turn after a quarter and full turn per loop, tiers; speed factor scales the playback rate |
 | `tests/unit/atlas.test.ts` | 4 | Single card, 250 mixed cards without overlap, 1/200 case, error when a card is too large |
 | `tests/unit/frameGenerator.test.ts` | 3 | Caption formats, adaptive texture edge length, cache key |
 | `tests/unit/capabilities.test.ts` | 16 | Profile choice (alpha/opaque/background), replacement background hints and warnings, hint levels/summary, block when a profile is unsupported, MediaRecorder never transparent, bitrate heuristic, estimated file size (`bitrate × duration / 8`, in both summaries), file name, speed factor in the export plan (duration ÷ speed, frames, size) |
 | `tests/unit/licensing.test.ts` | 5 | App license matches `package.json`/`author`, software list = dependencies from `package.json`, versions = `package-lock.json`, runtime licenses (MIT/MPL-2.0) and text files named, entries complete |
 
-## 3. Browser end-to-end tests (38/38)
+## 3. Browser end-to-end tests (39/39)
 
 Procedure: `node tests/e2e/run-e2e.mjs` starts the bundled server on port 5199, opens the built app in Chrome (1440×900), loads test images (JPEG, PNG, WebP, AVIF; portrait/landscape/square/wide) and checks the exported files with ffprobe/ffmpeg. Then it starts the server additionally with `--lan` (port 5205) and opens the app in a phone context (390×844, touch, 2× pixel density). Result file: `tests/e2e/artifacts/report.json`.
 
 | # | Test | Result | Duration |
 | --- | --- | --- | --- |
-| 1 | App starts: version v0.3.0, empty state, `scene.background = null` | PASS | 21 ms |
+| 1 | App starts: version v0.4.0, empty state, `scene.background = null` | PASS | 21 ms |
 | 2 | Renderer: `alpha: true`, `premultipliedAlpha: false`, `preserveDrawingBuffer: true`, WebGL2 | PASS | <1 ms |
 | 3 | File picker: 7 images (JPEG/PNG/WebP/AVIF) + 1 invalid file → 7 photos, toast with "skipped" | PASS | 678 ms |
 | 4 | Frames: aspect ratio preserved, portrait/landscape mixed, sizes exactly 1136×907 (landscape) and 795×1248 (portrait) | PASS | 2 ms |
@@ -90,7 +92,8 @@ Procedure: `node tests/e2e/run-e2e.mjs` starts the bundled server on port 5199, 
 | 35 | Upright background image: test image (ffmpeg, top red / bottom blue) loaded, preview rendered again, top/bottom pixels read → top red `[255,0,0]`, bottom blue `[0,0,255]` | PASS | 129 ms |
 | 36 | Parallax: sky background, sway 0.6, point of maximum lateral offset (camX 0.73) – parallax 0 → shift 0; 0.5 → 5.7 %; 1 → 11.8 % of half the view width, sign opposite to the camera; vertical at sway offset 0.42 → 9.4 % opposite; edge reserve (`scaleX`) grows with the parallax value | PASS | 85 ms |
 | 37 | Reset settings: 3 photos and a background image loaded; 28 settings changed away from default (camera, layout, backdrop, render, frame, export incl. 4K/60 fps/MP4) → click "Reset settings to defaults" → `controller.settings` equals the defaults object exactly; toast "Settings reset to defaults."; sliders/outputs back at defaults (speed `1.00×`, seed `4711`, tilt `14°`, gloss `0.35`, parallax `0.5`, frames on); timeline max 14, info line "over 14.0 s (speed 1.00×)"; photos still 3, background image still loaded (status "Background image: …"), alpha badge "Opaque", export plan `1920×1080 · 30 fps · 420 frames` with "opaque (background image)"; button enabled again | PASS | 1079 ms |
-| 38 | No page errors, no console errors, no external requests (also not in the phone context) | PASS | <1 ms |
+| 38 | Motion modes: rain, pile, orbit, carousel with 3 photos, duration 8 s → mode active with 3 cards, info line "· 8.0 s " and "speed 1.00×", scene info names the mode, frame at 45 % of the cycle not empty (opaque pixels read back); rain: a card falls down between t = 0 and 2.4 s, cards in front of the camera, camera at z = 0; pile: camera above the heap, a card flies in from the side; orbit: camera circles above the centre, cards stay still; carousel: cards turn with the rack, camera in front of the rack; every mode: camera and card poses at t = 8 s equal t = 0 (tolerance 1e-6); then back to tunnel / 14 s | PASS | 380 ms |
+| 39 | No page errors, no console errors, no external requests (also not in the phone context) | PASS | <1 ms |
 
 ## 4. Export verification (ffprobe/ffmpeg)
 
@@ -138,7 +141,7 @@ Also checked: full decoding without errors, progress events (phases `prepare` �
 
 | Check | Result |
 | --- | --- |
-| License dialog (screenshot `12_license_dialog.png`) | visually checked: title "License & Credits", intro sentence with v0.3.0 and MIT, section "App license", two library cards (three.js 0.188.0 MIT, mediabunny 1.66.8 MPL-2.0 with source link), five tools, links to license texts, footnote, "Close" |
+| License dialog (screenshot `12_license_dialog.png`) | visually checked: title "License & Credits", intro sentence with v0.4.0 and MIT, section "App license", two library cards (three.js 0.188.0 MIT, mediabunny 1.66.8 MPL-2.0 with source link), five tools, links to license texts, footnote, "Close" |
 | License texts in the build | `dist/licenses/LICENSE.txt`, `three.js-LICENSE.txt`, `mediabunny-LICENSE.txt`, `THIRD_PARTY_NOTICES.txt`; served via HTTP 200 as `text/plain; charset=utf-8` (test 27) |
 | Meta and header | `<meta name="license" content="MIT">`, `<meta name="author" content="Polaroid Flythrough contributors">`, HTML comment with SPDX id (test 27) |
 | Footer and empty state | "© 2026 Polaroid Flythrough · MIT License · Third party: three.js (MIT), mediabunny (MPL-2.0)" + "License & Credits" (test 27) |
@@ -161,7 +164,7 @@ Also checked: full decoding without errors, progress events (phases `prepare` �
 | Tab hint (visual) | In the first run the hint sat in the scrollable dialog body and was cut off at the bottom. Fixed: the hint sits fixed between the dialog body and the footer (always visible) and the progress block scrolls into view at the first progress. The test checks that the hint is fully inside the dialog; screenshot 18 was checked again afterwards. |
 | Phone layout (visual) | In the first run the drawer was photographed during the fade-in animation (0.22 s) and looked cut off on the right; also the select fields in the export dialog were too narrow. Fixed: panel transition active only after the first state (`#app.ready`), form fields in the dialog single-column below 620 px (label above the field), the test waits for the end of the animation. Screenshots checked again afterwards. |
 | LAN mode | `node server/serve.mjs --lan`: output contained the local URL, 4 `Phone:` addresses (Tailscale, Ethernet, VMware) and the firewall note. **Limitation of the test environment:** in the sandboxed shell of this computer a `NODE_OPTIONS` loopback preload forces Node to bind to `127.0.0.1` only; the LAN addresses were therefore not reachable from here (the test treats this as an environment limit). Access from a real phone was **not** tested. |
-| Release zip | `npm run release` → `release/Polaroid-Flythrough-0.3.zip`; content and start from the unpacked folder checked (section 8) |
+| Release zip | `npm run release` → `release/Polaroid-Flythrough-0.4.zip`; content and start from the unpacked folder checked (section 8) |
 
 ### Errors found and fixed during development and review
 
@@ -179,22 +182,23 @@ Also checked: full decoding without errors, progress events (phases `prepare` �
 11. **Parallax invisible (user feedback):** the shift was computed in world units of the backdrop plane (distance 80) and limited to ±10 % of the half size. With default values the camera only sways about ±0.7 units sideways, so the image moved by less than 1 % of the view – not noticeable. Fixed: shift as a share of the visible view, normalized to the largest offset of the current layout and sway value (`rangeX = max(0.25, spreadX · 0.38 · sway)`, same for Y), up to 10 % of `halfW` and 8 % of `halfH` at parallax 1. Measurement (7 photos, sway 0.6, t = 5.75 s, camX = 0.73): parallax 0 → 0 %; 0.5 → 5.7 %; 1 → 11.8 % of half the view width, each opposite to the camera. E2E test 36. With "Gentle sway" 0 the camera sits still in the middle – then the background does not move either; that is intended.
 12. **Speed (user request, new control):** new slider `Speed` (0.25–3.00×) in the "Camera" section, default 1.00×. The flight path stays the same, only the tempo changes: video length (and timeline, frames, estimated size) = duration ÷ speed (`flightDuration()` in `types.ts`; used by `CameraRig`, `planForSettings()`, playback and read-outs). The tunnel loop stays seamless for every factor because one full lap is complete after duration ÷ speed. Unit tests (rig and export plan) and E2E test 34.
 13. **Reset settings (user request, new control) and English translation (user request):** new panel section "Reset" with the button "Reset settings to defaults" (`AppController.resetSettings()` in `src/app.ts`, bound in `src/ui/ui.ts`). It replaces the whole settings object with a copy of `DEFAULT_SETTINGS`, updates renderer, parallax and camera, rebuilds layout and frames, recalculates the export plan and shows the toast "Settings reset to defaults.". Photos and the background image are content, not settings, so they stay. During an export the button is disabled and `resetSettings()` does nothing. E2E test 37. In the same step the complete UI (`index.html`, `src/app.ts`, `src/ui/ui.ts`, `src/ui/licenseDialog.ts`, `src/export/capabilities.ts`, `src/export/videoExporter.ts`, `src/licensing.ts`), the console output of `server/serve.mjs`, `scripts/setup.mjs`, `scripts/build-release.mjs` and the `.cmd` start scripts, the unit test assertions and all documentation were translated to English; numbers in plan summaries now use a decimal point (`file size ≈ 2.11 MB (estimated)`). Version 0.3.0.
+14. **Motion modes (user request, new layout modes):** the mode menu now offers six modes. New: *Rain* (photos fall from top to bottom in front of a still camera, with wobble, rotation flutter and a fade at the top and bottom edges), *Pile* (top view of a heap; photos fly in one after another from alternating sides, tumble and land flat, later cards rest on earlier ones, then the heap fades out), *Orbit* (photos float in a cloud facing outward; the camera circles the cloud once per loop) and *Carousel* (upright photos on a round, tiered rack that turns once per loop). New module `src/scene/motion.ts` (pure, deterministic, closed-form poses; separate seed streams for layout and motion), integrated in `layoutEngine.ts` (layout `seed` and `extent`), `cameraRig.ts` (motion camera poses), `sceneManager.ts` (per-card pose and opacity in `renderAt`), `app.ts` (timeline wraps in every looping mode) and the panel texts. All four modes loop seamlessly over one flight duration. Unit tests in `tests/unit/motionModes.test.ts` (7), E2E test 38. In addition checked by hand in the preview (portrait 434×893) with 9 synthetic photos: rain as upright framed cards scattered over the screen, pile as a flat heap with a card tumbling in from the side, orbit and carousel with cards facing the camera. Version 0.4.0.
 
 ## 8. Release zip
 
-- File: `release/Polaroid-Flythrough-0.3.zip` (version 0.3, app version 0.3.0, 0.63 MB, 1.9 MB unpacked, 83 files).
-- Content (folder `Polaroid-Flythrough-0.3/`): `src/`, prebuilt `dist/` incl. `dist/licenses/`, `dist/manifest.webmanifest` and `dist/icons/` (3 PNG), `public/` incl. manifest and icons, `server/serve.mjs`, `scripts/setup.mjs`, `scripts/make-icons.ps1`, `scripts/build-release.mjs`, `Polaroid-Flythrough.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`, `index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `docs/` (all pages), `VERSION`, `tests/unit`, `tests/fixtures`, `tests/e2e/run-e2e.mjs`.
+- File: `release/Polaroid-Flythrough-0.4.zip` (version 0.4, app version 0.4.0, 0.65 MB, 1.9 MB unpacked, 84 files).
+- Content (folder `Polaroid-Flythrough-0.4/`): `src/`, prebuilt `dist/` incl. `dist/licenses/`, `dist/manifest.webmanifest` and `dist/icons/` (3 PNG), `public/` incl. manifest and icons, `server/serve.mjs`, `scripts/setup.mjs`, `scripts/make-icons.ps1`, `scripts/build-release.mjs`, `Polaroid-Flythrough.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`, `index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `docs/` (all pages), `VERSION`, `tests/unit`, `tests/fixtures`, `tests/e2e/run-e2e.mjs`.
 - Not included: `node_modules/`, `release/`, `logs/`, test artifacts (screenshots/videos).
-- Standalone check (after the last build): zip unpacked into a temporary folder (83 files, 1.9 MB; `Phone.cmd`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/`, `public/manifest.webmanifest`, `dist/manifest.webmanifest`, `dist/icons/` (3 PNG), `public/icons/` (3 PNG), `dist/licenses/` and all 8 documentation pages present), then the mini web server started from it (`node server/serve.mjs --port=5211 --no-open`); `/`, `/manifest.webmanifest` (`application/manifest+json; charset=utf-8`) and `/icons/icon-512.png` (`image/png`) with HTTP 200. Earlier check additionally with a browser smoke test against the unpacked app: dialog "License & Credits" opened (2 runtime entries, footer line, 4 links to `./licenses/*.txt`), all four license texts fetched via HTTP 200 as `text/plain; charset=utf-8` (incl. MPL-2.0 with 16.7 kB); then two photos from the bundled fixtures loaded and export "HD 1280×720, 24 fps, 1 s" → `polaroid-flythrough_1280x720_24fps_webm-vp9_alpha.webm`; ffprobe: VP9, 1280×720, 24 frames, duration 1.0 s, `alpha_mode=1`; no page or console errors. Node.js ≥ 20 is enough for starting; `npm install` is only needed for your own changes/rebuild. `/`, the JS bundle and all license texts were served with 200.
+- Standalone check (after the last build): zip unpacked into a temporary folder (84 files, 1.9 MB; `Phone.cmd`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/`, `public/manifest.webmanifest`, `dist/manifest.webmanifest`, `dist/icons/` (3 PNG), `public/icons/` (3 PNG), `dist/licenses/` and all 8 documentation pages present), then the mini web server started from it (`node server/serve.mjs --port=5211 --no-open`); `/`, `/manifest.webmanifest` (`application/manifest+json; charset=utf-8`) and `/icons/icon-512.png` (`image/png`) with HTTP 200. Earlier check additionally with a browser smoke test against the unpacked app: dialog "License & Credits" opened (2 runtime entries, footer line, 4 links to `./licenses/*.txt`), all four license texts fetched via HTTP 200 as `text/plain; charset=utf-8` (incl. MPL-2.0 with 16.7 kB); then two photos from the bundled fixtures loaded and export "HD 1280×720, 24 fps, 1 s" → `polaroid-flythrough_1280x720_24fps_webm-vp9_alpha.webm`; ffprobe: VP9, 1280×720, 24 frames, duration 1.0 s, `alpha_mode=1`; no page or console errors. Node.js ≥ 20 is enough for starting; `npm install` is only needed for your own changes/rebuild. `/`, the JS bundle and all license texts were served with 200.
 
 ## 9. Reproduction
 
 ```bash
 npm install
 npm run build
-npm test            # 53 unit tests
-npm run test:e2e    # 38 browser tests, writes tests/e2e/artifacts/report.json
-npm run release     # builds release/Polaroid-Flythrough-0.3.zip
+npm test            # 60 unit tests
+npm run test:e2e    # 39 browser tests, writes tests/e2e/artifacts/report.json
+npm run release     # builds release/Polaroid-Flythrough-0.4.zip
 ```
 
 Requirements for `test:e2e`: installed Chrome or Edge (or set `CHROME_PATH`) and `ffmpeg`/`ffprobe` in `PATH` (without ffmpeg the browser tests still run, the video checks are skipped).
@@ -203,7 +207,7 @@ Requirements for `test:e2e`: installed Chrome or Edge (or set `CHROME_PATH`) and
 
 | File | Content |
 | --- | --- |
-| `report.json`, `e2e.log` | Result, duration and error messages of all 38 tests, `stressInfo` |
+| `report.json`, `e2e.log` | Result, duration and error messages of all 39 tests, `stressInfo` |
 | `01_empty.png` … `18_export_tab_hidden.png` | Screenshots of the checked states (13–16 in phone format 390×844, 2× pixel density; 17–18 export plan with estimate and tab hint) |
 | `bg_topred_botblue.png` | Test image for test 35 (top red, bottom blue, generated by ffmpeg) |
 | `alpha_hd_720p_vp9.webm`, `alpha_hd_720p_vp9_frame30.png` | Alpha export and extracted frame |

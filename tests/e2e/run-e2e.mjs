@@ -258,7 +258,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.3.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.4.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -1734,6 +1734,92 @@ await test('Reset settings restores all defaults; photos and the background imag
   // Clean up for the following tests.
   await page.locator('#btn-bg-clear').click();
   await page.waitForFunction(() => window.__polaroidApp.controller.backgroundBitmap === null, null, { timeout: 5000 });
+});
+
+section('Motion modes');
+await test('Motion modes: rain, pile, orbit and carousel move cards or camera, loop seamlessly and render non-empty frames', async () => {
+  await state(() => window.__polaroidApp.controller.clearPhotos());
+  await page.setInputFiles('#file-input', ['photo_landscape_01.jpg', 'photo_portrait_02.jpg', 'photo_landscape_07.jpg'].map((f) => path.join(fixtures, f)));
+  await waitFramesReady(3);
+  await setSetting('camera.duration', 8);
+  await setSetting('camera.speed', 1);
+  const names = { rain: 'Rain', pile: 'Pile', orbit: 'Orbit', carousel: 'Carousel' };
+  for (const mode of ['rain', 'pile', 'orbit', 'carousel']) {
+    await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
+    await page.waitForFunction((m) => { const c = window.__polaroidApp.controller; return c.layout.mode === m && c.layout.cards.length === 3; }, mode, { timeout: 10000 });
+    const r = await state((m) => {
+      const c = window.__polaroidApp.controller;
+      const cam = c.scene.camera;
+      const D = c.settings.camera.duration;
+      const sample = (t) => {
+        c.scene.renderAt(t, null);
+        return {
+          cam: cam.position.toArray(),
+          cards: [0, 1, 2].map((i) => {
+            const mesh = c.scene.getCardMesh(i);
+            return { p: mesh.position.toArray(), visible: mesh.visible, opacity: mesh.material.opacity };
+          }),
+        };
+      };
+      const a = sample(0);
+      const b = sample(0.3 * D);
+      const end = sample(D);
+      // Read back a small copy of the rendered canvas at mid-cycle: the frame must not be empty.
+      c.scene.renderAt(0.45 * D, null);
+      const gl = c.scene.canvas;
+      const c2 = document.createElement('canvas');
+      c2.width = 160;
+      c2.height = 90;
+      const ctx = c2.getContext('2d');
+      ctx.drawImage(gl, 0, 0, 160, 90);
+      const px = ctx.getImageData(0, 0, 160, 90).data;
+      let opaque = 0;
+      for (let k = 3; k < px.length; k += 4) if (px[k] > 40) opaque++;
+      c.scene.renderAt(0.45 * D, null);
+      return {
+        mode: c.layout.mode,
+        meshes: c.scene.getMeshCount(),
+        info: document.getElementById('layout-info').textContent,
+        sceneInfo: document.getElementById('scene-info').textContent,
+        a,
+        b,
+        end,
+        opaque,
+      };
+    }, mode);
+    check(r.mode === mode && r.meshes === 3, `${mode}: mode active, 3 cards (${JSON.stringify({ mode: r.mode, meshes: r.meshes })}`);
+    check(r.info.includes('· 8.0 s ') && r.info.includes('speed 1.00×'), `${mode}: layout info line "${r.info}"`);
+    check(r.sceneInfo.includes(names[mode]), `${mode}: scene info "${r.sceneInfo}"`);
+    check(r.opaque > 120, `${mode}: frame is not empty (${r.opaque} opaque pixels)`);
+    const dist3 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    const camMoved = dist3(r.a.cam, r.b.cam);
+    const cardMoved = r.a.cards.map((card, i) => dist3(card.p, r.b.cards[i].p));
+    if (mode === 'orbit') {
+      check(camMoved > 0.5, `orbit: camera orbits the cloud (moved ${camMoved.toFixed(2)} u)`);
+      check(Math.hypot(r.a.cam[0], r.a.cam[2]) > 5 && r.a.cam[1] > 0.5, `orbit: camera on the circle above the centre (${r.a.cam.map((v) => v.toFixed(2)).join(', ')})`);
+      check(cardMoved.every((d) => d < 1e-6), 'orbit: cards stay still while the camera moves');
+    } else if (mode === 'rain') {
+      const falling = r.a.cards.some((card, i) => card.visible && r.b.cards[i].visible && r.b.cards[i].p[1] < card.p[1] - 0.3);
+      check(falling, `rain: at least one card falls down between t=0 and t=2.4 s (${JSON.stringify(r.a.cards.map((c, i) => [c.visible, +r.b.cards[i].p[1].toFixed(2) - +c.p[1].toFixed(2)]))})`);
+      check(r.a.cards.every((card) => card.p[2] < -4), 'rain: cards are in front of the camera');
+      check(Math.abs(r.a.cam[2]) < 1e-9, 'rain: camera stays at z = 0');
+    } else if (mode === 'pile') {
+      check(r.a.cam[1] > 8 && Math.abs(r.a.cam[0]) < 1, `pile: camera looks down from above (${r.a.cam.map((v) => v.toFixed(2)).join(', ')})`);
+      const flying = r.b.cards.some((card, i) => (card.visible && (!r.a.cards[i].visible || cardMoved[i] > 0.3)) || (card.visible && cardMoved[i] > 0.3));
+      check(flying, `pile: a card flies in from the side (moved ${cardMoved.map((d) => d.toFixed(2)).join(', ')})`);
+    } else {
+      check(cardMoved.some((d) => d > 0.3), `carousel: cards turn with the rack (moved ${cardMoved.map((d) => d.toFixed(2)).join(', ')})`);
+      check(r.a.cam[2] > 5 && Math.abs(r.a.cam[0]) < 1, `carousel: camera in front of the rack (${r.a.cam.map((v) => v.toFixed(2)).join(', ')})`);
+    }
+    // Seamless loop: the pose at the end of the cycle equals the start for camera and cards.
+    check(dist3(r.a.cam, r.end.cam) < 1e-6, `${mode}: camera wraps seamlessly (delta ${dist3(r.a.cam, r.end.cam)})`);
+    check(r.a.cards.every((card, i) => dist3(card.p, r.end.cards[i].p) < 1e-6), `${mode}: cards wrap seamlessly`);
+  }
+  // Back to the default mode and state for the final test.
+  await page.locator('#panel [data-setting="layout.mode"]').selectOption('tunnel');
+  await setSetting('camera.duration', 14);
+  await state(() => window.__polaroidApp.controller.clearPhotos());
+  await page.waitForFunction(() => window.__polaroidApp.controller.layout.mode === 'tunnel' && window.__polaroidApp.controller.photos.length === 0, null, { timeout: 10000 });
 });
 
 section('Final');
