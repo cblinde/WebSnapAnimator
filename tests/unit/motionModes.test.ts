@@ -20,8 +20,8 @@ function makeRig(layout: LayoutResult, camera: Partial<CameraSettings> = {}, see
 }
 
 describe('motion modes', () => {
-  it('the eight motion modes are detected and counted as loop modes; shot is finite, tunnel loops', () => {
-    expect([...MOTION_MODES]).toEqual(['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp', 'flipbook']);
+  it('the eleven motion modes are detected and counted as loop modes; shot is finite, tunnel loops', () => {
+    expect([...MOTION_MODES]).toEqual(['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp', 'flipbook', 'vortex', 'ferris', 'drift']);
     for (const mode of MOTION_MODES) {
       expect(isMotionMode(mode)).toBe(true);
       expect(isLoopingMode(mode)).toBe(true);
@@ -267,8 +267,8 @@ describe('motion modes', () => {
     expect(tunnel.fadeEnd).toBeLessThan(10);
     const shot = makeRig(makeLayout('shot', 24, { spacing: 1.8 }), { fade: true, fadeStrength: 0.15 });
     expect(shot.fadeEnd).toBeCloseTo(tunnel.fadeEnd, 9);
-    // Orbit, carousel, bloom and wave cards stay fully opaque at every loop position.
-    for (const mode of ['orbit', 'carousel', 'bloom', 'wave'] as const) {
+    // Orbit, carousel, bloom, wave, ferris and drift cards stay fully opaque at every loop position.
+    for (const mode of ['orbit', 'carousel', 'bloom', 'wave', 'ferris', 'drift'] as const) {
       const layout = makeLayout(mode, 24, { spacing: 1.8 });
       for (const u of [0, 0.2, 0.4, 0.7]) {
         for (let i = 0; i < 24; i++) expect(motionCardPose(layout, i, u).opacity).toBe(1);
@@ -455,6 +455,141 @@ describe('motion modes', () => {
     const target = rig.getPose(3.5).target;
     expect(Math.hypot(target.x, target.y, target.z)).toBeLessThan(0.01);
     expect(rig.getPose(0).position.distanceTo(rig.getPose(14).position)).toBeLessThan(1e-9);
+  });
+
+  it('vortex: cards rise in a funnel around the vertical axis, face outward, fade at the edges and wrap seamlessly', () => {
+    const layout = makeLayout('vortex', 18);
+    const ext = layout.extent!;
+    const H = ext.height;
+    const R = ext.radius;
+    for (let i = 0; i < layout.cards.length; i++) {
+      const phase = layout.cards[i].z;
+      expect(phase).toBeGreaterThanOrEqual(0);
+      expect(phase).toBeLessThan(1);
+      // Over a tenth of the loop the card rises by a fifth of the funnel height.
+      const uA = (0.4 - phase + 1) % 1;
+      const a = motionCardPose(layout, i, uA);
+      const b = motionCardPose(layout, i, uA + 0.1);
+      expect(b.y - a.y).toBeCloseTo(0.1 * 2 * H, 6);
+      expect(a.opacity).toBe(1);
+      // Funnel: narrower near the bottom than near the top.
+      const low = motionCardPose(layout, i, (0.12 - phase + 1) % 1);
+      const high = motionCardPose(layout, i, (0.85 - phase + 1) % 1);
+      expect(Math.hypot(low.x, low.z)).toBeLessThan(Math.hypot(high.x, high.z));
+      // Stays inside the funnel at every time, and fades in at the bottom and out at the top.
+      for (const u of [0, 0.2, 0.5, 0.8, 0.99]) {
+        const p = motionCardPose(layout, i, u);
+        expect(Math.abs(p.y)).toBeLessThanOrEqual(H + 1e-9);
+        expect(Math.hypot(p.x, p.z)).toBeLessThanOrEqual(R + 1e-9);
+        for (const v of [p.x, p.y, p.z, p.rx, p.ry, p.rz]) expect(Number.isFinite(v)).toBe(true);
+      }
+      expect(motionCardPose(layout, i, (0.01 - phase + 1) % 1).opacity).toBeLessThan(0.05);
+      expect(motionCardPose(layout, i, (0.99 - phase + 1) % 1).opacity).toBeLessThan(0.05);
+      // Faces mostly towards the camera in front of the funnel: the front normal
+      // (sin ry, 0, cos ry) points towards the camera at (0, 0, camDistance).
+      const mid = motionCardPose(layout, i, 0.5);
+      const toCam = { x: -mid.x, y: ext.camHeight - mid.y, z: ext.camDistance - mid.z };
+      expect(Math.sin(mid.ry) * toCam.x + Math.cos(mid.ry) * toCam.z).toBeGreaterThan(0);
+      // The pose turns the card around the axis while it rises (spiral).
+      const angA = Math.atan2(motionCardPose(layout, i, 0.2).z, motionCardPose(layout, i, 0.2).x);
+      const angB = Math.atan2(motionCardPose(layout, i, 0.6).z, motionCardPose(layout, i, 0.6).x);
+      const turn = Math.abs(angB - angA);
+      expect(turn).toBeGreaterThan(0.5);
+      expect(mid.opacity).toBeGreaterThan(0);
+      // Smooth wrap at u = 0 / u = 1.
+      const end = motionCardPose(layout, i, 0.999999);
+      const start = motionCardPose(layout, i, 0);
+      expect(Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z)).toBeLessThan(0.02);
+    }
+    // Camera fixed in front of the funnel, looking at its middle; seamless loop.
+    const rig = makeRig(layout, { sway: 0.6 });
+    const cam = rig.getPose(3).position;
+    expect(cam.z).toBeGreaterThan(5);
+    expect(Math.abs(cam.x)).toBeLessThan(1);
+    const target = rig.getPose(3).target;
+    expect(Math.hypot(target.x, target.y, target.z)).toBeLessThan(0.01);
+    expect(rig.getPose(0).position.distanceTo(rig.getPose(14).position)).toBeLessThan(1e-9);
+  });
+
+  it('ferris: cards ride turning upright wheels, stay upright, face the camera and wrap seamlessly', () => {
+    const layout = makeLayout('ferris', 9);
+    const ext = layout.extent!;
+    const rig = makeRig(layout, { sway: 0.6, roll: 4 });
+    const cam = rig.getPose(2).position;
+    expect(cam.z).toBeGreaterThan(5);
+    expect(Math.abs(cam.x)).toBeLessThan(1);
+    const target = rig.getPose(2).target;
+    expect(Math.hypot(target.x, target.y, target.z)).toBeLessThan(0.01);
+    expect(rig.getPose(0).position.distanceTo(rig.getPose(14).position)).toBeLessThan(1e-9);
+    // One wheel with 9 cards: the centre is the origin and every card keeps its radius.
+    const r0 = Math.hypot(layout.cards[0].x, layout.cards[0].y);
+    expect(layout.cards.every((c) => Math.hypot(c.x, c.y) > ext.radius * 0.3)).toBe(true);
+    for (const u of [0, 0.2, 0.5, 0.8]) {
+      const p = motionCardPose(layout, 0, u);
+      expect(Math.hypot(p.x, p.y)).toBeCloseTo(r0, 6);
+      expect(p.z).toBeCloseTo(layout.cards[0].z, 12);
+      expect(p.opacity).toBe(1);
+      // Upright: only the tiny wobble changes the roll; the card faces the camera.
+      expect(Math.abs(p.rz - layout.cards[0].rz)).toBeLessThanOrEqual(0.0501);
+      expect(Math.abs(p.rx - layout.cards[0].rx)).toBeLessThan(1e-12);
+      expect(Math.abs(p.ry - layout.cards[0].ry)).toBeLessThan(1e-12);
+    }
+    // A quarter loop turns the gondola by 90 degrees around the wheel centre.
+    const a = motionCardPose(layout, 0, 0);
+    const b = motionCardPose(layout, 0, 0.25);
+    expect(a.x * b.x + a.y * b.y).toBeCloseTo(0, 6);
+    // A full loop returns to the start exactly.
+    const end = motionCardPose(layout, 0, 1);
+    expect(Math.hypot(end.x - a.x, end.y - a.y)).toBeLessThan(1e-9);
+    // Neighbouring wheels turn in opposite directions; more photos get more wheels, further back.
+    const many = makeLayout('ferris', 30);
+    expect(many.extent!.radius).toBeGreaterThan(ext.radius);
+    expect(many.extent!.camDistance).toBeGreaterThan(ext.camDistance);
+    const card12 = many.cards[12];
+    const card0 = many.cards[0];
+    const p0 = motionCardPose(many, 0, 0.25);
+    const p12 = motionCardPose(many, 12, 0.25);
+    // Wheel 0 turns counter-clockwise (+y), wheel 1 clockwise (-y) relative to their centres.
+    const wheelShift = Math.abs(p0.x - card0.x) + Math.abs(p0.y - card0.y);
+    expect(wheelShift).toBeGreaterThan(0.5);
+    expect(Math.abs(p12.x - card12.x) + Math.abs(p12.y - card12.y)).toBeGreaterThan(0.5);
+  });
+
+  it('drift: cards float around their home spot on a slow orbit, tumble gently, stay opaque and wrap seamlessly', () => {
+    const layout = makeLayout('drift', 16);
+    const ext = layout.extent!;
+    for (let i = 0; i < layout.cards.length; i++) {
+      const home = layout.cards[i];
+      let moved = 0;
+      for (const u of [0, 0.2, 0.4, 0.6, 0.8]) {
+        const p = motionCardPose(layout, i, u);
+        // Within the drift amplitudes of the home position (max 0.6 in x/y, 0.5 in z).
+        expect(Math.abs(p.x - home.x)).toBeLessThanOrEqual(0.6 + 1e-9);
+        expect(Math.abs(p.y - home.y)).toBeLessThanOrEqual(0.6 + 1e-9);
+        expect(Math.abs(p.z - home.z)).toBeLessThanOrEqual(0.5 + 1e-9);
+        expect(Math.abs(p.rx - home.rx)).toBeLessThanOrEqual(0.4 + 1e-9);
+        expect(Math.abs(p.ry - home.ry)).toBeLessThanOrEqual(0.45 + 1e-9);
+        expect(Math.abs(p.rz - home.rz)).toBeLessThanOrEqual(0.32 + 1e-9);
+        expect(p.opacity).toBe(1);
+        for (const v of [p.x, p.y, p.z, p.rx, p.ry, p.rz]) expect(Number.isFinite(v)).toBe(true);
+      }
+      const a = motionCardPose(layout, i, 0);
+      const b = motionCardPose(layout, i, 0.25);
+      moved = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+      expect(moved).toBeGreaterThan(0.02);
+      // Smooth wrap at u = 0 / u = 1 (same harmonic: the pose just before the end equals the start).
+      const end = motionCardPose(layout, i, 0.999999);
+      expect(Math.hypot(end.x - a.x, end.y - a.y, end.z - a.z)).toBeLessThan(0.02);
+    }
+    // Camera fixed in front of the cloud, looking at its middle; seamless loop.
+    const rig = makeRig(layout, { sway: 0.6 });
+    const cam = rig.getPose(2).position;
+    expect(cam.z).toBeGreaterThan(5);
+    expect(Math.abs(cam.x)).toBeLessThan(1);
+    const target = rig.getPose(2).target;
+    expect(Math.hypot(target.x, target.y, target.z)).toBeLessThan(0.01);
+    expect(rig.getPose(0).position.distanceTo(rig.getPose(14).position)).toBeLessThan(1e-9);
+    expect(ext.radius).toBeGreaterThan(0);
   });
 
   it('speed factor changes the playback rate of the motion modes too', () => {

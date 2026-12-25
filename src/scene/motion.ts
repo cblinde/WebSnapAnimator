@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * Motion modes: "rain", "pile", "orbit", "carousel", "bloom", "wave", "warp" and "flipbook".
+ * Motion modes: "rain", "pile", "orbit", "carousel", "bloom", "wave", "warp",
+ * "flipbook", "vortex", "ferris" and "drift".
  *
  * In these modes the camera and/or the cards move over one loop (one flight
  * duration, u in [0, 1]). Everything is analytic and deterministic: the pose of
@@ -28,17 +29,26 @@
  *  - flipbook: all photos share one spot in front of the camera; one card at a
  *              time flips up from below like a page, holds briefly and flips
  *              away upwards while the next card flips up (a thumb cinema).
+ *  - vortex:   the photos spiral upwards around a vertical axis in a funnel
+ *              shape (a photo tornado); they fade in at the narrow bottom and
+ *              out at the wide top.
+ *  - ferris:   the photos are the gondolas of one or more big wheels in front
+ *              of the camera; the wheels turn once per loop and the cards stay
+ *              upright while their fronts face the camera.
+ *  - drift:    the photos float weightless in a loose cloud in front of the
+ *              camera and each one drifts on a small, slow orbit while it
+ *              gently tumbles.
  */
 import type { LayoutMode, LayoutSettings } from '../types';
 import { hashSeed, mod, mulberry32, smoothstep } from '../util/math';
 import { CARD_HEIGHT, CARD_RADIUS, type CardPlacement, type LayoutResult } from './layoutEngine';
 
-export type MotionMode = 'rain' | 'pile' | 'orbit' | 'carousel' | 'bloom' | 'wave' | 'warp' | 'flipbook';
+export type MotionMode = 'rain' | 'pile' | 'orbit' | 'carousel' | 'bloom' | 'wave' | 'warp' | 'flipbook' | 'vortex' | 'ferris' | 'drift';
 
-export const MOTION_MODES: readonly MotionMode[] = ['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp', 'flipbook'];
+export const MOTION_MODES: readonly MotionMode[] = ['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp', 'flipbook', 'vortex', 'ferris', 'drift'];
 
 export function isMotionMode(mode: LayoutMode): mode is MotionMode {
-  return mode === 'rain' || mode === 'pile' || mode === 'orbit' || mode === 'carousel' || mode === 'bloom' || mode === 'wave' || mode === 'warp' || mode === 'flipbook';
+  return mode === 'rain' || mode === 'pile' || mode === 'orbit' || mode === 'carousel' || mode === 'bloom' || mode === 'wave' || mode === 'warp' || mode === 'flipbook' || mode === 'vortex' || mode === 'ferris' || mode === 'drift';
 }
 
 /** Geometry derived by the layout for the motion modes (used by the camera rig). */
@@ -89,6 +99,33 @@ const TAG_WAVE_MOTION = 0x3a7e02;
 const TAG_WARP_LAYOUT = 0x3a9b01;
 const TAG_WARP_MOTION = 0x3a9b02;
 const TAG_FLIPBOOK_LAYOUT = 0xf11b01;
+const TAG_VORTEX_LAYOUT = 0x407e01;
+const TAG_VORTEX_MOTION = 0x407e02;
+const TAG_FERRIS_LAYOUT = 0xfe7701;
+const TAG_FERRIS_MOTION = 0xfe7702;
+const TAG_DRIFT_LAYOUT = 0xd21f01;
+const TAG_DRIFT_MOTION = 0xd21f02;
+
+/** Ferris: at most this many cards ride on one wheel; more photos get more wheels. */
+const FERRIS_PER_WHEEL = 12;
+/** Ferris: wheel radius for a given number of cards on it. */
+function ferrisRadius(perWheel: number): number {
+  return Math.max(2.5, (perWheel * 2.45) / TAU);
+}
+/** Ferris: wheel grid (columns / rows) and card spacing of the wheels for n photos. */
+function ferrisGrid(n: number): { perWheel: number; cols: number; rows: number; radius: number; pitch: number } {
+  const perWheel = Math.max(1, Math.min(FERRIS_PER_WHEEL, n));
+  const wheels = Math.max(1, Math.ceil(n / perWheel));
+  const radius = ferrisRadius(perWheel);
+  const cols = Math.max(1, Math.round(Math.sqrt(wheels * 1.4)));
+  return {
+    perWheel,
+    cols,
+    rows: Math.max(1, Math.ceil(wheels / cols)),
+    radius,
+    pitch: 2 * radius + 1.4,
+  };
+}
 
 export interface BuiltMotion {
   cards: CardPlacement[];
@@ -298,6 +335,84 @@ export function buildMotionCards(
     };
   }
 
+  if (mode === 'vortex') {
+    // Funnel around the vertical axis: base.x = start angle, base.y = radius share, base.z = rise phase.
+    const topR = Math.max(2.2, s.spreadX * 0.9);
+    for (let i = 0; i < n; i++) {
+      const rng = mulberry32(hashSeed(seed, i, TAG_VORTEX_LAYOUT));
+      const scale = rand(rng);
+      const angle = (i / Math.max(1, n)) * TAU + rng() * 0.8;
+      const lane = 0.65 + 0.35 * rng();
+      const phase = rng();
+      const tilt = (rng() * 2 - 1) * 0.2;
+      const spin = (rng() * 2 - 1) * 0.5;
+      cards.push({ x: angle, y: lane, z: phase, rx: tilt, ry: 0, rz: spin, scale });
+    }
+    return {
+      cards,
+      extent: {
+        radius: topR,
+        height: Math.max(2.4, s.spreadY * 1.35),
+        camHeight: 0,
+        camDistance: Math.max(Math.max(2.4, s.spreadY * 1.35) / 0.42, topR / 0.8) + 2.2,
+      },
+    };
+  }
+
+  if (mode === 'ferris') {
+    // One or more upright wheels in the XY plane; base.x/base.y hold the offset from the wheel centre.
+    const grid = ferrisGrid(Math.max(1, n));
+    for (let i = 0; i < n; i++) {
+      const rng = mulberry32(hashSeed(seed, i, TAG_FERRIS_LAYOUT));
+      const scale = rand(rng);
+      const angle = (TAU * (i % grid.perWheel)) / grid.perWheel + (rng() * 2 - 1) * 0.05;
+      const x = grid.radius * Math.cos(angle);
+      const y = grid.radius * Math.sin(angle);
+      const rx = (rng() * 2 - 1) * 0.04;
+      const ry = (rng() * 2 - 1) * 0.05;
+      const rz = (rng() * 2 - 1) * 0.05;
+      cards.push({ x, y, z: 0, rx, ry, rz, scale });
+    }
+    const halfW = (grid.cols * grid.pitch) / 2 + 1.1;
+    const halfH = (grid.rows * grid.pitch) / 2 + 1.1;
+    return {
+      cards,
+      extent: {
+        radius: halfW,
+        height: halfH,
+        camHeight: 0,
+        camDistance: Math.max(halfW / 0.8, halfH / 0.42) + 1.2,
+      },
+    };
+  }
+
+  if (mode === 'drift') {
+    // Loose cloud around the origin, in front of the camera; base.x/y/z is the home position.
+    const halfX = s.spreadX * 1.2;
+    const halfY = s.spreadY * 1.2;
+    const halfZ = Math.max(1.4, s.spacing * 0.6);
+    for (let i = 0; i < n; i++) {
+      const rng = mulberry32(hashSeed(seed, i, TAG_DRIFT_LAYOUT));
+      const scale = rand(rng);
+      const x = (rng() * 2 - 1) * halfX;
+      const y = (rng() * 2 - 1) * halfY;
+      const z = (rng() * 2 - 1) * halfZ;
+      const rx = (rng() * 2 - 1) * 0.22;
+      const ry = (rng() * 2 - 1) * 0.25;
+      const rz = (rng() * 2 - 1) * 0.25;
+      cards.push({ x, y, z, rx, ry, rz, scale });
+    }
+    return {
+      cards,
+      extent: {
+        radius: halfX + 1.4,
+        height: halfY + 1.6,
+        camHeight: 0,
+        camDistance: Math.max((halfX + 1.4) / 0.8, (halfY + 1.6) / 0.42) + 1.4,
+      },
+    };
+  }
+
   // carousel: tiered round rack with up to 10 cards per tier, one turn per loop.
   const perRow = Math.max(1, Math.min(10, n));
   const rows = Math.max(1, Math.ceil(n / perRow));
@@ -485,6 +600,75 @@ export function motionCardPose(layout: LayoutResult, index: number, u: number): 
     else if (delta < 0.85) rx = 0;
     else rx = (Math.PI / 2) * easeInOutCubic((delta - 0.85) / 0.15);
     return { x: 0, y: 0, z: 0, rx, ry: base.ry, rz: base.rz, opacity: 1 };
+  }
+
+  if (layout.mode === 'vortex') {
+    const rng = mulberry32(hashSeed(seed, index, TAG_VORTEX_MOTION));
+    const turns = 0.85 + 0.4 * rng();
+    const wobble = rng();
+    const halfH = layout.extent?.height ?? 2.6;
+    const topR = layout.extent?.radius ?? 2.6;
+    // base.z holds the rise phase: p = 0 at the narrow bottom, p = 1 at the wide top.
+    const p = mod(w + base.z, 1);
+    const y = -halfH + p * 2 * halfH;
+    const r = topR * (0.15 + 0.85 * Math.sqrt(p)) * base.y;
+    const angle = base.x + TAU * turns * p;
+    const x = r * Math.cos(angle);
+    const z = r * Math.sin(angle);
+    // Face mostly towards the camera so every photo stays visible, turned a little
+    // outward like the wall of a funnel, with a small twist while rising. The
+    // outward yaw is wrapped to (-π, π], so the blend never turns a card past edge-on.
+    const outward = Math.atan2(Math.cos(angle), Math.sin(angle));
+    const ry = 0.35 * outward + 0.18 * Math.sin(TAU * p + wobble * TAU);
+    const rx = base.rx + 0.12 * Math.cos(TAU * p + wobble * TAU);
+    const rz = base.rz + 0.3 * Math.sin(TAU * p + wobble * TAU);
+    // Fade in at the bottom, fade out at the top, so the wrap is invisible.
+    const opacity = smoothstep(0, 0.1, p) * (1 - smoothstep(0.88, 1, p));
+    return { x, y, z, rx, ry, rz, opacity };
+  }
+
+  if (layout.mode === 'ferris') {
+    const rng = mulberry32(hashSeed(seed, index, TAG_FERRIS_MOTION));
+    const grid = ferrisGrid(n);
+    const wheel = Math.floor(index / grid.perWheel);
+    const wx = ((wheel % grid.cols) - (grid.cols - 1) / 2) * grid.pitch;
+    const wy = ((grid.rows - 1) / 2 - Math.floor(wheel / grid.cols)) * grid.pitch;
+    // Neighbouring wheels turn in opposite directions, once per loop.
+    const theta = (wheel % 2 === 0 ? 1 : -1) * TAU * w;
+    const cs = Math.cos(theta);
+    const sn = Math.sin(theta);
+    const x = wx + base.x * cs - base.y * sn;
+    const y = wy + base.x * sn + base.y * cs;
+    // The cards stay upright like gondolas; only a tiny wobble on top.
+    const wobble = 0.05 * Math.sin(TAU * w + rng() * TAU);
+    return { x, y, z: base.z, rx: base.rx, ry: base.ry, rz: base.rz + wobble, opacity: 1 };
+  }
+
+  if (layout.mode === 'drift') {
+    const rng = mulberry32(hashSeed(seed, index, TAG_DRIFT_MOTION));
+    // One slow harmonic per axis; amplitudes and phases are per card.
+    const ax = 0.25 + 0.35 * rng();
+    const ay = 0.25 + 0.35 * rng();
+    const az = 0.2 + 0.3 * rng();
+    const phaseX = rng() * TAU;
+    const phaseY = rng() * TAU;
+    const phaseZ = rng() * TAU;
+    const tumbleX = 0.15 + 0.25 * rng();
+    const tumbleY = 0.15 + 0.3 * rng();
+    const tumbleZ = 0.12 + 0.2 * rng();
+    const turnX = rng() * TAU;
+    const turnY = rng() * TAU;
+    const turnZ = rng() * TAU;
+    const theta = TAU * w;
+    return {
+      x: base.x + ax * Math.sin(theta + phaseX),
+      y: base.y + ay * Math.cos(theta + phaseY),
+      z: base.z + az * Math.sin(theta + phaseZ),
+      rx: base.rx + tumbleX * Math.sin(theta + turnX),
+      ry: base.ry + tumbleY * Math.cos(theta + turnY),
+      rz: base.rz + tumbleZ * Math.sin(theta + turnZ),
+      opacity: 1,
+    };
   }
 
   // carousel: the whole rack turns once per loop around the Y axis.

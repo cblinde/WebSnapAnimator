@@ -799,6 +799,9 @@ const MODE_NAMES: Record<LayoutMode, string> = {
   wave: 'Wave',
   warp: 'Warp',
   flipbook: 'Flipbook',
+  vortex: 'Vortex',
+  ferris: 'Ferris wheel',
+  drift: 'Drift',
 };
 
 function fmtTime(time: number, tenths: boolean): string {

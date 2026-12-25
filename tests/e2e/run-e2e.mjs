@@ -258,7 +258,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.8.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.9.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -1739,14 +1739,14 @@ await test('Reset settings restores all defaults; photos and the background imag
 });
 
 section('Motion modes');
-await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp and flipbook move cards or camera, loop seamlessly and render non-empty frames', async () => {
+await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris and drift move cards or camera, loop seamlessly and render non-empty frames', async () => {
   await state(() => window.__polaroidApp.controller.clearPhotos());
   await page.setInputFiles('#file-input', ['photo_landscape_01.jpg', 'photo_portrait_02.jpg', 'photo_landscape_07.jpg'].map((f) => path.join(fixtures, f)));
   await waitFramesReady(3);
   await setSetting('camera.duration', 8);
   await setSetting('camera.speed', 1);
-  const names = { rain: 'Rain', pile: 'Pile', orbit: 'Orbit', carousel: 'Carousel', bloom: 'Bloom', wave: 'Wave', warp: 'Warp', flipbook: 'Flipbook' };
-  for (const mode of ['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp', 'flipbook']) {
+  const names = { rain: 'Rain', pile: 'Pile', orbit: 'Orbit', carousel: 'Carousel', bloom: 'Bloom', wave: 'Wave', warp: 'Warp', flipbook: 'Flipbook', vortex: 'Vortex', ferris: 'Ferris wheel', drift: 'Drift' };
+  for (const mode of ['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp', 'flipbook', 'vortex', 'ferris', 'drift']) {
     await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
     await page.waitForFunction((m) => { const c = window.__polaroidApp.controller; return c.layout.mode === m && c.layout.cards.length === 3; }, mode, { timeout: 10000 });
     const r = await state((m) => {
@@ -1826,6 +1826,18 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp and fli
       check(rushing, `warp: cards rush towards the camera (dz ${r.a.cards.map((c, i) => +(r.b.cards[i].p[2] - c.p[2]).toFixed(2)).join(', ')})`);
       check(r.a.cards.every((card) => card.p[2] < 0), 'warp: cards stay in front of the camera');
       check(Math.abs(r.a.cam[2]) < 1e-9, 'warp: camera stays at z = 0');
+    } else if (mode === 'vortex') {
+      const rising = r.a.cards.some((card, i) => r.b.cards[i].p[1] > card.p[1] + 0.3);
+      check(rising, `vortex: a card rises between t=0 and t=2.4 s (dy ${r.a.cards.map((c, i) => +(r.b.cards[i].p[1] - c.p[1]).toFixed(2)).join(', ')})`);
+      check(r.a.cam[2] > 5 && Math.abs(r.a.cam[0]) < 1, `vortex: camera in front of the funnel (${r.a.cam.map((v) => v.toFixed(2)).join(', ')})`);
+    } else if (mode === 'ferris') {
+      check(cardMoved.some((d) => d > 0.3), `ferris: cards ride the turning wheel (moved ${cardMoved.map((d) => d.toFixed(2)).join(', ')})`);
+      check(r.a.cards.every((card, i) => Math.abs(card.p[2] - r.b.cards[i].p[2]) < 1e-6), 'ferris: cards stay in the wheel plane (z stays)');
+      check(r.a.cam[2] > 5 && Math.abs(r.a.cam[0]) < 1, `ferris: camera in front of the wheel (${r.a.cam.map((v) => v.toFixed(2)).join(', ')})`);
+    } else if (mode === 'drift') {
+      check(cardMoved.some((d) => d > 0.1), `drift: cards float around their spot (moved ${cardMoved.map((d) => d.toFixed(2)).join(', ')})`);
+      check(r.a.cards.every((card) => card.opacity === 1), 'drift: cards stay fully opaque');
+      check(r.a.cam[2] > 5 && Math.abs(r.a.cam[0]) < 1, `drift: camera in front of the cloud (${r.a.cam.map((v) => v.toFixed(2)).join(', ')})`);
     } else {
       const visibleA = r.a.cards.filter((card) => card.visible).length;
       const visibleB = r.b.cards.filter((card) => card.visible).length;
@@ -1843,7 +1855,7 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp and fli
   // spacing, low fade strength) must not turn overlapping cards semi-transparent.
   await setSetting('layout.spacing', 1.8);
   await setSetting('camera.fadeStrength', 0.15);
-  for (const mode of ['rain', 'orbit', 'pile', 'carousel', 'bloom', 'wave', 'warp', 'flipbook']) {
+  for (const mode of ['rain', 'orbit', 'pile', 'carousel', 'bloom', 'wave', 'warp', 'flipbook', 'vortex', 'ferris', 'drift']) {
     await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
     await page.waitForFunction((m) => window.__polaroidApp.controller.layout.mode === m, mode, { timeout: 10000 });
     const o = await state((m) => {
@@ -1872,6 +1884,9 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp and fli
             // The active card of the current slot is always fully opaque; the others are hidden.
             const delta = (((w * n - i) % n) + n) % n;
             full = delta < 1;
+          } else if (m === 'vortex') {
+            const p = (w + c.layout.cards[i].z) % 1;
+            full = p > 0.1 && p < 0.88;
           }
           if (!full) continue;
           checked++;

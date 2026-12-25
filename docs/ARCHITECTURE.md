@@ -1,6 +1,6 @@
 # Architecture & technical reference
 
-This page describes how Polaroid Flythrough v0.8.0 is built: modules, data flow, responsibilities, algorithms, memory management and the places where you would extend it.
+This page describes how Polaroid Flythrough v0.9.0 is built: modules, data flow, responsibilities, algorithms, memory management and the places where you would extend it.
 
 ## 1. Overview
 
@@ -43,21 +43,21 @@ Basic rules:
 | --- | --- | --- |
 | `src/main.ts` | 48 | Entry: creates controller and UI, fits the preview box (`#stage`) into the stage area (`#stage-area`) with the chosen video aspect and keeps `ResizeObserver` and the renderer in sync, a single `requestAnimationFrame` loop calls `controller.tick(dt)`. Exposes `window.__polaroidApp = { controller, ui }` for tests/diagnostics. |
 | `src/app.ts` | 601 | `AppController`: settings, photo list (add, remove, move, shuffle, reverse, clear), background image, layout and frame pipeline (cache, token, yields), playback, capability check, export lifecycle, `resetSettings()` (reset all settings to defaults, photos and background stay). Defines `AppView` and `ChangeScope`. |
-| `src/types.ts` | 202 | Data types and default values of all setting groups (`frame`, `layout`, `camera` incl. `speed`, `backdrop`, `render`, `export`), `DEFAULT_SETTINGS`, `RESOLUTIONS`, `MAX_PHOTOS = 400`, `flightDuration()` (duration ÷ speed), `travelSpeed()`. |
-| `src/ui/ui.ts` | 814 | `AppUi implements AppView`: bindings of the form elements via `data-setting`, photo list with drag sorting, transport, export dialog, codec list, progress, toasts, keyboard; responsive panel (`setPanelCollapsed`, `setupResponsivePanel`: drawer with backdrop below 920 px); reset button `#btn-reset-settings` (disabled during an export). |
+| `src/types.ts` | 215 | Data types and default values of all setting groups (`frame`, `layout`, `camera` incl. `speed`, `backdrop`, `render`, `export`), `DEFAULT_SETTINGS`, `RESOLUTIONS`, `MAX_PHOTOS = 400`, `flightDuration()` (duration ÷ speed), `travelSpeed()`. |
+| `src/ui/ui.ts` | 817 | `AppUi implements AppView`: bindings of the form elements via `data-setting`, photo list with drag sorting, transport, export dialog, codec list, progress, toasts, keyboard; responsive panel (`setPanelCollapsed`, `setupResponsivePanel`: drawer with backdrop below 920 px); reset button `#btn-reset-settings` (disabled during an export). |
 | `src/ui/licenseDialog.ts` | 152 | Builds and opens the “License & Credits” dialog from `src/licensing.ts`. |
 | `src/licensing.ts` | 132 | License data: app license and list of all software entries (runtime and development). |
 | `src/polaroid/frameGenerator.ts` | 272 | Draws polaroid frames or borderless cards onto a canvas, creates thumbnails, computes texture edge length and cache keys. |
 | `src/polaroid/atlas.ts` | 137 | Shelf packer: distributes generated cards onto as few texture pages as possible (≤ 4096 px) and returns UV rectangles. |
 | `src/scene/layoutEngine.ts` | 187 | Seedable 3D distribution (tunnel or shot) with deterministic PRNG, overlap damping and camera clearance; hands motion modes to `motion.ts`. |
-| `src/scene/motion.ts` | 505 | Motion modes (rain, pile, orbit, carousel, bloom, wave, warp, flipbook): base placements, camera extents, closed-form card pose `motionCardPose(layout, i, u)`. |
-| `src/scene/cameraRig.ts` | 237 | Flight path in closed form (analytic ellipse sway instead of a spline), speed factor (`flightDuration`), roll, look-ahead, fade range, progress parameter `u(time)`; motion-mode camera poses. |
+| `src/scene/motion.ts` | 689 | Motion modes (rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris, drift): base placements, camera extents, closed-form card pose `motionCardPose(layout, i, u)`. |
+| `src/scene/cameraRig.ts` | 264 | Flight path in closed form (analytic ellipse sway instead of a spline), speed factor (`flightDuration`), roll, look-ahead, fade range, progress parameter `u(time)`; motion-mode camera poses. |
 | `src/scene/sceneManager.ts` | 566 | Three.js scene: renderer, lights, card meshes incl. loop copies, backdrop (upright, parallax), distance fade, motion-mode card poses per loop position, `renderAt()`, disposal, diagnostic counters. |
 | `src/export/capabilities.ts` | 410 | Profiles, codec check (`canEncodeVideo`), export plan with alpha/matte decision, all wording (summary, hint, warnings), bitrate and file names. |
 | `src/export/videoExporter.ts` | 305 | Runs the export: WebCodecs + mediabunny with frame stepping, MediaRecorder fallback, progress, cancel, download. |
 | `src/util/math.ts` | 45 | `mulberry32`, `hashSeed`, `clamp`, `lerp`, `smoothstep`, `mod`. |
 | `src/util/async.ts` | 52 | `yieldToMain` (MessageChannel), `yieldForPaint` (rAF with timeout), `formatBytes`, `formatSeconds`. |
-| `src/version.ts` | 3 | `APP_VERSION = '0.8.0'`, `APP_NAME`. |
+| `src/version.ts` | 3 | `APP_VERSION = '0.9.0'`, `APP_NAME`. |
 | `src/styles.css` | 1360 | Entire layout (dark panel, stage, dialogs, license dialog, responsive behaviour; block “Mobile & Touch”: drawer, backdrop, touch sizes, full-screen dialogs below 620 px, safe-area insets). |
 | `index.html` | 416 | Static markup, two `<template>` copies of the export controls (panel and dialog), license dialog, file inputs, backdrop button, viewport/PWA meta, manifest and icon links, phone hint in the empty state, “Reset” section with the reset button. |
 | `public/manifest.webmanifest`, `public/icons/` | 4 | PWA manifest (name, icons, `standalone`, theme/background colour) and three PNG icons (192, 512, Apple touch); copied to `dist/`. Created with `scripts/make-icons.ps1`. |
@@ -139,7 +139,7 @@ So cards sit on an ellipse around the Z axis. `spacing * 1.7` (default 3.4) is t
 | --- | --- | --- | --- |
 | `tunnel` | `spacing * n` | `spacing * (n + 2)` | Layout repeats seamlessly after one period in −Z. The camera flies exactly one period per duration. |
 | `shot` | `null` | `spacing * (n + 2)` | Single pass; the camera starts before the first and ends after the last card. |
-| `rain`, `pile`, `orbit`, `carousel`, `bloom`, `wave`, `warp`, `flipbook` | `null` | `0` | Motion modes; see below. |
+| `rain`, `pile`, `orbit`, `carousel`, `bloom`, `wave`, `warp`, `flipbook`, `vortex`, `ferris`, `drift` | `null` | `0` | Motion modes; see below. |
 
 ### Motion modes (`motion.ts`)
 
@@ -153,6 +153,9 @@ So cards sit on an ellipse around the Z axis. `spacing * 1.7` (default 3.4) is t
 - **wave:** sheet of `cols = ceil(√(1.6·n))` columns and `ceil(n / cols)` rows in the XY plane; gap `max(1.9, spacing·0.62)`, cell `(col − (cols−1)/2)·gap`, `((rows−1)/2 − row)·0.86·gap` plus jitter. Extent `radius = cols·gap/2 + 0.6`, `height = rows·0.86·gap/2 + 0.6`, `camDistance = max(radius/0.8, height/0.42) + 1.4`. Pose: `θ = 2π·u − x·k + φ` with `k = 2π/(4.2·gap)`, amplitude `wave = max(0.55, spacing·0.34)·(0.8 + 0.4·rand)`; `y += 0.55·wave·sin(θ + 1.1)`, `z = 1.15·wave·sin(θ)`, `rx += 0.22·cos(θ)`, `ry += 0.14·cos(θ + 0.4)`, `rz += 0.16·sin(θ + 0.7)`; x stays, opacity 1.
 - **warp:** lanes `x = ±(1.25·spreadX + 1.2)`, `y = ±(1.25·spreadY + 0.8)`; `base.z` stores the travel phase. Pose: `p = mod(u + phase, 1)`, `z = −24 + p·24·0.985` (from far behind towards the camera at `z = 0`), a small swirl `±0.18` in x/y, `rz = base.rz + spinDir·spinAmp·p` (`spinAmp = 0.6 + 1.2·rand`); opacity `smoothstep(0, 0.09, p)·(1 − smoothstep(0.86, 0.985, p))`. Camera at `z = 0` like in rain.
 - **flipbook:** all cards share one spot `(0, 0, 0)`, facing the camera, with the same scale `(scaleMin + scaleMax)/2` and a tiny random `ry`/`rz` jitter (`±0.02`). Extent `radius = 1.2`, `camDistance = 4.6`. Pose: `delta = mod(u·n − index, n)`; `delta ≥ 1` = waiting card (`rx = π/2`, opacity 0); otherwise `t = delta` in `[0, 1)`: `rx = −(π/2)·(1 − easeOutCubic(t/0.5))` for `t < 0.5` (flip up), `rx = 0` for `0.5 ≤ t < 0.85` (hold), `rx = (π/2)·easeInOutCubic((t − 0.85)/0.15)` for `t ≥ 0.85` (flip away), opacity 1. Both cards at a handover are edge-on (`rx = ±π/2`), so the swap is invisible; a single photo is always on screen. Camera fixed at `z = ext.camDistance`, target `(0, 0, 0)`.
+- **vortex:** funnel around the vertical axis: `topR = max(2.2, 0.9·spreadX)`, `halfH = max(2.4, 1.35·spreadY)`; `base.x` = start angle (evenly spaced + jitter), `base.y` = radius share (`0.65 + 0.35·rand`), `base.z` = rise phase. Extent `radius = topR`, `height = halfH`, `camDistance = max(halfH/0.42, topR/0.8) + 2.2`. Pose: `p = mod(u + phase, 1)`, `y = −halfH + p·2·halfH`, `r = topR·(0.15 + 0.85·√p)·lane`, `angle = startAngle + 2π·turns·p` (`turns = 0.85 + 0.4·rand`), `x = r·cos`, `z = r·sin`; yaw = `0.35·outward + 0.18·sin(2π·p + φ)` where `outward = atan2(cos angle, sin angle)` keeps the card mostly towards the camera with a slight outward turn; small pitch/roll twist; opacity `smoothstep(0, 0.1, p)·(1 − smoothstep(0.88, 1, p))`. Camera fixed in front, target `(0, 0, 0)`.
+- **ferris:** wheels in the XY plane, at most `12` cards per wheel (`perWheel = min(12, n)`), one wheel radius `R = max(2.5, perWheel·2.45/2π)`; several wheels sit in a grid (`cols = round(√(wheels·1.4))`, `rows = ceil(wheels/cols)`, pitch `2R + 1.4`), wheel centre derived from the card index. `base.x/base.y` hold the offset from the wheel centre, `base.z = 0`. Extent `radius = cols·pitch/2 + 1.1`, `height = rows·pitch/2 + 1.1`, `camDistance = max(radius/0.8, height/0.42) + 1.2`. Pose: the offset is rotated around the wheel centre by `±2π·u` (even wheels counter-clockwise, odd wheels clockwise); the card itself only gets a tiny roll wobble (`0.05·sin(2π·u + φ)`), so it stays upright with its front towards the camera; opacity 1. Camera fixed in front, target `(0, 0, 0)`.
+- **drift:** loose cloud around the origin: `x = ±1.2·spreadX`, `y = ±1.2·spreadY`, `z = ±max(1.4, 0.6·spacing)`; base placement is the home position. Extent `radius = 1.2·spreadX + 1.4`, `height = 1.2·spreadY + 1.6`, `camDistance = max(radius/0.8, height/0.42) + 1.4`. Pose: one slow harmonic per axis (`x += ax·sin(2π·u + φx)`, `y += ay·cos(2π·u + φy)`, `z += az·sin(2π·u + φz)` with amplitudes `ax, ay ∈ [0.25, 0.6]`, `az ∈ [0.2, 0.5]`), plus a gentle tumble on all three axes (amplitudes `0.15–0.45`); opacity 1. Camera fixed in front, target `(0, 0, 0)`.
 
 ### Clearance and damping
 
@@ -201,6 +204,9 @@ For both modes (`θ = 2π · u`, one wave per pass):
 - **bloom:** fixed in front of the cluster, position `(swayX·0.25·sin θ, ext.camHeight + swayY·0.15·sin θ, ext.camDistance + swayX·0.1·cos θ)`, target `(0, 0, 0)`.
 - **wave:** fixed in front of the sheet, position `(swayX·0.2·sin θ, swayY·0.15·sin θ, ext.camDistance + min(1.2, 0.04·ext.radius)·cos θ)`, target `(0, 0, 0)`.
 - **flipbook:** fixed straight in front of the spot, position `(swayX·0.2·sin θ, swayY·0.12·sin θ, ext.camDistance + swayX·0.08·cos θ)`, target `(0, 0, 0)`, roll `rollAmp·0.35·sin(θ + rollPhase)`.
+- **vortex:** fixed in front of the funnel, position `(swayX·0.2·sin θ, swayY·0.12·sin θ, ext.camDistance + swayX·0.08·cos θ)`, target `(0, 0, 0)`.
+- **ferris:** fixed in front of the wheels, position `(swayX·0.2·sin θ, swayY·0.12·sin θ, ext.camDistance + swayX·0.08·cos θ)`, target `(0, 0, 0)`.
+- **drift:** fixed in front of the cloud, position `(swayX·0.25·sin θ, swayY·0.15·sin θ, ext.camDistance + swayX·0.1·cos θ)`, target `(0, 0, 0)`.
 
 `orbitPhase` is drawn after `rollPhase` from the same seed stream, so the tunnel/shot values are unchanged.
 
@@ -208,7 +214,7 @@ For both modes (`θ = 2π · u`, one wave per pass):
 
 - Look-at target: `position + dir · lookAhead` (default 4.5 units).
 - Roll: `roll = rollDeg · sin(2π · waves · u + rollPhase)`, `waves = 2` in the tunnel (seamless), `1.5` in the shot.
-- Fade (tunnel and shot only): `fadeEnd = max(6, spacing · (2 + 12 · fadeStrength))`, `fadeStart = 0.55 · fadeEnd`. Without fade, and in every motion mode, both are infinite. Reason: the range grows with the depth spacing, so in the motion modes (e.g. Rain, Pile, Orbit, Carousel) a small spacing or a low fade strength would fade cards that are simply far from the camera and make overlapping cards semi-transparent. The motion modes use only their own opacity (`motionCardPose().opacity`: rain and warp edge fades, pile landing fade and heap fade-out, flipbook hides the waiting cards).
+- Fade (tunnel and shot only): `fadeEnd = max(6, spacing · (2 + 12 · fadeStrength))`, `fadeStart = 0.55 · fadeEnd`. Without fade, and in every motion mode, both are infinite. Reason: the range grows with the depth spacing, so in the motion modes (e.g. Rain, Pile, Orbit, Carousel) a small spacing or a low fade strength would fade cards that are simply far from the camera and make overlapping cards semi-transparent. The motion modes use only their own opacity (`motionCardPose().opacity`: rain, warp and vortex edge fades, pile landing fade and heap fade-out, flipbook hides the waiting cards).
 
 The camera speed follows as distance / flight duration with `flight duration = flightDuration(camera) = camera.duration / camera.speed` (shown in the panel under “Spatial layout”, including “speed ×”). The speed factor (`camera.speed`, 0.25–3) flies the same path faster or slower: `CameraRig`, timeline, playback, `planForSettings()` (video length and frames) and `travelSpeed()` all use `flightDuration()`; the loop stays seamless for every factor because one full round (period, sway, roll) is complete after `duration / speed` seconds.
 
@@ -316,7 +322,7 @@ When switching from 217 to 5 photos, no textures or meshes remain according to t
 - `window.__polaroidApp = { controller, ui }` (intended read-only for tests): tests read `settings`, `layout`, `scene.getCardCount()`, `scene.getMeshCount()`, `scene.getAtlasTextureCount()`, `scene.getStats()`, `getPlan()`, `frames`.
 - Visible states are reachable through fixed IDs (`#export-dialog`, `#license-dialog`, `#export-plan-summary`, `#export-alpha-hint`, `#export-result`, `#btn-panel`, `#btn-reset-settings`, …).
 - Determinism: same seed, same photos and same settings give the same layout, the same motion (closed-form per loop position `u`) and the same frames (canvas drawing without randomness except the seed-based paper grain).
-- Motion modes: checked in `tests/unit/motionModes.test.ts` and in the browser test "Motion modes: rain, pile, orbit, carousel, bloom, wave, warp and flipbook move cards or camera, loop seamlessly and render non-empty frames".
+- Motion modes: checked in `tests/unit/motionModes.test.ts` and in the browser test "Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris and drift move cards or camera, loop seamlessly and render non-empty frames".
 - Card backs and video formats: checked in unit tests (`capabilities.test.ts`, `motionModes.test.ts` pile stacking) and in the browser test "Card backs (white, same photo, another photo) show when a card turns away; portrait/square format changes preview, plan and export", which also runs a real 720×1280 portrait export.
 
 ## 13. Known design debt
