@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from 'vitest';
 import { CameraRig } from '../../src/scene/cameraRig';
-import { computeLayout, type LayoutResult } from '../../src/scene/layoutEngine';
+import { CARD_RADIUS, computeLayout, type LayoutResult } from '../../src/scene/layoutEngine';
 import { MOTION_MODES, isMotionMode, motionCardPose } from '../../src/scene/motion';
 import { DEFAULT_SETTINGS, isLoopingMode, type CameraSettings, type LayoutMode, type LayoutSettings } from '../../src/types';
 
@@ -225,6 +225,30 @@ describe('motion modes', () => {
     const big = makeLayout('carousel', 40);
     expect(big.extent!.height).toBeGreaterThan(layout.extent!.height);
     expect(big.extent!.camDistance).toBeGreaterThan(layout.extent!.camDistance);
+  });
+
+  it('pile: every later card rests one layer above each earlier card it overlaps (no sinking through the heap)', () => {
+    for (const count of [12, 60, 200]) {
+      const layout = makeLayout('pile', count);
+      const cards = layout.cards;
+      // Cards lie almost flat (small tilt), so stacked planes never clip.
+      for (const card of cards) {
+        expect(Math.abs(card.rx + Math.PI / 2)).toBeLessThanOrEqual(0.031);
+      }
+      let overlappingPairs = 0;
+      for (let i = 0; i < cards.length; i++) {
+        for (let j = i + 1; j < cards.length; j++) {
+          const a = cards[i];
+          const b = cards[j];
+          const reach = (CARD_RADIUS * a.scale + CARD_RADIUS * b.scale) * 0.62;
+          if (Math.hypot(a.x - b.x, a.z - b.z) >= reach) continue;
+          overlappingPairs++;
+          // Later card j is always above the earlier card i by at least one layer.
+          expect(b.y).toBeGreaterThanOrEqual(a.y + 0.07 - 1e-9);
+        }
+      }
+      expect(overlappingPairs).toBeGreaterThan(0);
+    }
   });
 
   it('speed factor changes the playback rate of the motion modes too', () => {

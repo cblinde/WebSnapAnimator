@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.4.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Polaroid Flythrough v0.5.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.4.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.5.zip`.
 2. Double-click `Polaroid-Flythrough.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.4.0   [Add photos] [Export video] [☰]  │
+│ Top bar:  Polaroid Flythrough v0.5.0   [Add photos] [Export video] [☰]  │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -97,6 +97,7 @@ The checkbox **"Frames on"** (also key `F`) turns the frame on and off.
 | Paper color | Color picker | `#f6f3ec` | Paper color (light cream) |
 | Caption | Off / Number (#01) / File name | Number | Text in the bottom border; text that is too long is shortened |
 | Gloss | 0 – 1 | 0.35 | Light gloss gradient on the paper; also lowers the roughness of the material (shinier light) |
+| Back side | Hidden (front only) / White paper / Same photo / Another photo | Hidden | What a card shows when it turns away (Orbit, Carousel, tilted cards). "Same photo" and "Another photo" (a different photo of the pool with a similar shape) read correctly from behind. |
 
 Paper grain (fine speckles and fibers) and a slight edge darkening are always built in; they are fixed per card, so they do not flicker when the frame is redrawn.
 
@@ -116,7 +117,7 @@ Below the section there is an info line, e.g. "7 cards in the tunnel (period 23.
 
 #### Motion modes
 
-Rain, Pile, Orbit and Carousel add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement.
+Rain, Pile, Orbit and Carousel add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. In Orbit and Carousel the far side of the cards faces the camera; the "Back side" option under "Polaroid frame" decides whether that side stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap.
 
 | Mode | What happens |
 | --- | --- |
@@ -134,7 +135,7 @@ The app pushes cards at the same depth apart and keeps a clear space around the 
 | Slider | Range | Default | Effect |
 | --- | --- | --- | --- |
 | Duration | 4 – 60 s | 14.0 s | Length of the flight at speed 1×. The real video length is duration ÷ speed. The route stays the same. |
-| Speed | 0.25 – 3.00× | 1.00× | Tempo of the camera. The route (tunnel lap or shot) stays the same and is only flown faster or slower: 2× = half the video length, 0.5× = twice the video length. The export defaults (frames, duration, estimated size) and the timeline follow automatically. The tunnel loop stays seamless at every speed. |
+| Speed | 0.25 – 8.00× | 1.00× | Tempo of the camera. The route (tunnel lap or shot) stays the same and is only flown faster or slower: 2× = half the video length, 0.5× = twice the video length. In a motion mode it sets how fast the loop runs (one loop per flight duration). The export defaults (frames, duration, estimated size) and the timeline follow automatically. The tunnel loop stays seamless at every speed. |
 | Field of view (FOV) | 30 – 85° | 50° | Wide angle shows more cards, tele (small value) pushes them together. |
 | Gentle sway | 0 – 1 | 0.60 | Calm sideways glide of the camera: one smooth ellipse per pass (seamless in the tunnel), constant forward speed. The camera looks almost straight along the corridor and leans only slightly into the direction of motion – it does not pan. In the preview never so strong that the camera passes through a card. |
 | Roll | 0 – 12° | 4.0° | Gentle tilting of the camera around the view axis |
@@ -199,9 +200,9 @@ At the bottom of the panel, in the section **"Reset"**, there is the button **"R
 - Camera: duration 14 s, speed 1.00×, FOV 50°, gentle sway 0.60, roll 4.0°, look-ahead 4.5, fade on, fade strength 0.50.
 - Spatial layout: seed 4711, mode Endless tunnel, spread X 3.20, spread Y 2.10, depth spacing 3.40, tilt 14°, scale min 0.72, scale max 1.08.
 - Background: parallax 0.50.
-- Polaroid frame: frames on, border width 1.00, paper color `#f6f3ec`, caption Number (#01), gloss 0.35.
+- Polaroid frame: frames on, border width 1.00, paper color `#f6f3ec`, caption Number (#01), gloss 0.35, back side Hidden.
 - Appearance: ACES tone mapping on, exposure 1.00.
-- Export: Full HD, 30 fps, codec Automatic, alpha mode Automatic, replacement background `#101014`.
+- Export: Full HD, landscape 16:9, 30 fps, codec Automatic, alpha mode Automatic, replacement background `#101014`.
 
 Photos and the background image stay – they are content, not settings. The toast "Settings reset to defaults." confirms the reset. While an export is running, the button is disabled. A short hint under the button explains this behavior.
 
@@ -209,7 +210,7 @@ Photos and the background image stay – they are content, not settings. The toa
 
 ### 5.1 Opening the dialog
 
-"Export video" (top bar) or "Open export dialog …" (panel). At the top, the dialog shows the export controls (Resolution, FPS, Codec / container, Alpha mode, Replacement background) – the same ones as in the panel; they stay in sync.
+"Export video" (top bar) or "Open export dialog …" (panel). At the top, the dialog shows the export controls (Resolution, Format, FPS, Codec / container, Alpha mode, Replacement background) – the same ones as in the panel; they stay in sync.
 
 Below that:
 
@@ -224,7 +225,8 @@ Below that:
 
 | Setting | Choice | Default | Note |
 | --- | --- | --- | --- |
-| Resolution | HD 1280×720 · Full HD 1920×1080 · 4K 3840×2160 | Full HD | 4K needs more time and memory |
+| Resolution | HD · Full HD · 4K | Full HD | The label shows the pixel size for the chosen format (e.g. HD · 1280×720 or HD · 720×1280). 4K needs more time and memory |
+| Format (video & preview) | Landscape 16:9 · Portrait 9:16 · Square 1:1 | Landscape | Shape of the video and of the preview: the preview box takes the same aspect ratio and is centred in the stage |
 | FPS | 24 · 30 · 60 | 30 | Frames = duration · FPS (rounded, at least 1) |
 | Codec / container | Automatic · WebM VP9 · WebM VP8 · WebM AV1 · MP4 H.264 · MP4 AV1 · MediaRecorder | Automatic | Details below |
 | Alpha mode | Automatic (transparent when there is no background image) · Opaque with replacement background | Automatic | "Opaque" forces the replacement color |

@@ -13,6 +13,10 @@ export type ExportProfileId =
   | 'mp4-av1'
   | 'mediarecorder';
 export type AlphaMode = 'auto' | 'opaque';
+/** What the back of a card shows when it turns away (Orbit, Carousel, tilted cards). */
+export type CardBack = 'hidden' | 'white' | 'same' | 'other';
+/** Video and preview shape. */
+export type VideoAspect = 'landscape' | 'portrait' | 'square';
 
 export interface FrameSettings {
   /** Polaroid frame on/off. When off, the photo is shown as a plain card. */
@@ -25,6 +29,8 @@ export interface FrameSettings {
   caption: CaptionMode;
   /** Gloss intensity 0..1 (also lowers the material roughness). */
   gloss: number;
+  /** Back side of the card: hidden (front only), white paper, same photo or another photo. */
+  back: CardBack;
 }
 
 export interface LayoutSettings {
@@ -41,7 +47,7 @@ export interface LayoutSettings {
 export interface CameraSettings {
   /** Base flight duration in seconds at speed 1. The real video length is duration / speed. */
   duration: number;
-  /** Speed factor 0.25..3: the camera flies through the same path this much faster. */
+  /** Speed factor 0.25..8: the camera (or the loop of a motion mode) runs this much faster. */
   speed: number;
   fov: number;
   sway: number;
@@ -62,6 +68,8 @@ export interface RenderSettings {
 
 export interface ExportSettings {
   resolution: ResolutionId;
+  /** Shape of the video and of the preview: landscape 16:9, portrait 9:16 or square 1:1. */
+  aspect: VideoAspect;
   fps: 24 | 30 | 60;
   profile: ExportProfileId;
   alphaMode: AlphaMode;
@@ -94,6 +102,33 @@ export const RESOLUTIONS: Record<ResolutionId, { width: number; height: number; 
   '4k': { width: 3840, height: 2160, label: '4K · 3840×2160' },
 };
 
+/** Width / height of each video aspect. */
+export const ASPECT_RATIOS: Record<VideoAspect, number> = {
+  landscape: 16 / 9,
+  portrait: 9 / 16,
+  square: 1,
+};
+
+const RESOLUTION_PREFIX: Record<ResolutionId, string> = { hd: 'HD', fhd: 'Full HD', '4k': '4K' };
+
+/** Pixel size and label of a resolution in the chosen video aspect (landscape = 16:9 base). */
+export function resolutionSize(
+  id: ResolutionId,
+  aspect: VideoAspect = 'landscape',
+): { width: number; height: number; label: string } {
+  const base = RESOLUTIONS[id];
+  let width = base.width;
+  let height = base.height;
+  if (aspect === 'portrait') {
+    width = base.height;
+    height = base.width;
+  } else if (aspect === 'square') {
+    width = base.height;
+    height = base.height;
+  }
+  return { width, height, label: `${RESOLUTION_PREFIX[id]} · ${width}×${height}` };
+}
+
 /** Modes that repeat over one loop (one flight duration). Only "shot" is finite. */
 export function isLoopingMode(mode: LayoutMode): boolean {
   return mode !== 'shot';
@@ -108,6 +143,7 @@ export const DEFAULT_SETTINGS: Settings = {
     paperColor: '#f6f3ec',
     caption: 'index',
     gloss: 0.35,
+    back: 'hidden',
   },
   layout: {
     seed: 4711,
@@ -138,6 +174,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   export: {
     resolution: 'fhd',
+    aspect: 'landscape',
     fps: 30,
     profile: 'auto',
     alphaMode: 'auto',

@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Polaroid Flythrough v0.4.0
+  Polaroid Flythrough v0.5.0
   © 2026 Polaroid Flythrough contributors · SPDX-License-Identifier: MIT
   License texts: ./licenses/ · Third-party notices: THIRD_PARTY_NOTICES.md
 -->
@@ -21,8 +21,8 @@
     <meta name="description" content="Client-side 3D polaroid flythrough web app: photos as polaroids in space, camera flight, video export in HD, Full HD and 4K with optional alpha. Runs fully local in the browser." />
     <title>Polaroid Flythrough</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='6' width='44' height='52' rx='4' fill='%23f6f3ec'/%3E%3Crect x='16' y='12' width='32' height='26' fill='%23232328'/%3E%3Crect x='22' y='16' width='12' height='9' fill='%23f2b33d'/%3E%3Crect x='22' y='45' width='20' height='3' rx='1.5' fill='%23555'/%3E%3C/svg%3E" />
-    <script type="module" crossorigin src="./assets/index-CXW6cSQH.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-YWaDkqxF.css">
+    <script type="module" crossorigin src="./assets/index-BAEz0ybd.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DH4YCZfO.css">
   </head>
   <body>
     <div id="app">
@@ -31,7 +31,7 @@
         <div class="brand">
           <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-name">Polaroid Flythrough</span>
-          <span class="version" id="version-badge" title="Version 0.4.0 · MIT License">v0.4.0</span>
+          <span class="version" id="version-badge" title="Version 0.5.0 · MIT License">v0.5.0</span>
         </div>
         <div class="topbar-actions">
           <button class="btn" id="btn-add-photos-top" type="button">Add photos</button>
@@ -41,6 +41,7 @@
       </header>
 
       <!-- Stage -->
+      <div id="stage-area" class="stage-area">
       <main id="stage">
         <canvas id="gl" aria-label="3D preview of the polaroids"></canvas>
 
@@ -80,6 +81,7 @@
           </label>
         </div>
       </main>
+      </div>
 
       <!-- Controls panel -->
       <aside id="panel" class="panel" aria-label="Settings">
@@ -149,6 +151,16 @@
                 <input type="range" data-setting="frame.gloss" min="0" max="1" step="0.01" />
                 <output data-output="frame.gloss"></output>
               </label>
+              <label class="field">
+                <span>Back side</span>
+                <select data-setting="frame.back">
+                  <option value="hidden">Hidden (front only)</option>
+                  <option value="white">White paper</option>
+                  <option value="same">Same photo (mirrored)</option>
+                  <option value="other">Another photo (mirrored)</option>
+                </select>
+              </label>
+              <p class="hint">Back side: what a card shows when it turns away (Orbit, Carousel).</p>
               <p class="hint" id="frame-off-hint" hidden>Frames off: each photo is shown as a borderless card with its original aspect ratio.</p>
             </div>
           </section>
@@ -223,7 +235,7 @@
             </label>
             <label class="field">
               <span>Speed</span>
-              <input type="range" data-setting="camera.speed" min="0.25" max="3" step="0.05" />
+              <input type="range" data-setting="camera.speed" min="0.25" max="8" step="0.05" />
               <output data-output="camera.speed"></output>
             </label>
             <label class="field">
@@ -392,6 +404,14 @@
           </select>
         </label>
       </div>
+      <label class="field">
+        <span>Format (video &amp; preview)</span>
+        <select data-setting="export.aspect">
+          <option value="landscape">Landscape · 16:9</option>
+          <option value="portrait">Portrait · 9:16</option>
+          <option value="square">Square · 1:1</option>
+        </select>
+      </label>
       <label class="field">
         <span>Codec / container</span>
         <select data-setting="export.profile">

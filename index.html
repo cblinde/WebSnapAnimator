@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Polaroid Flythrough v0.4.0
+  Polaroid Flythrough v0.5.0
   © 2026 Polaroid Flythrough contributors · SPDX-License-Identifier: MIT
   License texts: ./licenses/ · Third-party notices: THIRD_PARTY_NOTICES.md
 -->
@@ -29,7 +29,7 @@
         <div class="brand">
           <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-name">Polaroid Flythrough</span>
-          <span class="version" id="version-badge" title="Version 0.4.0 · MIT License">v0.4.0</span>
+          <span class="version" id="version-badge" title="Version 0.5.0 · MIT License">v0.5.0</span>
         </div>
         <div class="topbar-actions">
           <button class="btn" id="btn-add-photos-top" type="button">Add photos</button>
@@ -39,6 +39,7 @@
       </header>
 
       <!-- Stage -->
+      <div id="stage-area" class="stage-area">
       <main id="stage">
         <canvas id="gl" aria-label="3D preview of the polaroids"></canvas>
 
@@ -78,6 +79,7 @@
           </label>
         </div>
       </main>
+      </div>
 
       <!-- Controls panel -->
       <aside id="panel" class="panel" aria-label="Settings">
@@ -147,6 +149,16 @@
                 <input type="range" data-setting="frame.gloss" min="0" max="1" step="0.01" />
                 <output data-output="frame.gloss"></output>
               </label>
+              <label class="field">
+                <span>Back side</span>
+                <select data-setting="frame.back">
+                  <option value="hidden">Hidden (front only)</option>
+                  <option value="white">White paper</option>
+                  <option value="same">Same photo (mirrored)</option>
+                  <option value="other">Another photo (mirrored)</option>
+                </select>
+              </label>
+              <p class="hint">Back side: what a card shows when it turns away (Orbit, Carousel).</p>
               <p class="hint" id="frame-off-hint" hidden>Frames off: each photo is shown as a borderless card with its original aspect ratio.</p>
             </div>
           </section>
@@ -221,7 +233,7 @@
             </label>
             <label class="field">
               <span>Speed</span>
-              <input type="range" data-setting="camera.speed" min="0.25" max="3" step="0.05" />
+              <input type="range" data-setting="camera.speed" min="0.25" max="8" step="0.05" />
               <output data-output="camera.speed"></output>
             </label>
             <label class="field">
@@ -390,6 +402,14 @@
           </select>
         </label>
       </div>
+      <label class="field">
+        <span>Format (video &amp; preview)</span>
+        <select data-setting="export.aspect">
+          <option value="landscape">Landscape · 16:9</option>
+          <option value="portrait">Portrait · 9:16</option>
+          <option value="square">Square · 1:1</option>
+        </select>
+      </label>
       <label class="field">
         <span>Codec / container</span>
         <select data-setting="export.profile">

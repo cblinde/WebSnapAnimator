@@ -7,7 +7,7 @@ import type { AppController, AppView, ChangeScope } from '../app';
 import type { ExportProgress, ExportResult } from '../export/videoExporter';
 import { formatBytes, formatSeconds } from '../util/async';
 import { APP_VERSION } from '../version';
-import { MAX_PHOTOS, flightDuration, travelSpeed, type LayoutMode } from '../types';
+import { MAX_PHOTOS, flightDuration, resolutionSize, travelSpeed, type LayoutMode, type ResolutionId, type VideoAspect } from '../types';
 import { isMotionMode } from '../scene/motion';
 import { initLicenseDialog } from './licenseDialog';
 
@@ -119,6 +119,7 @@ export class AppUi implements AppView {
   private dragDepth = 0;
   private draggingIndex: number | null = null;
   private exportProgress: ExportProgress | null = null;
+  private lastAspect: VideoAspect | null = null;
 
   constructor(controller: AppController) {
     this.ctrl = controller;
@@ -198,6 +199,13 @@ export class AppUi implements AppView {
       if (typeof value !== 'number') return;
       const fmt = OUTPUT_FORMATTERS[path];
       out.textContent = fmt ? fmt(value) : String(value);
+    });
+    // Resolution labels show the pixel size for the current video format.
+    const aspect = this.ctrl.settings.export.aspect;
+    document.querySelectorAll<HTMLSelectElement>('select[data-setting="export.resolution"]').forEach((sel) => {
+      for (const opt of Array.from(sel.options)) {
+        opt.textContent = resolutionSize(opt.value as ResolutionId, aspect).label;
+      }
     });
   }
 
@@ -710,6 +718,12 @@ export class AppUi implements AppView {
 
   sync(scopes: ChangeScope[]): void {
     const s = new Set(scopes);
+    // A new video format changes the shape of the preview box (main.ts fits the stage).
+    const aspect = this.ctrl.settings.export.aspect;
+    if (aspect !== this.lastAspect) {
+      this.lastAspect = aspect;
+      window.dispatchEvent(new Event('resize'));
+    }
     if (s.has('photos')) {
       this.renderPhotoList();
     }

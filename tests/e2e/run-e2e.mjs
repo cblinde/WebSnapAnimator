@@ -258,7 +258,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.4.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.5.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -786,7 +786,7 @@ await test('Export 4: 4K 3840×2160, 24 fps, 1 s, VP9 – UI stays responsive', 
   const final = await state(() => ({ raf: window.__raf, exporting: window.__polaroidApp.controller.exporting, last: window.__polaroidApp.controller.lastExport ? { frames: window.__polaroidApp.controller.lastExport.frames, elapsedMs: Math.round(window.__polaroidApp.controller.lastExport.elapsedMs), size: window.__polaroidApp.controller.lastExport.sizeBytes } : null, viewport: window.__polaroidApp.controller.scene.getViewport(), canvasW: window.__polaroidApp.controller.scene.canvas.width, canvasH: window.__polaroidApp.controller.scene.canvas.height, progress: window.__progress }));
   await state(() => { window.__rafOn = false; });
   check(final.last && final.last.frames === 24, `4K export: ${JSON.stringify(final.last)}`);
-  check(final.canvasW === 1088 && final.canvasH === 848, `Preview canvas restored after 4K: ${final.canvasW}x${final.canvasH}`);
+  check(final.canvasW === 1088 && final.canvasH === 612, `Preview canvas restored after 4K: ${final.canvasW}x${final.canvasH}`);
   const duringSamples = samples.filter((x) => x.exporting);
   check(duringSamples.length >= 1, `At least one progress sample during the 4K export: ${samples.length}`);
   const lastRaf = Math.max(...duringSamples.map((x) => x.raf));
@@ -1637,12 +1637,12 @@ await test('Parallax shifts the background visibly against the camera movement',
 section('Reset');
 
 const RESET_DEFAULTS = {
-  frame: { enabled: true, border: 1, paperColor: '#f6f3ec', caption: 'index', gloss: 0.35 },
+  frame: { enabled: true, border: 1, paperColor: '#f6f3ec', caption: 'index', gloss: 0.35, back: 'hidden' },
   layout: { seed: 4711, mode: 'tunnel', spreadX: 3.2, spreadY: 2.1, spacing: 3.4, tilt: 14, scaleMin: 0.72, scaleMax: 1.08 },
   camera: { duration: 14, speed: 1, fov: 50, sway: 0.6, roll: 4, fade: true, fadeStrength: 0.5, lookAhead: 4.5 },
   backdrop: { parallax: 0.5 },
   render: { toneMapping: true, exposure: 1 },
-  export: { resolution: 'fhd', fps: 30, profile: 'auto', alphaMode: 'auto', matteColor: '#101014' },
+  export: { resolution: 'fhd', aspect: 'landscape', fps: 30, profile: 'auto', alphaMode: 'auto', matteColor: '#101014' },
 };
 
 await test('Reset settings restores all defaults; photos and the background image stay', async () => {
@@ -1657,20 +1657,20 @@ await test('Reset settings restores all defaults; photos and the background imag
   await page.waitForFunction(() => window.__polaroidApp.controller.backgroundBitmap !== null, null, { timeout: 10000 });
 
   const changed = [
-    ['camera.duration', 20], ['camera.speed', 2], ['camera.fov', 70], ['camera.sway', 0], ['camera.roll', 9],
+    ['camera.duration', 20], ['camera.speed', 5], ['camera.fov', 70], ['camera.sway', 0], ['camera.roll', 9],
     ['camera.lookAhead', 8], ['camera.fade', false], ['camera.fadeStrength', 0.8],
     ['layout.seed', 424242], ['layout.spreadX', 5], ['layout.spreadY', 3], ['layout.spacing', 5], ['layout.tilt', 30],
     ['layout.scaleMin', 0.9], ['layout.scaleMax', 1.4],
     ['backdrop.parallax', 1],
     ['render.toneMapping', false], ['render.exposure', 1.3],
-    ['frame.enabled', false], ['frame.border', 2], ['frame.paperColor', '#112233'], ['frame.caption', 'filename'], ['frame.gloss', 0.9],
-    ['export.resolution', '4k'], ['export.fps', 60], ['export.profile', 'mp4-avc'], ['export.alphaMode', 'opaque'], ['export.matteColor', '#334455'],
+    ['frame.enabled', false], ['frame.border', 2], ['frame.paperColor', '#112233'], ['frame.caption', 'filename'], ['frame.gloss', 0.9], ['frame.back', 'white'],
+    ['export.resolution', '4k'], ['export.aspect', 'portrait'], ['export.fps', 60], ['export.profile', 'mp4-avc'], ['export.alphaMode', 'opaque'], ['export.matteColor', '#334455'],
   ];
   for (const [p, v] of changed) await setSetting(p, v);
   await page.waitForFunction(() => {
     const c = window.__polaroidApp.controller;
     const p = c.getPlan();
-    return p !== null && p.width === 3840 && p.fps === 60 && !c.busyFrames && c.settings.frame.border === 2;
+    return p !== null && p.width === 2160 && p.height === 3840 && p.fps === 60 && !c.busyFrames && c.settings.frame.border === 2;
   }, null, { timeout: 30000 });
   // Sanity: nothing is at its default value any more.
   for (const [p, v] of changed) {
@@ -1820,6 +1820,155 @@ await test('Motion modes: rain, pile, orbit and carousel move cards or camera, l
   await setSetting('camera.duration', 14);
   await state(() => window.__polaroidApp.controller.clearPhotos());
   await page.waitForFunction(() => window.__polaroidApp.controller.layout.mode === 'tunnel' && window.__polaroidApp.controller.photos.length === 0, null, { timeout: 10000 });
+});
+
+section('Card backs & video format');
+await test('Card backs (white, same photo, another photo) show when a card turns away; portrait/square format changes preview, plan and export', async () => {
+  await state(() => window.__polaroidApp.controller.clearPhotos());
+  await page.setInputFiles('#file-input', ['photo_landscape_01.jpg', 'photo_portrait_02.jpg', 'photo_landscape_07.jpg'].map((f) => path.join(fixtures, f)));
+  await waitFramesReady(3);
+  await setSetting('camera.duration', 8);
+  await page.locator('#panel [data-setting="layout.mode"]').selectOption('orbit');
+  await page.waitForFunction(() => window.__polaroidApp.controller.layout.mode === 'orbit' && window.__polaroidApp.controller.layout.cards.length === 3, null, { timeout: 10000 });
+
+  // Probe: put card 0 alone at the origin, look at it from the front and from behind, read the centre pixel.
+  const probe = (back) => state((b) => {
+    const c = window.__polaroidApp.controller;
+    c.scene.renderAt(0, null);
+    const sc = c.scene;
+    const m = sc.getCardMesh(0);
+    const saved = sc.cards.map((e) => ({ e, v: e.mesh.visible, p: e.mesh.position.clone(), r: e.mesh.rotation.clone() }));
+    const cam = sc.camera;
+    const read = (rot) => {
+      m.position.set(0, 0, 0);
+      m.scale.setScalar(1);
+      m.rotation.set(0, rot, 0);
+      cam.position.set(0, 0, 7);
+      cam.up.set(0, 1, 0);
+      cam.lookAt(0, 0, 0);
+      cam.fov = 50;
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld(true);
+      sc.renderer.setClearColor(0x000000, 0);
+      sc.renderer.render(sc.scene, cam);
+      const cv = sc.canvas;
+      const c2 = document.createElement('canvas');
+      c2.width = 9;
+      c2.height = 9;
+      const ctx = c2.getContext('2d');
+      ctx.drawImage(cv, Math.round(cv.width / 2 - 9), Math.round(cv.height / 2 - 9), 18, 18, 0, 0, 9, 9);
+      return Array.from(ctx.getImageData(4, 4, 1, 1).data);
+    };
+    const uvBox = (geom) => {
+      const uv = geom.attributes.uv;
+      let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+      for (let k = 0; k < uv.count; k++) {
+        u0 = Math.min(u0, uv.getX(k));
+        u1 = Math.max(u1, uv.getX(k));
+        v0 = Math.min(v0, uv.getY(k));
+        v1 = Math.max(v1, uv.getY(k));
+      }
+      return [u0, u1, v0, v1];
+    };
+    const out = { front: null, back: null, backChildren: 0, frontUv: uvBox(m.geometry), backUv: null };
+    for (const e of sc.cards) e.mesh.visible = e.mesh === m;
+    out.backChildren = m.children.length;
+    if (m.children.length > 0) out.backUv = uvBox(m.children[0].geometry);
+    out.front = read(0);
+    out.back = read(Math.PI);
+    for (const s of saved) {
+      s.e.mesh.visible = s.v;
+      s.e.mesh.position.copy(s.p);
+      s.e.mesh.rotation.copy(s.r);
+    }
+    c.scene.renderAt(0, null);
+    return out;
+  }, back);
+  const diff = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
+  const uvDiff = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  for (const back of ['hidden', 'white', 'same', 'other']) {
+    await setSetting('frame.back', back);
+    await page.waitForFunction((b) => { const c = window.__polaroidApp.controller; return !c.busyFrames && c.settings.frame.back === b; }, back, { timeout: 20000 });
+    await page.waitForTimeout(120);
+    const p = await probe(back);
+    check(p.front[3] > 200, `${back}: front face is drawn (${p.front})`);
+    if (back === 'hidden') {
+      check(p.backChildren === 0 && p.back[3] < 10, `hidden: back face is not drawn (${p.back})`);
+    } else if (back === 'white') {
+      check(p.backChildren === 1 && p.back[3] > 200 && p.back[0] > 190 && p.back[1] > 190 && p.back[2] > 180 && diff(p.back, p.front) > 30, `white: back is white paper (${p.back})`);
+    } else if (back === 'same') {
+      check(p.backChildren === 1 && p.back[3] > 200 && diff(p.back, p.front) < 14 && uvDiff(p.backUv, p.frontUv) < 1e-6, `same: back shows the same photo (front ${p.front}, back ${p.back}, uv ${JSON.stringify({ f: p.frontUv, b: p.backUv })})`);
+    } else {
+      check(p.backChildren === 1 && p.back[3] > 200 && uvDiff(p.backUv, p.frontUv) > 0.01 && uvDiff(p.backUv, [0, 1, 0, 1]) > 0.01, `other: back uses another photo from the atlas (uv ${JSON.stringify({ f: p.frontUv, b: p.backUv })})`);
+    }
+  }
+  await page.locator('#panel [data-setting="frame.back"]').selectOption('hidden');
+  await page.waitForFunction(() => window.__polaroidApp.controller.settings.frame.back === 'hidden' && !window.__polaroidApp.controller.busyFrames, null, { timeout: 20000 });
+
+  // Video format: landscape 16:9, portrait 9:16, square 1:1 change the plan and the preview box.
+  const formats = [
+    ['portrait', 9 / 16, 1080, 1920],
+    ['square', 1, 1080, 1080],
+    ['landscape', 16 / 9, 1920, 1080],
+  ];
+  for (const [aspect, ratio, w, h] of formats) {
+    await setSetting('export.aspect', aspect);
+    await page.waitForFunction(([a, ew, eh]) => {
+      const c = window.__polaroidApp.controller;
+      const p = c.getPlan();
+      return c.settings.export.aspect === a && p !== null && p.width === ew && p.height === eh;
+    }, [aspect, w, h], { timeout: 30000 });
+    await page.waitForTimeout(150);
+    const f = await state(() => {
+      const c = window.__polaroidApp.controller;
+      const st = document.getElementById('stage');
+      return {
+        canvas: [c.scene.canvas.width, c.scene.canvas.height],
+        stage: [st.clientWidth, st.clientHeight],
+        label: [...document.querySelectorAll('#panel select[data-setting="export.resolution"] option')].map((o) => o.textContent).join(' | '),
+        summary: c.getPlan().summary,
+      };
+    });
+    check(Math.abs(f.canvas[0] / f.canvas[1] - ratio) < 0.02, `${aspect}: preview aspect ${f.canvas[0]}x${f.canvas[1]} (expected ratio ${ratio.toFixed(3)})`);
+    check(f.canvas[0] === f.stage[0] && f.canvas[1] === f.stage[1], `${aspect}: canvas matches the stage (${f.canvas} vs ${f.stage})`);
+    check(f.label.includes(`${w}×${h}`) && f.summary.includes(`${w}×${h}`), `${aspect}: labels and plan show ${w}×${h} (${f.label} / ${f.summary.slice(0, 60)})`);
+  }
+
+  // Real short portrait export (HD 720×1280) to prove the video uses the format.
+  await state(() => {
+    const c = window.__polaroidApp.controller;
+    c.setSetting('camera.duration', 1);
+    c.setSetting('export.resolution', 'hd');
+    c.setSetting('export.fps', 24);
+    c.setSetting('export.aspect', 'portrait');
+  });
+  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.width === 720 && p.height === 1280 && p.frames === 24 && p.profile.id === 'webm-vp9' && p.transparent === true; }, null, { timeout: 30000 });
+  await openDialog();
+  const { file, suggested } = await runExport('portrait_hd_720x1280_vp9_alpha.webm', { verifyProgress: true });
+  check(suggested === 'polaroid-flythrough_720x1280_24fps_webm-vp9_alpha.webm', `Portrait file name: ${suggested}`);
+  if (HAS_FFMPEG) {
+    const v = ffprobe(file).streams.find((s) => s.codec_type === 'video');
+    check(v.codec_name === 'vp9' && v.width === 720 && v.height === 1280 && Number(v.nb_read_frames) === 24 && v.tags?.alpha_mode === '1', `Portrait export: ${JSON.stringify({ codec: v.codec_name, w: v.width, h: v.height, frames: v.nb_read_frames, tags: v.tags })}`);
+  }
+  const restored = await state(() => {
+    const c = window.__polaroidApp.controller;
+    const st = document.getElementById('stage');
+    return { aspect: c.settings.export.aspect, canvas: [c.scene.canvas.width, c.scene.canvas.height], stage: [st.clientWidth, st.clientHeight] };
+  });
+  check(Math.abs(restored.canvas[0] / restored.canvas[1] - 9 / 16) < 0.02 && restored.canvas[0] === restored.stage[0] && restored.canvas[1] === restored.stage[1], `Preview back in portrait after export: ${JSON.stringify(restored)}`);
+
+  // Back to defaults for the final test.
+  await state(() => {
+    const c = window.__polaroidApp.controller;
+    c.setSetting('camera.duration', 14);
+    c.setSetting('export.resolution', 'fhd');
+    c.setSetting('export.fps', 30);
+    c.setSetting('export.aspect', 'landscape');
+    c.setSetting('layout.mode', 'tunnel');
+  });
+  await page.waitForFunction(() => { const c = window.__polaroidApp.controller; const p = c.getPlan(); return p && p.width === 1920 && p.height === 1080 && c.layout.mode === 'tunnel'; }, null, { timeout: 30000 });
+  await state(() => window.__polaroidApp.controller.clearPhotos());
+  await page.waitForFunction(() => window.__polaroidApp.controller.photos.length === 0, null, { timeout: 10000 });
 });
 
 section('Final');

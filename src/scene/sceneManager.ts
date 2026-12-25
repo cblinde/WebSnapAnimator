@@ -10,6 +10,7 @@ import type {
   FrameSettings,
   RenderSettings,
 } from '../types';
+import type { CardBack } from '../types';
 import { clamp, smoothstep } from '../util/math';
 import { packFrames } from '../polaroid/atlas';
 import type { GeneratedFrame } from '../polaroid/frameGenerator';
@@ -29,6 +30,10 @@ interface CardEntry {
   ownsGeometry: boolean;
   /** Extra opacity from a motion mode (rain edges, pile fade); 1 otherwise. */
   motionOpacity: number;
+  /** Optional back face (white paper, same photo or another photo); null when hidden. */
+  backMesh: THREE.Mesh | null;
+  backMaterial: THREE.MeshStandardMaterial | null;
+  backGeometry: THREE.BufferGeometry | null;
 }
 
 export interface Viewport {
@@ -38,6 +43,24 @@ export interface Viewport {
 }
 
 const BACKDROP_DISTANCE = 80;
+
+/** For \"other photo\": the photo whose card shape is closest (deterministic, never itself). */
+function closestAspectPartner(frames: GeneratedFrame[], index: number): number {
+  const n = frames.length;
+  if (n < 2) return index;
+  const own = Math.max(1e-6, frames[index].aspect);
+  let best = index === 0 ? 1 : 0;
+  let bestDiff = Infinity;
+  for (let j = 0; j < n; j++) {
+    if (j === index) continue;
+    const diff = Math.abs(Math.log(Math.max(1e-6, frames[j].aspect) / own));
+    if (diff < bestDiff - 1e-12) {
+      bestDiff = diff;
+      best = j;
+    }
+  }
+  return best;
+}
 
 export class SceneManager {
   readonly renderer: THREE.WebGLRenderer;
@@ -55,6 +78,8 @@ export class SceneManager {
   private lastFrames: GeneratedFrame[] = [];
   private lastFrameSettings: FrameSettings | null = null;
   private atlasTextures: THREE.Texture[] = [];
+  /** Small rounded paper textures for white card backs (cached per shape and colour). */
+  private whiteBackTextures = new Map<string, THREE.Texture>();
   private backdrop: { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial; texture: THREE.Texture } | null = null;
   private backdropBitmap: ImageBitmap | null = null;
   private parallax = 0.5;
@@ -134,21 +159,27 @@ export class SceneManager {
         this.atlasTextures.push(tex);
       }
       const roughness = 0.92 - 0.42 * clamp(frameSettings.gloss, 0, 1);
-      for (let i = 0; i < frames.length; i++) {
-        const frame = frames[i];
-        const rect = atlas.rects[i];
-        const w = CARD_HEIGHT * frame.aspect;
-        const h = CARD_HEIGHT;
-        const geometry = new THREE.PlaneGeometry(w, h);
-        const uv = geometry.attributes.uv as THREE.BufferAttribute;
-        for (let k = 0; k < uv.count; k++) {
-          const u = uv.getX(k);
-          const v = uv.getY(k);
-          uv.setXY(k, rect.u0 + u * (rect.u1 - rect.u0), rect.v0 + v * (rect.v1 - rect.v0));
+      const back: CardBack = frameSettings.back ?? 'hidden';
+      const backPaper = frameSettings.enabled ? frameSettings.paperColor : '#ffffff';
+      // A card's back is a second mesh (child of the card, turned 180° around Y)
+      // with its own material. Because it is turned, the texture reads correctly
+      // when seen from behind; the front mesh stays single-sided as before.
+      const makeCardGeometry = (aspect: number, rect: { u0: number; u1: number; v0: number; v1: number } | null): THREE.BufferGeometry => {
+        const geometry = new THREE.PlaneGeometry(CARD_HEIGHT * aspect, CARD_HEIGHT);
+        if (rect) {
+          const uv = geometry.attributes.uv as THREE.BufferAttribute;
+          for (let k = 0; k < uv.count; k++) {
+            const u = uv.getX(k);
+            const v = uv.getY(k);
+            uv.setXY(k, rect.u0 + u * (rect.u1 - rect.u0), rect.v0 + v * (rect.v1 - rect.v0));
+          }
+          uv.needsUpdate = true;
         }
-        uv.needsUpdate = true;
-        const material = new THREE.MeshStandardMaterial({
-          map: this.atlasTextures[rect.page],
+        return geometry;
+      };
+      const makeCardMaterial = (map: THREE.Texture): THREE.MeshStandardMaterial =>
+        new THREE.MeshStandardMaterial({
+          map,
           color: 0xffffff,
           roughness,
           metalness: 0,
@@ -158,17 +189,54 @@ export class SceneManager {
           depthWrite: true,
           side: THREE.FrontSide,
         });
+      const makeBack = (frame: GeneratedFrame, index: number): { mesh: THREE.Mesh; geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial } | null => {
+        if (back === 'hidden') return null;
+        let geometry: THREE.BufferGeometry;
+        let material: THREE.MeshStandardMaterial;
+        if (back === 'white') {
+          geometry = makeCardGeometry(frame.aspect, null);
+          material = makeCardMaterial(this.whiteBackTexture(frame.aspect, backPaper));
+        } else {
+          const partnerIndex = back === 'other' ? closestAspectPartner(frames, index) : index;
+          const partner = atlas.rects[partnerIndex];
+          geometry = makeCardGeometry(frame.aspect, partner);
+          material = makeCardMaterial(this.atlasTextures[partner.page]);
+        }
+        const backMesh = new THREE.Mesh(geometry, material);
+        backMesh.rotation.y = Math.PI;
+        backMesh.frustumCulled = true;
+        return { mesh: backMesh, geometry, material };
+      };
+      for (let i = 0; i < frames.length; i++) {
+        const frame = frames[i];
+        const rect = atlas.rects[i];
+        const geometry = makeCardGeometry(frame.aspect, rect);
+        const material = makeCardMaterial(this.atlasTextures[rect.page]);
         const mesh = new THREE.Mesh(geometry, material);
         mesh.frustumCulled = true;
         this.cardGroup.add(mesh);
+        // Add a back face mesh once and share it with the loop copy below.
+        const backFace = makeBack(frame, i);
+        if (backFace) mesh.add(backFace.mesh);
         this.primary[i] = this.cards.length;
-        this.cards.push({ mesh, geometry, material, placement: i, zShift: 0, ownsGeometry: true, motionOpacity: 1 });
+        this.cards.push({
+          mesh,
+          geometry,
+          material,
+          placement: i,
+          zShift: 0,
+          ownsGeometry: true,
+          motionOpacity: 1,
+          backMesh: backFace ? backFace.mesh : null,
+          backMaterial: backFace ? backFace.material : null,
+          backGeometry: backFace ? backFace.geometry : null,
+        });
         this.stats.cardsBuilt++;
 
         // Tunnel loop: the card also exists one period earlier (z - period) so
         // the camera sees the next lap when it approaches the end of the loop.
         if (this.shifted && layout.period) {
-          const loopMaterial = material.clone();
+          const loopMaterial = makeCardMaterial(this.atlasTextures[rect.page]);
           const loopMesh = new THREE.Mesh(geometry, loopMaterial);
           loopMesh.frustumCulled = true;
           this.cardGroup.add(loopMesh);
@@ -180,6 +248,9 @@ export class SceneManager {
             zShift: -layout.period,
             ownsGeometry: false,
             motionOpacity: 1,
+            backMesh: null,
+            backMaterial: null,
+            backGeometry: null,
           });
           this.stats.cardsBuilt++;
         }
@@ -197,6 +268,38 @@ export class SceneManager {
     }
     this.layout = layout;
     this.applyPlacement();
+  }
+
+  /** Rounded paper texture (white card back) for a card shape; cached per shape and colour. */
+  private whiteBackTexture(aspect: number, color: string): THREE.Texture {
+    const key = `${aspect.toFixed(2)}|${color}`;
+    const cached = this.whiteBackTextures.get(key);
+    if (cached) return cached;
+    const w = 96;
+    const h = Math.max(8, Math.round(w / Math.max(0.2, aspect)));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const r = Math.max(3, Math.min(w, h) * 0.035);
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(0, 0, w, h, r);
+      else ctx.rect(0, 0, w, h);
+      ctx.fillStyle = color;
+      ctx.fill();
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, 'rgba(255,255,255,0.18)');
+      g.addColorStop(1, 'rgba(0,0,0,0.07)');
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    tex.needsUpdate = true;
+    this.whiteBackTextures.set(key, tex);
+    return tex;
   }
 
   /** Updates the camera path and look parameters. */
@@ -388,12 +491,14 @@ export class SceneManager {
       const motionOpacity = card.motionOpacity;
       if (!Number.isFinite(fadeEnd)) {
         card.material.opacity = motionOpacity;
+        if (card.backMaterial) card.backMaterial.opacity = motionOpacity;
         card.mesh.visible = motionOpacity > 0.004;
         continue;
       }
       const d = card.mesh.position.distanceTo(camPos);
       const opacity = (1 - smoothstep(fadeStart, fadeEnd, d)) * motionOpacity;
       card.material.opacity = opacity;
+      if (card.backMaterial) card.backMaterial.opacity = opacity;
       card.mesh.visible = opacity > 0.004;
     }
 
@@ -411,12 +516,21 @@ export class SceneManager {
   disposeCards(): void {
     for (const card of this.cards) {
       this.cardGroup.remove(card.mesh);
+      if (card.backMesh && card.backMesh.parent) card.backMesh.parent.remove(card.backMesh);
       if (card.ownsGeometry) {
         card.geometry.dispose();
         this.stats.geometriesDisposed++;
       }
+      if (card.backGeometry) {
+        card.backGeometry.dispose();
+        this.stats.geometriesDisposed++;
+      }
       card.material.dispose();
       this.stats.materialsDisposed++;
+      if (card.backMaterial) {
+        card.backMaterial.dispose();
+        this.stats.materialsDisposed++;
+      }
     }
     this.cards = [];
     this.primary = [];
@@ -425,6 +539,8 @@ export class SceneManager {
       this.stats.texturesDisposed++;
     }
     this.atlasTextures = [];
+    for (const tex of this.whiteBackTextures.values()) tex.dispose();
+    this.whiteBackTextures.clear();
   }
 
   /** Disposes backdrop resources; call before the bitmap itself is closed. */

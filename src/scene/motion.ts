@@ -53,6 +53,9 @@ export interface MotionPose {
 }
 
 const TAU = Math.PI * 2;
+/** Pile: lowest card height above the ground and the height of one stacked card layer. */
+const PILE_BASE_Y = 0.07;
+const PILE_LAYER = 0.07;
 
 // Separate random streams for layout (tag ...01) and motion (tag ...02) so the
 // phases of a card are independent of its placement but still deterministic.
@@ -112,19 +115,22 @@ export function buildMotionCards(
       const x = Math.cos(angle) * r;
       const z = Math.sin(angle) * r * 0.92;
       const spin = (rng() * 2 - 1) * Math.PI;
-      const tiltX = (rng() * 2 - 1) * 0.2;
-      const tiltZ = (rng() * 2 - 1) * 0.2;
+      // Lying almost flat on the heap (small tilt, so stacked cards never clip).
+      const tiltX = (rng() * 2 - 1) * 0.03;
+      const tiltZ = (rng() * 2 - 1) * 0.03;
       // Lying flat, face up towards the top-view camera.
       const rx = -Math.PI / 2 + tiltX;
       const ry = tiltZ;
-      // Stacking: every earlier card whose footprint overlaps lifts this one a bit.
-      let stack = 0;
+      // Stacking in landing order: a card rests exactly one layer on top of the
+      // highest earlier card whose footprint it overlaps. Later cards are always
+      // on top of earlier ones, so nothing sinks through the heap.
+      let y = PILE_BASE_Y;
       for (let j = 0; j < i; j++) {
         const other = cards[j];
         const reach = (CARD_RADIUS * scale + CARD_RADIUS * other.scale) * 0.62;
-        if (Math.hypot(x - other.x, z - other.z) < reach) stack++;
+        if (Math.hypot(x - other.x, z - other.z) < reach) y = Math.max(y, other.y + PILE_LAYER);
       }
-      const y = 0.07 + 0.06 * stack + 0.01 * rng();
+      y += 0.003 + 0.006 * rng();
       cards.push({ x, y, z, rx, ry, rz: spin, scale });
     }
     return {

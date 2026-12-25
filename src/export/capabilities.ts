@@ -13,8 +13,8 @@
  * UI only renders what the plan says.
  */
 import { Quality, canEncodeVideo, type VideoCodec } from 'mediabunny';
-import type { ExportProfileId, ExportSettings, ResolutionId, Settings } from '../types';
-import { RESOLUTIONS, flightDuration } from '../types';
+import type { ExportProfileId, ExportSettings, ResolutionId, Settings, VideoAspect } from '../types';
+import { flightDuration, resolutionSize } from '../types';
 import { clamp } from '../util/math';
 import { formatSeconds } from '../util/async';
 
@@ -197,9 +197,10 @@ export async function detectCapabilities(
   resolution: ResolutionId,
   fps: number,
   force = false,
+  aspect: VideoAspect = 'landscape',
 ): Promise<ExportCapabilities> {
-  const { width, height } = RESOLUTIONS[resolution];
-  const key = `${resolution}|${fps}`;
+  const { width, height } = resolutionSize(resolution, aspect);
+  const key = `${resolution}|${aspect}|${fps}`;
   const cached = capabilityCache.get(key);
   if (cached && !force) return cached;
 
@@ -290,7 +291,7 @@ export function resolveExportPlan(
   hasBackground: boolean,
   duration: number,
 ): ExportPlan {
-  const { width, height } = RESOLUTIONS[exportSettings.resolution];
+  const { width, height } = resolutionSize(exportSettings.resolution, exportSettings.aspect ?? 'landscape');
   const fps = exportSettings.fps;
   const frames = Math.max(1, Math.round(duration * fps));
   const warnings: string[] = [];

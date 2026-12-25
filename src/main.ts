@@ -2,22 +2,32 @@
 import './styles.css';
 import { AppController } from './app';
 import { AppUi } from './ui/ui';
+import { ASPECT_RATIOS } from './types';
 
 function boot(): void {
   const canvas = document.getElementById('gl') as HTMLCanvasElement | null;
   const stage = document.getElementById('stage') as HTMLElement | null;
-  if (!canvas || !stage) throw new Error('Stage elements are missing.');
+  const area = (document.getElementById('stage-area') as HTMLElement | null) ?? stage?.parentElement ?? null;
+  if (!canvas || !stage || !area) throw new Error('Stage elements are missing.');
 
   const controller = new AppController(canvas);
   const ui = new AppUi(controller);
 
-  // Keep the renderer in sync with the stage size (panel collapse, window resize).
+  // Fit the preview box into the free stage area with the chosen video aspect
+  // (landscape 16:9, portrait 9:16, square 1:1) and keep the renderer in sync.
   const resize = (): void => {
-    const rect = stage.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) controller.resizeStage(rect.width, rect.height);
+    const rect = area.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const ratio = ASPECT_RATIOS[controller.settings.export.aspect] ?? 16 / 9;
+    const w = Math.floor(Math.min(rect.width, rect.height * ratio));
+    const h = Math.floor(Math.min(rect.height, rect.width / ratio));
+    if (w < 1 || h < 1) return;
+    stage.style.width = `${w}px`;
+    stage.style.height = `${h}px`;
+    controller.resizeStage(w, h);
   };
   const observer = new ResizeObserver(resize);
-  observer.observe(stage);
+  observer.observe(area);
   window.addEventListener('resize', resize);
   resize();
 

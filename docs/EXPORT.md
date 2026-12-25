@@ -1,6 +1,6 @@
 # Video export – how it works, profiles and verification
 
-This page explains how the video export of Polaroid Flythrough v0.4.0 works, which profile is chosen when, how alpha is produced, what the replacement colour (“matte”) means and which results the tests delivered.
+This page explains how the video export of Polaroid Flythrough v0.5.0 works, which profile is chosen when, how alpha is produced, what the replacement colour (“matte”) means and which results the tests delivered.
 
 ## 1. Two engines
 
@@ -48,17 +48,17 @@ Result (checked with ffmpeg): `alpha_mode=1`, and the separately decoded alpha p
 | `mp4-av1` | MP4 · AV1 (no alpha) | `.mp4` | AV1 | no | WebCodecs + mediabunny |
 | `mediarecorder` | MediaRecorder · real-time fallback (WebM, no alpha guarantee) | `.webm`/`.mp4` | whatever the browser supports | no (always matte) | MediaRecorder |
 
-Resolutions: HD 1280×720, Full HD 1920×1080, 4K 3840×2160. FPS: 24, 30, 60.
+Resolutions and format: **landscape 16:9** (default) HD 1280×720, Full HD 1920×1080, 4K 3840×2160; **portrait 9:16** swaps the sides (720×1280, 1080×1920, 2160×3840); **square 1:1** uses the short side (720×720, 1080×1080, 2160×2160). `resolutionSize(id, aspect)` in `types.ts` gives size and label; the preview stage takes the same aspect ratio. FPS: 24, 30, 60.
 
 The video length is the **flight duration** = camera duration ÷ speed (`flightDuration()`). Example: duration 14 s, speed 2× → 7 s video with 210 frames at 30 fps. Frames, duration, estimated size and file name follow automatically.
 
 ### Codec check
 
-`detectCapabilities(resolution, fps)` asks `canEncodeVideo(codec, { width, height, frameRate, quality: { bitrate }, alpha })` for every WebCodecs profile. The result is cached per resolution/FPS. For MediaRecorder the first supported MIME type from `video/webm;codecs=vp9`, `video/webm;codecs=vp8`, `video/webm`, `video/mp4;codecs=avc1`, `video/mp4` is chosen. The profile list in the dialog shows ✓/✗, the tag “Alpha”/“no alpha” and, on errors, the reason as a tooltip.
+`detectCapabilities(resolution, fps, force, aspect)` asks `canEncodeVideo(codec, { width, height, frameRate, quality: { bitrate }, alpha })` for every WebCodecs profile. The result is cached per resolution/format/FPS; `checkedAt` stores the pixel size of that format. For MediaRecorder the first supported MIME type from `video/webm;codecs=vp9`, `video/webm;codecs=vp8`, `video/webm`, `video/mp4;codecs=avc1`, `video/mp4` is chosen. The profile list in the dialog shows ✓/✗, the tag “Alpha”/“no alpha” and, on errors, the reason as a tooltip.
 
 ## 4. Plan and alpha decision
 
-Inputs: export settings (resolution, FPS, profile, alpha mode, replacement colour), capabilities, whether a background image is set, and the duration.
+Inputs: export settings (resolution, format/aspect, FPS, profile, alpha mode, replacement colour), capabilities, whether a background image is set, and the duration.
 
 **Alpha mode:**
 - `auto` (default): transparency is wanted when **no** background image is set.
@@ -155,6 +155,7 @@ The app does not decide anything based on the browser name. It queries the codec
 | 5 | `recorder_hd_720p.webm` | 1280×720 | VP9 / WebM (MediaRecorder) | timebase 60 | 31 | no duration header | 0.23 MB | tag `alpha_mode=1`, alpha plane fully opaque (255) – plan was matte |
 | 6 (phone context) | `mobile_hd_720p_vp9_alpha.webm` | 1280×720 | VP9 / WebM | 24 | 24 | 1.000 s | 0.32 MB | **yes** – `alpha_mode=1` |
 | 7 (long export, tab hidden) | `long_hd_720p_vp9_alpha.webm` | 1280×720 | VP9 / WebM | 30 | 120 | 4.000 s | 1.57 MB | **yes** – `alpha_mode=1`; estimated was 2.11 MB |
+| 8 (portrait format) | `portrait_hd_720x1280_vp9_alpha.webm` | 720×1280 | VP9 / WebM | 24 | 24 | 1.000 s | 0.20 MB | **yes** – `alpha_mode=1` |
 
 Also checked: full decoding without errors, progress phases (`encode`, `finalize`, `done`), ETA present, file names, automatic download, preview restoration, cancel in the middle of the 1080p export, UI responsiveness at 4K, no alpha tags on opaque exports. Export 6 was started in an emulated phone context (390×844, touch, 2× pixel density): dialog fitted the portrait format, export plan and hint “Transparency on”, download and ffprobe ok.
 

@@ -6,9 +6,9 @@
 import {
   DEFAULT_SETTINGS,
   MAX_PHOTOS,
-  RESOLUTIONS,
   flightDuration,
   isLoopingMode,
+  resolutionSize,
   type PhotoItem,
   type Settings,
 } from './types';
@@ -506,8 +506,8 @@ export class AppController {
 
   async refreshCapabilities(force: boolean): Promise<void> {
     const token = ++this.capsToken;
-    const { resolution, fps } = this.settings.export;
-    const caps = await detectCapabilities(resolution, fps, force);
+    const { resolution, fps, aspect } = this.settings.export;
+    const caps = await detectCapabilities(resolution, fps, force, aspect);
     if (token !== this.capsToken) return;
     this.caps = caps;
     this.view?.sync(['caps', 'export', 'settings']);
@@ -515,7 +515,7 @@ export class AppController {
 
   getPlan(): ExportPlan | null {
     if (!this.caps) return null;
-    const { width, height } = RESOLUTIONS[this.settings.export.resolution];
+    const { width, height } = resolutionSize(this.settings.export.resolution, this.settings.export.aspect);
     const c = this.caps.checkedAt;
     if (c.width !== width || c.height !== height || c.fps !== this.settings.export.fps) return null;
     return planForSettings(this.settings, this.caps, this.backgroundBitmap !== null);

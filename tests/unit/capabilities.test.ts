@@ -10,7 +10,7 @@ import {
   type ExportCapabilities,
   type ProfileId,
 } from '../../src/export/capabilities';
-import { DEFAULT_SETTINGS, type ExportSettings } from '../../src/types';
+import { DEFAULT_SETTINGS, resolutionSize, type ExportSettings } from '../../src/types';
 
 const exportSettings: ExportSettings = { ...DEFAULT_SETTINGS.export };
 
@@ -197,6 +197,32 @@ describe('export plan resolution', () => {
     const slow = planForSettings({ ...settings, camera: { ...settings.camera, speed: 0.5 } }, makeCaps(), false);
     expect(slow.duration).toBe(28);
     expect(slow.frames).toBe(840);
+  });
+
+  it('video format: landscape 16:9, portrait 9:16 and square 1:1 set the size and labels', () => {
+    expect(resolutionSize('hd')).toEqual({ width: 1280, height: 720, label: 'HD · 1280×720' });
+    expect(resolutionSize('hd', 'portrait')).toEqual({ width: 720, height: 1280, label: 'HD · 720×1280' });
+    expect(resolutionSize('hd', 'square')).toEqual({ width: 720, height: 720, label: 'HD · 720×720' });
+    expect(resolutionSize('fhd', 'portrait')).toEqual({ width: 1080, height: 1920, label: 'Full HD · 1080×1920' });
+    expect(resolutionSize('fhd', 'square')).toEqual({ width: 1080, height: 1080, label: 'Full HD · 1080×1080' });
+    expect(resolutionSize('4k', 'portrait')).toEqual({ width: 2160, height: 3840, label: '4K · 2160×3840' });
+    expect(resolutionSize('4k', 'square')).toEqual({ width: 2160, height: 2160, label: '4K · 2160×2160' });
+
+    const portrait = resolveExportPlan({ ...exportSettings, resolution: 'fhd', aspect: 'portrait', fps: 30 }, makeCaps(), false, 14);
+    expect(portrait.width).toBe(1080);
+    expect(portrait.height).toBe(1920);
+    expect(portrait.summary).toContain('1080×1920 · 30 fps');
+    expect(portrait.quickSummary).toContain('1080×1920');
+    expect(exportFilename(portrait)).toContain('_1080x1920_');
+    const square = resolveExportPlan({ ...exportSettings, resolution: 'hd', aspect: 'square', fps: 24, profile: 'mp4-avc' }, makeCaps(), false, 2);
+    expect(square.width).toBe(720);
+    expect(square.height).toBe(720);
+    expect(exportFilename(square)).toBe('polaroid-flythrough_720x720_24fps_mp4-avc.mp4');
+    const plan = planForSettings({ ...DEFAULT_SETTINGS, export: { ...DEFAULT_SETTINGS.export, aspect: 'portrait' } }, makeCaps(), false);
+    expect(plan.width).toBe(1080);
+    expect(plan.height).toBe(1920);
+    // Default stays landscape 16:9.
+    expect(resolveExportPlan(exportSettings, makeCaps(), false, 14).width).toBe(1920);
   });
 
   it('getProfile returns the matching profile', () => {
