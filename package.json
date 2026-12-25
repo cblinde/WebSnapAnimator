@@ -1,0 +1,31 @@
+{
+  "name": "polaroid-flythrough",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "author": "Polaroid Flythrough contributors",
+  "type": "module",
+  "description": "Clientseitige 3D-Polaroid-Flythrough-Web-App (Three.js + Vite)",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "serve": "node server/serve.mjs",
+    "serve:lan": "node server/serve.mjs --lan",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/run-e2e.mjs",
+    "release": "node scripts/build-release.mjs"
+  },
+  "dependencies": {
+    "mediabunny": "^1.66.8",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "~5.9.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
