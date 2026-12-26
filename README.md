@@ -1,4 +1,4 @@
-# Polaroid Flythrough – v0.9.0
+# Polaroid Flythrough – v0.10.0
 
 Client-side 3D polaroid flythrough web app: photos are spread through space as polaroids, a camera flies slowly through them, all parameters can be edited live, and the result can be exported as a video in **HD, Full HD or 4K** – optionally with a **real alpha channel** (transparency).
 
@@ -29,7 +29,7 @@ Requirements: **Node.js ≥ 20** (tested with 26.12.1) and a modern browser (tes
 
 ### Option A – Release zip (one click)
 
-1. Unpack `release/Polaroid-Flythrough-0.9.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.10.zip`.
 2. **Double-click `Polaroid-Flythrough.cmd`.**
    - The finished build is already in `dist/` → only the bundled mini web server starts and the browser opens.
    - `npm install` is **not** needed for this.
@@ -157,7 +157,7 @@ WebPhotoFlythrough/
 ├─ scripts/
 │  ├─ setup.mjs                Installer: Node check, npm ci, build, log in logs/install.log
 │  ├─ make-icons.ps1           creates the app icons in public/icons/ (PowerShell, one-off)
-│  └─ build-release.mjs        creates release/Polaroid-Flythrough-0.9.zip
+│  └─ build-release.mjs        creates release/Polaroid-Flythrough-0.10.zip
 ├─ src/
 │  ├─ main.ts                  Bootstrap, single rAF loop
 │  ├─ app.ts                   AppController: state, upload, frame pipeline, playback, export, settings reset
@@ -185,7 +185,7 @@ WebPhotoFlythrough/
 │  └─ e2e/run-e2e.mjs          40 browser tests incl. ffprobe/ffmpeg check of the exports, LAN and phone tests (390×844, touch), long export/tab hint, speed, background/parallax, reset, motion modes (11), card backs and video formats
 ├─ docs/                       User guide, architecture, export, development, licenses, review, test report
 ├─ dist/                       built app (included in the release zip, incl. dist/licenses/)
-└─ release/Polaroid-Flythrough-0.9.zip
+└─ release/Polaroid-Flythrough-0.10.zip
 ```
 
 ### Key implementation points
@@ -210,20 +210,20 @@ In detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 npm test              # 63 unit tests (Vitest, 8 files)
 npm run test:e2e      # 40 browser tests (Playwright-core + local Chrome + ffprobe/ffmpeg)
 npm run build         # typecheck (tsc --noEmit) + Vite build
-npm run release       # builds release/Polaroid-Flythrough-0.9.zip
+npm run release       # builds release/Polaroid-Flythrough-0.10.zip
 ```
 
 - The browser tests start the bundled mini web server themselves on port 5199, use an already installed Chrome/Edge (path overridable via `CHROME_PATH`, no browser download) and write screenshots, exported videos and `report.json` to `tests/e2e/artifacts/`.
-- Checked among other things: alpha renderer, upload of all four formats incl. an invalid file, frame geometry and aspect ratios, frames on/off, live parameters, order/remove, seed determinism, modes, transport/scrubbing/loop/keyboard, Space on a focused button, drag & drop, background image, codec check and alpha hints, seven real exports (WebM VP9 with alpha, MP4 H.264 1080p with background, MP4 H.264 with matte, 4K VP9, MediaRecorder, alpha export in the phone context, 4-second alpha export with a hidden tab) with ffprobe/ffmpeg verification, estimated file size in the plan, live panel line and lock of the export settings during an export, tab hint for a hidden tab (WebCodecs keeps running, MediaRecorder with warning), speed factor (video length = duration ÷ speed, timeline, export plan, seamless loop), upright background image (pixel check top/bottom) and effective parallax (shift against the camera motion), reset settings to defaults (button restores every default, photos and background image stay, toast, UI controls and export plan follow), the eleven motion modes Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel and Drift (cards or camera move between two times, the cycle wraps seamlessly, the frame is not empty, info line shows the mode), card backs white / same photo / another photo (read back from the rendered canvas), video formats portrait, square and landscape (plan, pixel labels, preview shape as a real portrait export), cancel, panel collapse, UI responsiveness during 4K, 217 photos, 1 photo, license dialog incl. all license texts, meta data and footer, LAN mode of the server (addresses, manifest, icons, no access outside `dist/`), use in a phone context (390×844, touch, 2× pixel density: drawer with backdrop, no overflow, touch sizes, manifest/icons, photos, sorting via ↑/↓, frame switch, alpha export in portrait) and “no external requests”.
+- Checked among other things: alpha renderer, upload of all four formats incl. an invalid file, frame geometry and aspect ratios, frames on/off, live parameters, order/remove, seed determinism, modes, transport/scrubbing/loop/keyboard, Space on a focused button, drag & drop, background image, codec check and alpha hints, seven real exports (WebM VP9 with alpha, MP4 H.264 1080p with background, MP4 H.264 with matte, 4K VP9, MediaRecorder, alpha export in the phone context, 4-second alpha export with a hidden tab) with ffprobe/ffmpeg verification, estimated file size in the plan, live panel line and lock of the export settings during an export, tab hint for a hidden tab (WebCodecs keeps running, MediaRecorder with warning), speed factor (video length = duration ÷ speed, timeline, export plan, seamless loop), upright background image (pixel check top/bottom) and effective parallax (shift against the camera motion), reset settings to defaults (button restores every default, photos and background image stay, toast, UI controls and export plan follow), the eleven motion modes Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel and Drift (cards or camera move between two times, the cycle wraps seamlessly, the frame is not empty, info line shows the mode), card backs white / same photo / another photo (read back from the rendered canvas), video formats portrait, square and landscape (plan, pixel labels, preview shape as a real portrait export), cancel, panel collapse, UI responsiveness during 4K, 217 photos, 1 photo, license dialog incl. all license texts, meta data and footer, LAN mode of the server (addresses, manifest, icons, no access outside `dist/`), use in a phone context (390×844, touch, 2× pixel density: drawer with backdrop, no overflow, touch sizes, manifest/icons, empty state covering the stage area with the “Select photos” button visible without scrolling, photos, sorting via ↑/↓, frame switch, alpha export in portrait) and “no external requests”.
 - All results, measurements and artifacts: **[docs/TEST_REPORT.md](docs/TEST_REPORT.md)**.
 
 ---
 
 ## 6. Version & release
 
-- Version: **0.9.0** (shown as “v0.9.0”, release file `release/Polaroid-Flythrough-0.9.zip`).
-- **After every change:** bump the version (e.g. 0.9.0 → 0.10.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Polaroid-Flythrough-<major>.<minor>.zip`). Older zips stay where they are. The project is versioned locally with Git (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8); there is no remote.
-- The zip contains source code, the prebuilt `dist/` (incl. `dist/licenses/`), the mini web server, installer/start scripts, documentation, licenses (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/`) and tests – **without** `node_modules`, `release/`, `logs/` and test artifacts (84 files, 0.67 MB, 2.0 MB unpacked).
+- Version: **0.10.0** (shown as “v0.10.0”, release file `release/Polaroid-Flythrough-0.10.zip`).
+- **After every change:** bump the version (e.g. 0.10.0 → 0.11.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Polaroid-Flythrough-<major>.<minor>.zip`). Older zips stay where they are. The project is versioned locally with Git (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8); there is no remote.
+- The zip contains source code, the prebuilt `dist/` (incl. `dist/licenses/`), the mini web server, installer/start scripts, documentation, licenses (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/`) and tests – **without** `node_modules`, `release/`, `logs/` and test artifacts (84 files, 0.68 MB, 2.01 MB unpacked).
 - Rebuild: `npm run release`. Procedure and check: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8.
 
 ---

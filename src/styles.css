@@ -1352,8 +1352,18 @@ input[type="range"] {
     cursor: pointer;
   }
 
+  /* The empty state covers the whole stage area under the top bar, not only the
+     fitted preview box, so "Select photos" stays visible on a phone without
+     inner scrolling. */
   .empty-state {
+    position: fixed;
+    inset: var(--topbar-h) 0 0 0;
+    overflow: auto;
+    overscroll-behavior: contain;
     padding: 16px;
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
   }
 
   .transport {
@@ -1456,6 +1466,31 @@ input[type="range"] {
   .license-dialog {
     width: calc(100vw - 12px);
   }
+
+  /* Compact start screen for phones: the button stays in view without scrolling. */
+  .empty-card {
+    gap: 8px;
+  }
+
+  .empty-polaroid {
+    width: 72px;
+    height: 88px;
+    padding: 7px 7px 0;
+    margin-bottom: 4px;
+  }
+
+  .empty-polaroid i {
+    height: 48px;
+  }
+
+  .empty-card h1 {
+    font-size: 23px;
+  }
+
+  .empty-card p {
+    margin-bottom: 2px;
+    font-size: 13.5px;
+  }
 }
 
 @media (max-width: 400px) {
@@ -1469,6 +1504,22 @@ input[type="range"] {
 
   .field-pair {
     column-gap: 8px;
+  }
+}
+
+/* Short screens (phone in landscape): hide the decorative polaroid so the
+   button stays visible. */
+@media (max-width: 920px) and (max-height: 520px) {
+  .empty-polaroid {
+    display: none;
+  }
+
+  .empty-card {
+    gap: 6px;
+  }
+
+  .empty-card h1 {
+    font-size: 21px;
   }
 }
 

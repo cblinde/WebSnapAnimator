@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.9.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Polaroid Flythrough v0.10.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.9.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.10.zip`.
 2. Double-click `Polaroid-Flythrough.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.9.0   [Add photos] [Export video] [☰]  │
+│ Top bar:  Polaroid Flythrough v0.10.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -65,7 +65,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 - Drag image files onto the window with the mouse. An overlay "Drop photos here" appears.
 - Or click "Add photos" (top bar), "Add" (panel) or "Select photos" (empty state).
-- **On the phone:** tap "Select photos"; the browser opens the gallery or camera. Dragging onto the window does not exist on a phone.
+- **On the phone:** tap "Select photos"; the browser opens the gallery or camera. Dragging onto the window does not exist on a phone. On the start screen the empty state fills the whole area under the top bar, so the button is visible right away without scrolling. In landscape the decorative polaroid is hidden so the button stays in view.
 
 **Supported formats:** JPEG, PNG, WebP, AVIF. Other files and unreadable images are skipped; the toast gives the count. Each photo gets an object in memory; it is released when you remove the photo.
 

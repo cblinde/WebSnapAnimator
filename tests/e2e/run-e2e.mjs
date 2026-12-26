@@ -258,7 +258,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.9.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.10.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -1272,6 +1272,21 @@ await test('Mobile: starts with collapsed panel, drawer with backdrop, no overfl
   check(start.collapsed && start.aria === 'false', `Panel collapsed: ${JSON.stringify(start)}`);
   check(start.panelWidth < 2 && !start.backdropShown, `Panel closed, no backdrop: ${JSON.stringify(start)}`);
   check(start.scrollW <= start.innerW && start.stageW === start.innerW, `No overflow, stage full width: ${JSON.stringify(start)}`);
+  const emptyBox = await mobState(() => {
+    const es = document.getElementById('empty-state');
+    const r = es.getBoundingClientRect();
+    const btn = document.getElementById('btn-empty-add').getBoundingClientRect();
+    return {
+      top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom),
+      innerW: window.innerWidth, innerH: window.innerHeight,
+      scrollH: es.scrollHeight, clientH: es.clientHeight,
+      btnTop: Math.round(btn.top), btnBottom: Math.round(btn.bottom), btnW: Math.round(btn.width), btnH: Math.round(btn.height),
+      stageH: document.getElementById('stage').clientHeight,
+    };
+  });
+  check(emptyBox.left <= 0.5 && emptyBox.right >= emptyBox.innerW - 0.5 && emptyBox.bottom >= emptyBox.innerH - 0.5 && emptyBox.top >= 44 && emptyBox.top <= 60, `Empty state covers the stage area: ${JSON.stringify(emptyBox)}`);
+  check(emptyBox.btnTop >= 0 && emptyBox.btnBottom <= emptyBox.innerH - 12 && emptyBox.btnH >= 38 && emptyBox.btnW >= 100, `Select photos button fully visible without scrolling: ${JSON.stringify(emptyBox)}`);
+  check(emptyBox.scrollH <= emptyBox.clientH, `No inner scrolling in the empty state: ${JSON.stringify(emptyBox)}`);
   check(start.mobileHint !== 'none', 'Phone hint visible in the empty state');
   check(start.viewport.includes('viewport-fit=cover'), `Viewport-Meta: ${start.viewport}`);
   check(start.manifest === './manifest.webmanifest' && start.appleIcon === './icons/apple-touch-icon.png' && start.themeColor === '#0f0f13', `Manifest/Theme: ${JSON.stringify(start)}`);
