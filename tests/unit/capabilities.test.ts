@@ -17,7 +17,6 @@ const exportSettings: ExportSettings = { ...DEFAULT_SETTINGS.export };
 interface CapOverrides {
   supported?: ProfileId[];
   alphaCapable?: ProfileId[];
-  recorderMime?: string | null;
 }
 
 function makeCaps(over: CapOverrides = {}): ExportCapabilities {
@@ -27,7 +26,6 @@ function makeCaps(over: CapOverrides = {}): ExportCapabilities {
   const alphaCapable = new Set<ProfileId>(over.alphaCapable ?? ['webm-vp9', 'webm-vp8']);
   return {
     webcodecs: true,
-    recorderMime: over.recorderMime === undefined ? 'video/webm;codecs=vp9' : over.recorderMime,
     checkedAt: { width: 1920, height: 1080, fps: 30 },
     profiles: PROFILE_DEFINITIONS.map((d) => ({
       ...d,
@@ -127,7 +125,7 @@ describe('export plan resolution', () => {
   });
 
   it('auto without any supported profile blocks the export', () => {
-    const caps = makeCaps({ supported: [], alphaCapable: [], recorderMime: null });
+    const caps = makeCaps({ supported: [], alphaCapable: [] });
     const plan = resolveExportPlan({ ...exportSettings }, caps, true, 10);
     expect(plan.blockingReason).toMatch(/neither WebCodecs nor MediaRecorder/);
     expect(plan.hintLevel).toBe('error');

@@ -10,7 +10,7 @@
  */
 import type { LayoutMode, LayoutSettings } from '../types';
 import { clamp, hashSeed, mulberry32 } from '../util/math';
-import { buildMotionCards, isMotionMode, type MotionExtent } from './motion';
+import { DEFAULT_MOTION_VIEW, buildMotionCards, isMotionMode, type MotionExtent, type MotionView } from './motion';
 
 /** Base world height of a card with scale 1 (before aspect ratio is applied). */
 export const CARD_HEIGHT = 1.7;
@@ -56,7 +56,7 @@ export function cardZ(index: number, spacing: number): number {
   return -spacing * (index + 0.5);
 }
 
-export function computeLayout(count: number, s: LayoutSettings): LayoutResult {
+export function computeLayout(count: number, s: LayoutSettings, view: MotionView = DEFAULT_MOTION_VIEW): LayoutResult {
   const n = Math.max(0, Math.floor(count));
   const spacing = Math.max(0.5, s.spacing);
   const spreadX = Math.max(0.2, s.spreadX);
@@ -77,7 +77,7 @@ export function computeLayout(count: number, s: LayoutSettings): LayoutResult {
   const seed = s.seed >>> 0;
 
   if (isMotionMode(s.mode)) {
-    const built = buildMotionCards(s.mode, n, s, seed, scaleLo, scaleHi);
+    const built = buildMotionCards(s.mode, n, s, seed, scaleLo, scaleHi, view);
     return {
       mode: s.mode,
       cards: built.cards,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from 'vitest';
-import { clamp, hashSeed, lerp, mod, mulberry32, smoothstep } from '../../src/util/math';
+import { clamp, hashSeed, mod, mulberry32, smoothstep } from '../../src/util/math';
 
 describe('math helpers', () => {
   it('mulberry32 is deterministic for the same seed and differs for other seeds', () => {
@@ -25,10 +25,9 @@ describe('math helpers', () => {
     expect(hashSeed(-5, 999999)).toBeLessThanOrEqual(0xffffffff);
   });
 
-  it('clamp / lerp / smoothstep / mod behave as specified', () => {
+  it('clamp / smoothstep / mod behave as specified', () => {
     expect(clamp(5, 0, 3)).toBe(3);
     expect(clamp(-1, 0, 3)).toBe(0);
-    expect(lerp(10, 20, 0.25)).toBe(12.5);
     expect(smoothstep(0, 1, 0)).toBe(0);
     expect(smoothstep(0, 1, 0.5)).toBe(0.5);
     expect(smoothstep(0, 1, 1)).toBe(1);

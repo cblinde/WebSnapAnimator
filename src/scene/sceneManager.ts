@@ -561,6 +561,3 @@ export class SceneManager {
     this.renderer.dispose();
   }
 }
-
-export { CARD_HEIGHT };
-export type { FrameSettings };

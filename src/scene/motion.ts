@@ -13,13 +13,13 @@
  *  - pile:     the camera looks down at a heap; photos fly in one after another
  *              from the side, tumble and land on the heap; then the heap fades
  *              out and the cycle starts again.
- *  - orbit:    photos float in a loose cloud facing outward; the camera circles
- *              the cloud once per loop.
+ *  - orbit:    photos float in a loose cloud and turn to face the camera; the
+ *              camera circles the cloud once per loop.
  *  - carousel: photos stand on a round, tiered rack that turns once per loop
- *              in front of the camera (fronts face outward, back side is culled).
+ *              in front of the camera; every card turns its front to the lens.
  *  - bloom:    the photos form a tight cluster in the middle, burst out into a
- *              ball of cards facing outward and gather back in, like a
- *              heartbeat; the camera stays in front of the cluster.
+ *              ball of cards (turned slightly outward) and gather back in, like
+ *              a heartbeat; the camera stays in front of the cluster.
  *  - wave:     the photos float on a sheet in front of the camera; a travelling
  *              wave runs across the sheet so the cards bob up and down and in
  *              depth, leaning with the wave.
@@ -40,7 +40,7 @@
  *              gently tumbles.
  */
 import type { LayoutMode, LayoutSettings } from '../types';
-import { hashSeed, mod, mulberry32, smoothstep } from '../util/math';
+import { clamp, hashSeed, mod, mulberry32, smoothstep } from '../util/math';
 import { CARD_HEIGHT, CARD_RADIUS, type CardPlacement, type LayoutResult } from './layoutEngine';
 
 export type MotionMode = 'rain' | 'pile' | 'orbit' | 'carousel' | 'bloom' | 'wave' | 'warp' | 'flipbook' | 'vortex' | 'ferris' | 'drift';
@@ -49,6 +49,48 @@ export const MOTION_MODES: readonly MotionMode[] = ['rain', 'pile', 'orbit', 'ca
 
 export function isMotionMode(mode: LayoutMode): mode is MotionMode {
   return mode === 'rain' || mode === 'pile' || mode === 'orbit' || mode === 'carousel' || mode === 'bloom' || mode === 'wave' || mode === 'warp' || mode === 'flipbook' || mode === 'vortex' || mode === 'ferris' || mode === 'drift';
+}
+
+/** View the motion layout is framed for (video aspect and vertical field of view in degrees). */
+export interface MotionView {
+  aspect: number;
+  fov: number;
+}
+
+/** Reference view the camera distances were tuned for (landscape 16:9, 50° FOV). */
+export const DEFAULT_MOTION_VIEW: MotionView = { aspect: 16 / 9, fov: 50 };
+
+/** Share of the visible width and height a motion layout may fill (leaves a small border). */
+const FIT_WIDTH = 0.965;
+const FIT_HEIGHT = 0.9;
+
+function viewTangents(view: MotionView): { hTan: number; vTan: number; aspect: number } {
+  const vTan = Math.tan((clamp(view.fov, 10, 120) * Math.PI) / 360);
+  const aspect = clamp(view.aspect, 0.2, 5);
+  return { hTan: vTan * aspect, vTan, aspect };
+}
+
+/** Smallest camera distance at which a half width and half height fit the view. */
+function fitDistance(halfW: number, halfH: number, view: MotionView, margin: number): number {
+  const { hTan, vTan } = viewTangents(view);
+  return Math.max(halfW / (hTan * FIT_WIDTH), halfH / (vTan * FIT_HEIGHT)) + margin;
+}
+
+/** Factor >= 1 that keeps a 16:9 / 50° tuned distance large enough for a narrower view. */
+function viewScale(view: MotionView): number {
+  const { hTan, vTan } = viewTangents(view);
+  const refVTan = Math.tan((DEFAULT_MOTION_VIEW.fov * Math.PI) / 360);
+  const refHTan = refVTan * DEFAULT_MOTION_VIEW.aspect;
+  return Math.max(1, refHTan / hTan, refVTan / vTan);
+}
+
+/** Phase of the orbit circle for a seed; shared with CameraRig so Orbit cards face the camera. */
+export function orbitPhase(seed: number): number {
+  const rng = mulberry32(hashSeed(seed >>> 0, 0xca3e1a));
+  rng();
+  rng();
+  rng();
+  return rng() * TAU;
 }
 
 /** Geometry derived by the layout for the motion modes (used by the camera rig). */
@@ -82,6 +124,11 @@ const PILE_LAYER = 0.07;
 const WARP_FAR = 24;
 /** Warp: share of the depth the cards cover; the last bit before the lens is the fade-out zone. */
 const WARP_TRAVEL = 0.985;
+/** Flipbook: phase offset, flip-up length, start of the flip-away and active window (in slot units). */
+const FLIPBOOK_START = 0.6;
+const FLIPBOOK_UP = 0.5;
+const FLIPBOOK_OUT = 1.0;
+const FLIPBOOK_ACTIVE = 1.15;
 
 // Separate random streams for layout (tag ...01) and motion (tag ...02) so the
 // phases of a card are independent of its placement but still deterministic.
@@ -140,8 +187,10 @@ export function buildMotionCards(
   seed: number,
   scaleLo: number,
   scaleHi: number,
+  view: MotionView = DEFAULT_MOTION_VIEW,
 ): BuiltMotion {
   const cards: CardPlacement[] = [];
+  const { hTan } = viewTangents(view);
   const rand = (rng: () => number): number => scaleLo + (scaleHi - scaleLo) * rng();
 
   if (mode === 'rain') {
@@ -151,8 +200,9 @@ export function buildMotionCards(
       const rng = mulberry32(hashSeed(seed, i, TAG_RAIN_LAYOUT));
       const scale = rand(rng);
       const z = -(depthNear + Math.pow(rng(), 0.8) * depthSpan);
-      // Lanes widen with depth so the rain fills the whole frame like a volume.
-      const laneHalf = Math.max(1.4, 0.7 * Math.abs(z));
+      // Lanes widen with depth so the rain fills the whole frame like a volume;
+      // the lane width follows the visible width of the chosen video aspect.
+      const laneHalf = Math.max(0.5, Math.abs(z) * hTan * 0.85);
       const x = (rng() * 2 - 1) * laneHalf;
       const phase = rng();
       const rx = (rng() * 2 - 1) * 0.2;
@@ -228,7 +278,7 @@ export function buildMotionCards(
     return {
       cards,
       extent: {
-        radius: 1.55 * Math.max(rx, rz) + 3.6,
+        radius: (1.55 * Math.max(rx, rz) + 3.6) * viewScale(view),
         height: ry,
         camHeight: 0.6 + ry * 0.35,
         camDistance: 0,
@@ -251,9 +301,10 @@ export function buildMotionCards(
       const dx = ring * Math.cos(ang);
       const dy = up * 0.78;
       const dz = ring * Math.sin(ang);
-      // Face outward from the centre (front normal points away from the middle).
-      const ry = Math.atan2(dx, dz) + (rng() * 2 - 1) * 0.2;
-      const rx = -Math.asin(Math.max(-1, Math.min(1, dy))) + (rng() * 2 - 1) * 0.15;
+      // Mostly towards the camera, turned a little outward (at most ~75° away
+      // from the lens), so the front stays visible with the default hidden back.
+      const ry = 0.35 * Math.atan2(dx, dz) + (rng() * 2 - 1) * 0.2;
+      const rx = -0.3 * Math.asin(clamp(dy, -1, 1)) + (rng() * 2 - 1) * 0.15;
       const rz = (rng() * 2 - 1) * 0.5;
       cards.push({ x: dx, y: dy, z: dz, rx, ry, rz, scale });
     }
@@ -263,7 +314,8 @@ export function buildMotionCards(
         radius: burst,
         height: burst * 0.78,
         camHeight: burst * 0.1,
-        camDistance: burst * 1.9 + 3.2,
+        // The pulse adds up to 10 % jitter to the burst radius.
+        camDistance: fitDistance(burst * 1.1, burst * 0.78 * 1.1, view, 3.2),
       },
     };
   }
@@ -293,15 +345,17 @@ export function buildMotionCards(
         radius: halfW,
         height: halfH,
         camHeight: 0,
-        // Fit the whole sheet into the view (the larger of width and height wins).
-        camDistance: Math.max(halfW / 0.8, halfH / 0.42) + 1.4,
+        // Fit the whole sheet into the view of the chosen aspect and field of view.
+        camDistance: fitDistance(halfW, halfH, view, 1.4),
       },
     };
   }
 
   if (mode === 'warp') {
     // Lanes around the view axis; base.z holds the travel phase (0..1), not a depth.
-    const laneX = s.spreadX * 1.25 + 1.2;
+    // Narrower video aspects get narrower lanes so the cards start inside the frame.
+    const laneNarrow = clamp(view.aspect / DEFAULT_MOTION_VIEW.aspect, 0.5, 1);
+    const laneX = (s.spreadX * 1.25 + 1.2) * laneNarrow;
     const laneY = s.spreadY * 1.25 + 0.8;
     for (let i = 0; i < n; i++) {
       const rng = mulberry32(hashSeed(seed, i, TAG_WARP_LAYOUT));
@@ -331,7 +385,7 @@ export function buildMotionCards(
     }
     return {
       cards,
-      extent: { radius: 1.2, height: 1.0, camHeight: 0, camDistance: 4.6 },
+      extent: { radius: 1.2, height: 1.0, camHeight: 0, camDistance: Math.max(4.6, fitDistance(1.8, 0.95, view, 1.2)) },
     };
   }
 
@@ -354,7 +408,7 @@ export function buildMotionCards(
         radius: topR,
         height: Math.max(2.4, s.spreadY * 1.35),
         camHeight: 0,
-        camDistance: Math.max(Math.max(2.4, s.spreadY * 1.35) / 0.42, topR / 0.8) + 2.2,
+        camDistance: fitDistance(topR, Math.max(2.4, s.spreadY * 1.35), view, 2.2),
       },
     };
   }
@@ -381,7 +435,7 @@ export function buildMotionCards(
         radius: halfW,
         height: halfH,
         camHeight: 0,
-        camDistance: Math.max(halfW / 0.8, halfH / 0.42) + 1.2,
+        camDistance: fitDistance(halfW, halfH, view, 1.2),
       },
     };
   }
@@ -408,7 +462,7 @@ export function buildMotionCards(
         radius: halfX + 1.4,
         height: halfY + 1.6,
         camHeight: 0,
-        camDistance: Math.max((halfX + 1.4) / 0.8, (halfY + 1.6) / 0.42) + 1.4,
+        camDistance: fitDistance(halfX + 1.4, halfY + 1.6, view, 1.4),
       },
     };
   }
@@ -437,7 +491,8 @@ export function buildMotionCards(
       radius: ringR,
       height: halfHeight,
       camHeight: 0,
-      camDistance: Math.max(5.2, 2.15 * (halfHeight + 1.5)),
+      // The rack (ring plus the cards standing on it) must fit the chosen view.
+      camDistance: Math.max(5.2, fitDistance(ringR + CARD_HEIGHT * scaleHi * 0.9, halfHeight, view, 1.2)),
     },
   };
 }
@@ -525,8 +580,14 @@ export function motionCardPose(layout: LayoutResult, index: number, u: number): 
   }
 
   if (layout.mode === 'orbit') {
-    // Static cloud: the camera does the moving (see CameraRig).
-    return { x: base.x, y: base.y, z: base.z, rx: base.rx, ry: base.ry, rz: base.rz, opacity: 1 };
+    // Static cloud: the camera circles it (see CameraRig). Each card turns its
+    // front to the camera position, so no card hides its back while the camera
+    // passes (the camera phase comes from the same seed helper as the rig).
+    const ext = layout.extent;
+    if (!ext) return { x: base.x, y: base.y, z: base.z, rx: base.rx, ry: base.ry, rz: base.rz, opacity: 1 };
+    const ang = TAU * w + orbitPhase(seed);
+    const ry = Math.atan2(ext.radius * Math.sin(ang) - base.x, ext.radius * Math.cos(ang) - base.z);
+    return { x: base.x, y: base.y, z: base.z, rx: base.rx, ry, rz: base.rz, opacity: 1 };
   }
 
   if (layout.mode === 'bloom') {
@@ -588,17 +649,20 @@ export function motionCardPose(layout: LayoutResult, index: number, u: number): 
   }
 
   if (layout.mode === 'flipbook') {
-    // Each card owns one slot of the loop: delta = 0..1 means "on screen", >= 1 means "waiting".
-    const delta = mod(w * n - index, n);
-    if (delta >= 1) {
+    // Each card owns one slot of the loop (one slot per card, length 1) but stays
+    // on screen a little longer than one slot, so the next card already flips up
+    // while the current one flips away: there is no empty frame at a handover.
+    // The phase offset puts card 0 upright at u = 0 (the first frame is not blank).
+    const delta = mod(w * n - index + FLIPBOOK_START, n);
+    if (delta >= FLIPBOOK_ACTIVE) {
       // Waiting behind the spot: lying flat, hidden.
       return { x: 0, y: 0, z: 0, rx: Math.PI / 2, ry: base.ry, rz: base.rz, opacity: 0 };
     }
-    // 0..0.5: flip up from edge-on to upright; 0.5..0.85: hold; 0.85..1: flip away upwards.
+    // 0..0.5: flip up from edge-on to upright; 0.5..1.0: hold; 1.0..1.15: flip away upwards.
     let rx: number;
-    if (delta < 0.5) rx = -(Math.PI / 2) * (1 - easeOutCubic(delta / 0.5));
-    else if (delta < 0.85) rx = 0;
-    else rx = (Math.PI / 2) * easeInOutCubic((delta - 0.85) / 0.15);
+    if (delta < FLIPBOOK_UP) rx = -(Math.PI / 2) * (1 - easeOutCubic(delta / FLIPBOOK_UP));
+    else if (delta < FLIPBOOK_OUT) rx = 0;
+    else rx = (Math.PI / 2) * easeInOutCubic((delta - FLIPBOOK_OUT) / (FLIPBOOK_ACTIVE - FLIPBOOK_OUT));
     return { x: 0, y: 0, z: 0, rx, ry: base.ry, rz: base.rz, opacity: 1 };
   }
 
@@ -671,18 +735,23 @@ export function motionCardPose(layout: LayoutResult, index: number, u: number): 
     };
   }
 
-  // carousel: the whole rack turns once per loop around the Y axis.
+  // carousel: the whole rack turns once per loop around the Y axis. Every card
+  // turns its front to the camera, so cards on the far side stay visible with
+  // the default hidden back (no empty frame with only one or two photos).
   const rng = mulberry32(hashSeed(seed, index, TAG_CAROUSEL_MOTION));
   const flutterPhase = rng();
   const angle = Math.atan2(base.x, base.z) + TAU * w;
   const r = Math.hypot(base.x, base.z);
+  const x = r * Math.sin(angle);
+  const z = r * Math.cos(angle);
+  const camZ = (layout.extent?.radius ?? 0) + (layout.extent?.camDistance ?? 8);
   const rz = base.rz + 0.04 * Math.sin(TAU * w + flutterPhase * TAU);
   return {
-    x: r * Math.sin(angle),
+    x,
     y: base.y,
-    z: r * Math.cos(angle),
+    z,
     rx: base.rx,
-    ry: base.ry + TAU * w,
+    ry: Math.atan2(-x, camZ - z),
     rz,
     opacity: 1,
   };

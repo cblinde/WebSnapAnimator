@@ -15,10 +15,37 @@ import { flightDuration, isLoopingMode, type CameraSettings, type LayoutMode } f
 import { clamp, hashSeed, mod, mulberry32 } from '../util/math';
 import type { LayoutResult } from './layoutEngine';
 import { MAX_SWAY_X, MAX_SWAY_Y } from './layoutEngine';
-import { isMotionMode, type MotionExtent } from './motion';
+import { isMotionMode, orbitPhase, type MotionExtent, type MotionMode } from './motion';
 
 /** Share of the lateral drift that tilts the view direction (0 = straight ahead, 1 = full tangent). */
 const SWAY_LEAN = 0.25;
+
+/** Camera motion of a motion mode with a fixed camera in front of the scene, looking at its centre. */
+interface FrontCamera {
+  /** Lateral sway amplitude as a share of the sway range. */
+  swayX: number;
+  /** Vertical sway amplitude as a share of the sway range. */
+  swayY: number;
+  /** Depth sway amplitude as a share of the sway range (cosine). */
+  swayZ: number;
+  /** Roll amplitude as a share of the roll setting. */
+  roll: number;
+  /** Optional slow push and pull along Z (share of the wobble radius, wave only). */
+  push?: boolean;
+  /** Start the camera in front of the ring radius (carousel: the rack has its own radius). */
+  ring?: boolean;
+}
+
+/** Front-camera modes: bloom, wave, flipbook, vortex, ferris, drift and carousel. */
+const FRONT_CAMERAS: Record<'bloom' | 'wave' | 'flipbook' | 'vortex' | 'ferris' | 'drift' | 'carousel', FrontCamera> = {
+  bloom: { swayX: 0.25, swayY: 0.15, swayZ: 0.1, roll: 0.4 },
+  wave: { swayX: 0.2, swayY: 0.15, swayZ: 0, roll: 0.45, push: true },
+  flipbook: { swayX: 0.2, swayY: 0.12, swayZ: 0.08, roll: 0.35 },
+  vortex: { swayX: 0.2, swayY: 0.12, swayZ: 0.08, roll: 0.45 },
+  ferris: { swayX: 0.2, swayY: 0.12, swayZ: 0.08, roll: 0.4 },
+  drift: { swayX: 0.25, swayY: 0.15, swayZ: 0.1, roll: 0.4 },
+  carousel: { swayX: 0.3, swayY: 0.2, swayZ: 0.12, roll: 0.5, ring: true },
+};
 
 export interface CameraPose {
   position: THREE.Vector3;
@@ -59,7 +86,7 @@ export class CameraRig {
     this.phaseX = rng() * Math.PI * 2;
     this.phaseY = rng() * Math.PI * 2;
     this.rollPhase = rng() * Math.PI * 2;
-    this.orbitPhase = rng() * Math.PI * 2;
+    this.orbitPhase = orbitPhase(seed >>> 0);
 
     const sway = clamp(camera.sway, 0, 1);
     this.swayX = layout.spreadX * MAX_SWAY_X * sway;
@@ -121,120 +148,68 @@ export class CameraRig {
     const ext = this.motionExtent;
     const theta = 2 * Math.PI * u;
     const lookAhead = Math.max(0.5, this.settings?.lookAhead ?? 4);
-    let position: THREE.Vector3;
-    let target: THREE.Vector3;
-    let roll: number;
-    if (this.mode === 'rain') {
-      // Still camera in front of the falling photos, just a soft breathing drift.
-      position = new THREE.Vector3(
-        this.swayX * 0.45 * Math.sin(theta + this.phaseX),
-        this.swayY * 0.45 * Math.sin(theta + this.phaseY),
-        0,
-      );
-      target = new THREE.Vector3(
-        position.x + this.swayX * 0.08 * Math.cos(theta + this.phaseX),
-        position.y + this.swayY * 0.08 * Math.cos(theta + this.phaseY),
+    const sx = this.swayX;
+    const sy = this.swayY;
+    const rollAt = (amp: number): number => this.rollAmp * amp * Math.sin(theta + this.rollPhase);
+    // Still camera looking down -Z: soft breathing drift plus a slight sway lean.
+    const still = (ax: number, ay: number, rollAmp: number): CameraPose => {
+      const position = new THREE.Vector3(sx * ax * Math.sin(theta + this.phaseX), sy * ay * Math.sin(theta + this.phaseY), 0);
+      const target = new THREE.Vector3(
+        position.x + sx * 0.08 * Math.cos(theta + this.phaseX),
+        position.y + sy * 0.08 * Math.cos(theta + this.phaseY),
         -lookAhead,
       );
-      roll = this.rollAmp * 0.6 * Math.sin(theta + this.rollPhase);
-    } else if (this.mode === 'pile') {
-      // Top view: camera above the heap, tilted a little towards the viewer.
-      position = new THREE.Vector3(
-        this.swayX * 0.3 * Math.sin(theta + this.phaseX),
-        ext.camHeight + this.swayY * 0.1 * Math.sin(theta + this.phaseY),
-        ext.camDistance + this.swayX * 0.18 * Math.cos(theta + this.phaseX),
-      );
-      target = new THREE.Vector3(0, 0.35, 0);
-      roll = this.rollAmp * 0.35 * Math.sin(theta + this.rollPhase);
-    } else if (this.mode === 'orbit') {
-      // Camera circles the static cloud once per loop.
-      const ang = theta + this.orbitPhase;
-      const r = ext.radius + this.swayX * 0.45 * Math.sin(2 * theta + this.phaseX);
-      position = new THREE.Vector3(
-        r * Math.sin(ang),
-        ext.camHeight + this.swayY * 0.6 * Math.sin(theta + this.phaseY),
-        r * Math.cos(ang),
-      );
-      target = new THREE.Vector3(0, 0.15, 0);
-      roll = this.rollAmp * 0.7 * Math.sin(theta + this.rollPhase);
-    } else if (this.mode === 'warp') {
-      // Static camera looking down -Z while the photos rush towards and past it.
-      position = new THREE.Vector3(
-        this.swayX * 0.3 * Math.sin(theta + this.phaseX),
-        this.swayY * 0.3 * Math.sin(theta + this.phaseY),
-        0,
-      );
-      target = new THREE.Vector3(
-        position.x + this.swayX * 0.08 * Math.cos(theta + this.phaseX),
-        position.y + this.swayY * 0.08 * Math.cos(theta + this.phaseY),
-        -lookAhead,
-      );
-      roll = this.rollAmp * 0.5 * Math.sin(theta + this.rollPhase);
-    } else if (this.mode === 'bloom') {
-      // Fixed camera in front of the bursting cluster, looking at its centre.
-      position = new THREE.Vector3(
-        this.swayX * 0.25 * Math.sin(theta + this.phaseX),
-        ext.camHeight + this.swayY * 0.15 * Math.sin(theta + this.phaseY),
-        ext.camDistance + this.swayX * 0.1 * Math.cos(theta + this.phaseX),
-      );
-      target = new THREE.Vector3(0, 0, 0);
-      roll = this.rollAmp * 0.4 * Math.sin(theta + this.rollPhase);
-    } else if (this.mode === 'wave') {
-      // Fixed camera in front of the rippling sheet, with a gentle push and pull.
-      position = new THREE.Vector3(
-        this.swayX * 0.2 * Math.sin(theta + this.phaseX),
-        this.swayY * 0.15 * Math.sin(theta + this.phaseY),
-        ext.camDistance + Math.min(1.2, ext.radius * 0.04) * Math.cos(theta),
-      );
-      target = new THREE.Vector3(0, 0, 0);
-      roll = this.rollAmp * 0.45 * Math.sin(theta + this.rollPhase);
-    } else if (this.mode === 'flipbook') {
-      // Fixed camera straight in front of the flipbook spot.
-      position = new THREE.Vector3(
-        this.swayX * 0.2 * Math.sin(theta + this.phaseX),
-        this.swayY * 0.12 * Math.sin(theta + this.phaseY),
-        ext.camDistance + this.swayX * 0.08 * Math.cos(theta + this.phaseX),
-      );
-      target = new THREE.Vector3(0, 0, 0);
-      roll = this.rollAmp * 0.35 * Math.sin(theta + this.rollPhase);
-    } else if (this.mode === 'vortex') {
-      // Fixed camera in front of the funnel, looking at its middle.
-      position = new THREE.Vector3(
-        this.swayX * 0.2 * Math.sin(theta + this.phaseX),
-        this.swayY * 0.12 * Math.sin(theta + this.phaseY),
-        ext.camDistance + this.swayX * 0.08 * Math.cos(theta + this.phaseX),
-      );
-      target = new THREE.Vector3(0, 0, 0);
-      roll = this.rollAmp * 0.45 * Math.sin(theta + this.rollPhase);
-    } else if (this.mode === 'ferris') {
-      // Fixed camera in front of the wheels, looking at their middle.
-      position = new THREE.Vector3(
-        this.swayX * 0.2 * Math.sin(theta + this.phaseX),
-        this.swayY * 0.12 * Math.sin(theta + this.phaseY),
-        ext.camDistance + this.swayX * 0.08 * Math.cos(theta + this.phaseX),
-      );
-      target = new THREE.Vector3(0, 0, 0);
-      roll = this.rollAmp * 0.4 * Math.sin(theta + this.rollPhase);
-    } else if (this.mode === 'drift') {
-      // Fixed camera in front of the floating cloud, looking at its middle.
-      position = new THREE.Vector3(
-        this.swayX * 0.25 * Math.sin(theta + this.phaseX),
-        this.swayY * 0.15 * Math.sin(theta + this.phaseY),
-        ext.camDistance + this.swayX * 0.1 * Math.cos(theta + this.phaseX),
-      );
-      target = new THREE.Vector3(0, 0, 0);
-      roll = this.rollAmp * 0.4 * Math.sin(theta + this.rollPhase);
-    } else {
-      // Carousel: fixed camera in front of the turning rack.
-      position = new THREE.Vector3(
-        this.swayX * 0.3 * Math.sin(theta + this.phaseX),
-        this.swayY * 0.2 * Math.sin(theta + this.phaseY),
-        ext.radius + ext.camDistance + this.swayX * 0.12 * Math.sin(theta + this.phaseX),
-      );
-      target = new THREE.Vector3(0, 0, 0);
-      roll = this.rollAmp * 0.5 * Math.sin(theta + this.rollPhase);
+      return { position, target, roll: rollAt(rollAmp) };
+    };
+
+    const mode = this.mode as MotionMode;
+    switch (mode) {
+      case 'rain':
+        // Still camera in front of the falling photos, just a soft breathing drift.
+        return still(0.45, 0.45, 0.6);
+      case 'warp':
+        // Static camera looking down -Z while the photos rush towards and past it.
+        return still(0.3, 0.3, 0.5);
+      case 'pile': {
+        // Top view: camera above the heap, tilted a little towards the viewer.
+        const position = new THREE.Vector3(
+          sx * 0.3 * Math.sin(theta + this.phaseX),
+          ext.camHeight + sy * 0.1 * Math.sin(theta + this.phaseY),
+          ext.camDistance + sx * 0.18 * Math.cos(theta + this.phaseX),
+        );
+        return { position, target: new THREE.Vector3(0, 0.35, 0), roll: rollAt(0.35) };
+      }
+      case 'orbit': {
+        // Camera circles the static cloud once per loop.
+        const ang = theta + this.orbitPhase;
+        const r = ext.radius + sx * 0.45 * Math.sin(2 * theta + this.phaseX);
+        const position = new THREE.Vector3(r * Math.sin(ang), ext.camHeight + sy * 0.6 * Math.sin(theta + this.phaseY), r * Math.cos(ang));
+        return { position, target: new THREE.Vector3(0, 0.15, 0), roll: rollAt(0.7) };
+      }
+      case 'bloom':
+      case 'wave':
+      case 'flipbook':
+      case 'vortex':
+      case 'ferris':
+      case 'drift':
+      case 'carousel': {
+        // Fixed camera in front of the scene, looking at its centre. The scene is
+        // fitted to the view by the layout (extent.camDistance).
+        const spec = FRONT_CAMERAS[mode];
+        const push = spec.push ? Math.min(1.2, ext.radius * 0.04) * Math.cos(theta) : 0;
+        const position = new THREE.Vector3(
+          sx * spec.swayX * Math.sin(theta + this.phaseX),
+          ext.camHeight + sy * spec.swayY * Math.sin(theta + this.phaseY),
+          (spec.ring ? ext.radius : 0) + ext.camDistance + push + sx * spec.swayZ * Math.cos(theta + this.phaseX),
+        );
+        return { position, target: new THREE.Vector3(0, 0, 0), roll: rollAt(spec.roll) };
+      }
+      default: {
+        // Exhaustive: a new motion mode must be added here, it cannot fall through.
+        const unreachable: never = mode;
+        return unreachable;
+      }
     }
-    return { position, target, roll };
   }
 
   getPose(time: number): CameraPose {

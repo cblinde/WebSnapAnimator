@@ -52,7 +52,7 @@ function copyRecursive(src, dest) {
 function run(cmd, args, opts = {}) {
   const res = spawnSync(cmd, args, { encoding: 'utf8', ...opts });
   if (res.status !== 0) {
-    console.error(`FEHLER: ${cmd} ${args.join(' ')}\n${res.stderr || res.stdout}`);
+    console.error(`ERROR: ${cmd} ${args.join(' ')}\n${res.stderr || res.stdout}`);
     process.exit(1);
   }
   return res;

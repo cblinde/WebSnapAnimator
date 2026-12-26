@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { CameraRig } from '../../src/scene/cameraRig';
 import { CARD_RADIUS, computeLayout, type LayoutResult } from '../../src/scene/layoutEngine';
-import { MOTION_MODES, isMotionMode, motionCardPose } from '../../src/scene/motion';
+import { MOTION_MODES, isMotionMode, motionCardPose, type MotionView } from '../../src/scene/motion';
 import { DEFAULT_SETTINGS, isLoopingMode, type CameraSettings, type LayoutMode, type LayoutSettings } from '../../src/types';
 import { smoothstep } from '../../src/util/math';
 
 const baseLayout: LayoutSettings = { ...DEFAULT_SETTINGS.layout };
 const baseCamera: CameraSettings = { ...DEFAULT_SETTINGS.camera };
 
-function makeLayout(mode: LayoutMode, count: number, layout: Partial<LayoutSettings> = {}): LayoutResult {
-  return computeLayout(count, { ...baseLayout, ...layout, mode });
+function makeLayout(mode: LayoutMode, count: number, layout: Partial<LayoutSettings> = {}, view?: MotionView): LayoutResult {
+  return computeLayout(count, { ...baseLayout, ...layout, mode }, view);
 }
 
 function makeRig(layout: LayoutResult, camera: Partial<CameraSettings> = {}, seed = 4711): CameraRig {
@@ -162,7 +163,7 @@ describe('motion modes', () => {
     expect(motionCardPose(layout, 3, 0).opacity).toBe(0);
   });
 
-  it('orbit: camera circles the static cloud once per loop and cards face outward', () => {
+  it('orbit: camera circles the static cloud once per loop and cards turn their front to the camera', () => {
     const layout = makeLayout('orbit', 16);
     const rig = makeRig(layout, { sway: 0.6, roll: 4 });
     const R = layout.extent!.radius;
@@ -180,17 +181,23 @@ describe('motion modes', () => {
     // Camera looks at the cloud centre.
     const target = rig.getPose(4).target;
     expect(Math.hypot(target.x, target.z)).toBeLessThan(0.01);
-    // Cards are static and face outward: normal (sin ry, 0, cos ry) points away from the centre.
+    // Cards keep their spot and turn their front towards the circling camera, so
+    // the default hidden back never hides them.
     const card = layout.cards[3];
-    const pose = motionCardPose(layout, 3, 0.37);
-    expect(pose.x).toBeCloseTo(card.x, 12);
-    expect(pose.y).toBeCloseTo(card.y, 12);
-    expect(pose.opacity).toBe(1);
-    const nrm = { x: Math.sin(card.ry), z: Math.cos(card.ry) };
-    expect(nrm.x * card.x + nrm.z * card.z).toBeGreaterThan(0);
+    for (const u of [0, 0.2, 0.37, 0.5, 0.8]) {
+      const pose = motionCardPose(layout, 3, u);
+      expect(pose.x).toBeCloseTo(card.x, 12);
+      expect(pose.y).toBeCloseTo(card.y, 12);
+      expect(pose.opacity).toBe(1);
+      const cam = rig.getPose(u * 14).position;
+      const nrm = { x: Math.sin(pose.ry), z: Math.cos(pose.ry) };
+      const toCam = { x: cam.x - pose.x, z: cam.z - pose.z };
+      const len = Math.hypot(toCam.x, toCam.z);
+      expect(nrm.x * toCam.x + nrm.z * toCam.z).toBeGreaterThan(0.9 * len);
+    }
   });
 
-  it('carousel: cards turn once per loop on a ring and always face outward', () => {
+  it('carousel: cards turn once per loop on a ring and always face the camera', () => {
     const layout = makeLayout('carousel', 9);
     const R = layout.extent!.radius;
     const rig = makeRig(layout, { sway: 0.6 });
@@ -207,10 +214,13 @@ describe('motion modes', () => {
       const pose = motionCardPose(layout, 0, u);
       expect(Math.hypot(pose.x, pose.z)).toBeCloseTo(r0, 6);
       expect(pose.opacity).toBe(1);
-      // Normal (sin ry, 0, cos ry) points radially outward.
+      // Normal (sin ry, 0, cos ry) points at the camera in front of the rack, so
+      // the far side of the rack stays visible with the default hidden back.
+      const camPos = rig.getPose(u * 14).position;
       const nrm = { x: Math.sin(pose.ry), z: Math.cos(pose.ry) };
-      expect(nrm.x * pose.x + nrm.z * pose.z).toBeGreaterThan(0);
-      expect(nrm.x * pose.x + nrm.z * pose.z).toBeCloseTo(r0, 6);
+      const toCam = { x: camPos.x - pose.x, z: camPos.z - pose.z };
+      const len = Math.hypot(toCam.x, toCam.z);
+      expect(nrm.x * toCam.x + nrm.z * toCam.z).toBeGreaterThan(0.9 * len);
     }
     // A quarter loop turns the card by 90 degrees around the rack axis.
     const a = layout.cards[0];
@@ -309,10 +319,13 @@ describe('motion modes', () => {
       const start = motionCardPose(layout, i, 0);
       expect(Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z)).toBeLessThan(0.02);
       expect(end.opacity).toBe(1);
-      // The card faces outward from the centre (front normal points away from the middle).
+      // The card mostly faces the camera, turned a little outward, so its front
+      // stays visible with the default hidden back.
       const mid = motionCardPose(layout, i, 0.5);
-      const nrm = { x: Math.sin(layout.cards[i].ry), z: Math.cos(layout.cards[i].ry) };
-      expect(nrm.x * mid.x + nrm.z * mid.z).toBeGreaterThan(-0.05);
+      const nrm = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(mid.rx, mid.ry, mid.rz));
+      const toCam = new THREE.Vector3(0, layout.extent!.camHeight, layout.extent!.camDistance).sub(new THREE.Vector3(mid.x, mid.y, mid.z));
+      expect(nrm.dot(toCam)).toBeGreaterThan(0.25 * toCam.length());
+      expect(Math.cos(mid.ry)).toBeGreaterThan(0.2);
     }
     // Camera fixed in front of the cluster, looking at its centre; seamless loop.
     const rig = makeRig(layout, { sway: 0.6 });
@@ -404,7 +417,7 @@ describe('motion modes', () => {
     }
   });
 
-  it('flipbook: exactly one card is on screen at a time; it flips up, holds, flips away and the cycle wraps seamlessly', () => {
+  it('flipbook: the page flips up, holds, flips away, hands over without an empty frame and wraps seamlessly', () => {
     const n = 5;
     const layout = makeLayout('flipbook', n);
     for (const card of layout.cards) {
@@ -415,8 +428,11 @@ describe('motion modes', () => {
       expect(Math.abs(card.rz)).toBeLessThanOrEqual(0.021);
       expect(card.scale).toBeCloseTo((baseLayout.scaleMin + baseLayout.scaleMax) / 2, 9);
     }
-    for (const u of [0, 0.05, 0.1, 0.15, 0.19, 0.2, 0.33, 0.5, 0.77, 0.99]) {
-      const active: number[] = [];
+    // Dense scan: a page is always on screen, and at least one visible page is
+    // never edge-on (no blank frame at a handover, not even at u = 0).
+    for (let k = 0; k < 400; k++) {
+      const u = k / 400;
+      const visible: number[] = [];
       for (let i = 0; i < n; i++) {
         const p = motionCardPose(layout, i, u);
         expect(p.x).toBe(0);
@@ -424,29 +440,36 @@ describe('motion modes', () => {
         expect(p.z).toBe(0);
         expect(Math.abs(p.rx)).toBeLessThanOrEqual(Math.PI / 2 + 1e-9);
         expect(p.opacity === 0 || p.opacity === 1).toBe(true);
-        if (p.opacity > 0) active.push(i);
+        if (p.opacity > 0) visible.push(i);
       }
-      // Exactly one card is shown, and it is the card of the current slot (in order).
-      expect(active).toHaveLength(1);
-      expect(active[0]).toBe(Math.floor(u * n) % n);
+      expect(visible.length).toBeGreaterThanOrEqual(1);
+      expect(visible.length).toBeLessThanOrEqual(2);
+      const mostUpright = Math.min(...visible.map((i) => Math.abs(motionCardPose(layout, i, u).rx)));
+      expect(mostUpright).toBeLessThan(0.9);
     }
-    // Card 0 is active for u in [0, 0.2): t = 5u.
-    expect(motionCardPose(layout, 0, 0).rx).toBeCloseTo(-Math.PI / 2, 6); // starts edge-on
-    expect(motionCardPose(layout, 0, 0.05).rx).toBeCloseTo(-(Math.PI / 2) * (1 - 0.875), 6); // flipping up
-    expect(motionCardPose(layout, 0, 0.1).rx).toBeCloseTo(0, 9); // upright
-    expect(motionCardPose(layout, 0, 0.15).rx).toBeCloseTo(0, 9); // held
-    expect(motionCardPose(layout, 0, 0.19).rx).toBeGreaterThan(0.5); // flipping away
-    expect(motionCardPose(layout, 0, 0.2 - 1e-9).rx).toBeCloseTo(Math.PI / 2, 3);
-    // Handover: at the swap both cards are edge-on, so the change is invisible.
-    expect(motionCardPose(layout, 1, 0.2).opacity).toBe(1);
-    expect(motionCardPose(layout, 1, 0.2).rx).toBeCloseTo(-Math.PI / 2, 6);
-    // The last card ends edge-on just before the loop restarts with card 0 edge-on.
-    expect(motionCardPose(layout, 4, 0.9999999).rx).toBeCloseTo(Math.PI / 2, 3);
-    expect(motionCardPose(layout, 4, 0.9999999).opacity).toBe(1);
+    // The loop starts with card 0 upright, card 1 follows one slot (0.2) later.
+    expect(motionCardPose(layout, 0, 0).rx).toBeCloseTo(0, 9);
+    expect(motionCardPose(layout, 0, 0).opacity).toBe(1);
+    for (const i of [1, 2, 3, 4]) expect(motionCardPose(layout, i, 0).opacity).toBe(0);
+    expect(motionCardPose(layout, 1, 0.2).rx).toBeCloseTo(0, 9);
+    for (const [u, card] of [[0.4, 2], [0.6, 3], [0.8, 4], [0.999, 0]] as const) {
+      const active = [0, 1, 2, 3, 4].filter((i) => motionCardPose(layout, i, u).opacity > 0);
+      expect(active).toContain(card);
+    }
+    // Flip away: card 0 is upright at u = 0.05, turns away after u = 0.08 and is gone at u = 0.12.
+    expect(motionCardPose(layout, 0, 0.05).rx).toBeCloseTo(0, 9);
+    expect(motionCardPose(layout, 0, 0.08).rx).toBeCloseTo(0, 6);
+    expect(motionCardPose(layout, 0, 0.1).rx).toBeGreaterThan(0.5);
+    expect(motionCardPose(layout, 0, 0.12).opacity).toBe(0);
+    // Handover: while card 0 turns away, card 1 is already flipping up (not edge-on).
+    expect(motionCardPose(layout, 0, 0.1).opacity).toBe(1);
+    expect(motionCardPose(layout, 1, 0.1).opacity).toBe(1);
+    expect(motionCardPose(layout, 1, 0.1).rx).toBeLessThan(-0.2);
+    expect(motionCardPose(layout, 1, 0.1).rx).toBeGreaterThan(-Math.PI / 2 + 0.2);
     // A single photo is shown all the time (flip up, hold, flip away).
     const one = makeLayout('flipbook', 1);
-    expect(motionCardPose(one, 0, 0.6).opacity).toBe(1);
-    expect(motionCardPose(one, 0, 0.6).rx).toBeCloseTo(0, 9);
+    for (let k = 0; k < 100; k++) expect(motionCardPose(one, 0, k / 100).opacity).toBe(1);
+    expect(motionCardPose(one, 0, 0).rx).toBeCloseTo(0, 9);
     // Camera fixed in front of the spot, looking at it; seamless loop.
     const rig = makeRig(layout, { sway: 0.6 });
     const cam = rig.getPose(3.5).position;
@@ -590,6 +613,60 @@ describe('motion modes', () => {
     expect(Math.hypot(target.x, target.y, target.z)).toBeLessThan(0.01);
     expect(rig.getPose(0).position.distanceTo(rig.getPose(14).position)).toBeLessThan(1e-9);
     expect(ext.radius).toBeGreaterThan(0);
+  });
+
+  it('motion modes fit the frame in portrait, square and narrow field of view', () => {
+    const land = { aspect: 16 / 9, fov: 50 };
+    const port = { aspect: 9 / 16, fov: 50 };
+    const square = { aspect: 1, fov: 50 };
+    const tele = { aspect: 16 / 9, fov: 30 };
+    for (const mode of ['wave', 'ferris', 'drift', 'vortex', 'bloom', 'carousel', 'flipbook'] as const) {
+      const l = makeLayout(mode, 9, {}, land);
+      const p = makeLayout(mode, 9, {}, port);
+      const s = makeLayout(mode, 9, {}, square);
+      const t = makeLayout(mode, 9, {}, tele);
+      // Narrower views move the camera further back so the scene still fits.
+      expect(p.extent!.camDistance).toBeGreaterThan(l.extent!.camDistance);
+      expect(s.extent!.camDistance).toBeGreaterThanOrEqual(l.extent!.camDistance);
+      expect(t.extent!.camDistance).toBeGreaterThan(l.extent!.camDistance);
+      // 16:9 and 50° give the tuned reference distances (same as the default view).
+      expect(makeLayout(mode, 9).extent!.camDistance).toBeCloseTo(l.extent!.camDistance, 9);
+      // 16:9 with 50° is the widest of these views: portrait and tele never fit closer.
+      expect(p.extent!.camDistance).toBeGreaterThan(s.extent!.camDistance);
+    }
+    // Orbit: the camera circle grows in portrait so the whole cloud stays in view.
+    expect(makeLayout('orbit', 9, {}, port).extent!.radius).toBeGreaterThan(makeLayout('orbit', 9, {}, land).extent!.radius);
+    expect(makeLayout('orbit', 9, {}, tele).extent!.radius).toBeGreaterThan(makeLayout('orbit', 9, {}, land).extent!.radius);
+    // Rain and warp lanes narrow with the video aspect.
+    const rainL = makeLayout('rain', 30, {}, land);
+    const rainP = makeLayout('rain', 30, {}, port);
+    const maxX = (l: LayoutResult): number => Math.max(...l.cards.map((c) => Math.abs(c.x)));
+    expect(maxX(rainP)).toBeLessThan(maxX(rainL));
+    const warpL = makeLayout('warp', 30, {}, land);
+    const warpP = makeLayout('warp', 30, {}, port);
+    expect(maxX(warpP)).toBeLessThan(maxX(warpL));
+    // Determinism is unchanged by the view parameter.
+    expect(makeLayout('wave', 12, {}, port)).toEqual(makeLayout('wave', 12, {}, port));
+  });
+
+  it('orbit, carousel and bloom always show card fronts (default hidden back) for any photo count', () => {
+    for (const mode of ['orbit', 'carousel', 'bloom'] as const) {
+      for (const count of [1, 2, 3, 7]) {
+        const layout = makeLayout(mode, count);
+        const rig = makeRig(layout, { sway: 0.6, roll: 4 });
+        for (const u of [0, 0.13, 0.25, 0.4, 0.5, 0.66, 0.8, 0.97]) {
+          const cam = rig.getPose(u * 14).position;
+          for (let i = 0; i < layout.cards.length; i++) {
+            const p = motionCardPose(layout, i, u);
+            expect(p.opacity).toBe(1);
+            const n = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(p.rx, p.ry, p.rz));
+            const toCam = new THREE.Vector3(cam.x - p.x, cam.y - p.y, cam.z - p.z);
+            // Front normal points into the hemisphere of the camera (never culled).
+            expect(n.dot(toCam)).toBeGreaterThan(0);
+          }
+        }
+      }
+    }
   });
 
   it('speed factor changes the playback rate of the motion modes too', () => {

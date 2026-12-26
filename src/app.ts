@@ -4,6 +4,7 @@
  * layout/camera updates, playback and export orchestration.
  */
 import {
+  ASPECT_RATIOS,
   DEFAULT_SETTINGS,
   MAX_PHOTOS,
   flightDuration,
@@ -13,6 +14,7 @@ import {
   type Settings,
 } from './types';
 import { computeLayout, type LayoutResult } from './scene/layoutEngine';
+import { isMotionMode, type MotionView } from './scene/motion';
 import { SceneManager } from './scene/sceneManager';
 import {
   frameCacheKey,
@@ -108,13 +110,21 @@ export class AppController {
 
   constructor(canvas: HTMLCanvasElement) {
     this.scene = new SceneManager(canvas);
-    this.layout = computeLayout(0, this.settings.layout);
+    this.layout = computeLayout(0, this.settings.layout, this.motionView());
     this.scene.setRender({ ...this.settings.render });
     this.scene.setCards([], this.layout, { ...this.settings.frame });
     this.scene.setCamera(this.layout, { ...this.settings.camera }, this.settings.layout.seed);
   }
 
   // ------------------------------------------------------------------ stage
+
+  /** Video aspect and field of view the motion modes are framed for. */
+  private motionView(): MotionView {
+    return {
+      aspect: ASPECT_RATIOS[this.settings.export.aspect] ?? 16 / 9,
+      fov: clamp(this.settings.camera.fov, 10, 120),
+    };
+  }
 
   resizeStage(width: number, height: number): void {
     this.stageSize = { width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)) };
@@ -297,6 +307,11 @@ export class AppController {
       case 'camera': {
         const duration = flightDuration(this.settings.camera);
         if (this.time > duration) this.time = isLoopingMode(this.settings.layout.mode) ? this.time % duration : duration;
+        // The motion modes are framed for the field of view, so a new FOV reframes them.
+        if (key === 'fov' && isMotionMode(this.settings.layout.mode)) {
+          this.pending.add('layout');
+          this.scheduleFlush();
+        }
         this.scene.setCamera(this.layout, { ...this.settings.camera }, this.settings.layout.seed);
         this.needsRender = true;
         this.view?.sync(['settings', 'playback', 'layout', 'export']);
@@ -313,6 +328,11 @@ export class AppController {
         this.view?.sync(['settings']);
         break;
       case 'export':
+        // The motion modes are framed for the video aspect, so a new aspect reframes them.
+        if (key === 'aspect' && isMotionMode(this.settings.layout.mode)) {
+          this.pending.add('layout');
+          this.scheduleFlush();
+        }
         void this.refreshCapabilities(false);
         this.view?.sync(['settings', 'export']);
         break;
@@ -371,7 +391,7 @@ export class AppController {
   }
 
   private rebuildLayout(): void {
-    this.layout = computeLayout(this.photos.length, this.settings.layout);
+    this.layout = computeLayout(this.photos.length, this.settings.layout, this.motionView());
     this.scene.setLayout(this.layout);
     this.scene.setCamera(this.layout, { ...this.settings.camera }, this.settings.layout.seed);
     this.needsRender = true;

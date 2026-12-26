@@ -328,9 +328,13 @@ export class AppUi implements AppView {
       e.stopPropagation();
       const from = this.draggingIndex;
       const item = (e.target as HTMLElement).closest<HTMLLIElement>('.photo-item');
+      // The highlight is a line on the top edge of the target item, so the dropped
+      // card lands before that item. After removing the dragged card, items below
+      // it move up by one, so the target index shrinks by one when moving down.
       const id = item?.dataset.id;
       let to = id ? this.ctrl.photos.findIndex((p) => p.id === id) : this.ctrl.photos.length - 1;
       if (to < 0) to = this.ctrl.photos.length - 1;
+      else if (id && to > from) to -= 1;
       this.clearDragState();
       this.ctrl.movePhoto(from, to);
     });

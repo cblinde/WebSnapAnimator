@@ -41,6 +41,12 @@ function boot(): void {
   };
   requestAnimationFrame(loop);
 
+  // Release GPU memory and bitmaps when the page is left for good (not on a
+  // back-forward cache entry, which keeps the page alive).
+  window.addEventListener('pagehide', (e) => {
+    if (!e.persisted) controller.dispose();
+  });
+
   // Expose for diagnostics / automated browser tests (read-mostly handle).
   (window as unknown as { __polaroidApp?: unknown }).__polaroidApp = { controller, ui };
 }

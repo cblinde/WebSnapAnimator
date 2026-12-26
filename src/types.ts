@@ -109,10 +109,10 @@ export interface PhotoItem {
   thumb: string;
 }
 
-export const RESOLUTIONS: Record<ResolutionId, { width: number; height: number; label: string }> = {
-  hd: { width: 1280, height: 720, label: 'HD · 1280×720' },
-  fhd: { width: 1920, height: 1080, label: 'Full HD · 1920×1080' },
-  '4k': { width: 3840, height: 2160, label: '4K · 3840×2160' },
+export const RESOLUTIONS: Record<ResolutionId, { width: number; height: number }> = {
+  hd: { width: 1280, height: 720 },
+  fhd: { width: 1920, height: 1080 },
+  '4k': { width: 3840, height: 2160 },
 };
 
 /** Width / height of each video aspect. */

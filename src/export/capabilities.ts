@@ -41,7 +41,6 @@ export interface ExportProfileCapability {
 export interface ExportCapabilities {
   webcodecs: boolean;
   profiles: ExportProfileCapability[];
-  recorderMime: string | null;
   checkedAt: { width: number; height: number; fps: number };
 }
 
@@ -266,7 +265,6 @@ export async function detectCapabilities(
   const caps: ExportCapabilities = {
     webcodecs,
     profiles,
-    recorderMime,
     checkedAt: { width, height, fps },
   };
   capabilityCache.set(key, caps);

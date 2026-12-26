@@ -258,7 +258,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.10.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.11.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -1287,6 +1287,27 @@ await test('Mobile: starts with collapsed panel, drawer with backdrop, no overfl
   check(emptyBox.left <= 0.5 && emptyBox.right >= emptyBox.innerW - 0.5 && emptyBox.bottom >= emptyBox.innerH - 0.5 && emptyBox.top >= 44 && emptyBox.top <= 60, `Empty state covers the stage area: ${JSON.stringify(emptyBox)}`);
   check(emptyBox.btnTop >= 0 && emptyBox.btnBottom <= emptyBox.innerH - 12 && emptyBox.btnH >= 38 && emptyBox.btnW >= 100, `Select photos button fully visible without scrolling: ${JSON.stringify(emptyBox)}`);
   check(emptyBox.scrollH <= emptyBox.clientH, `No inner scrolling in the empty state: ${JSON.stringify(emptyBox)}`);
+  // The start screen fills the stage area at every window size: short desktop windows
+  // and small landscape phones must not scroll inside a letterboxed preview box either.
+  for (const [vw, vh] of [[1000, 560], [568, 320]]) {
+    await mob.setViewportSize({ width: vw, height: vh });
+    await mob.waitForTimeout(200);
+    const box = await mobState(() => {
+      const es = document.getElementById('empty-state');
+      const r = es.getBoundingClientRect();
+      const btn = document.getElementById('btn-empty-add').getBoundingClientRect();
+      return {
+        top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom),
+        innerW: window.innerWidth, innerH: window.innerHeight,
+        scrollH: es.scrollHeight, clientH: es.clientHeight,
+        btnTop: Math.round(btn.top), btnBottom: Math.round(btn.bottom),
+      };
+    });
+    check(box.left <= 0.5 && box.right >= box.innerW - 0.5 && box.bottom >= box.innerH - 0.5 && box.top <= 62, `Start screen covers the stage area at ${vw}×${vh}: ${JSON.stringify(box)}`);
+    check(box.btnTop >= 0 && box.btnBottom <= box.innerH && box.scrollH <= box.clientH, `Start screen fits ${vw}×${vh} without scrolling: ${JSON.stringify(box)}`);
+  }
+  await mob.setViewportSize({ width: 390, height: 844 });
+  await mob.waitForTimeout(200);
   check(start.mobileHint !== 'none', 'Phone hint visible in the empty state');
   check(start.viewport.includes('viewport-fit=cover'), `Viewport-Meta: ${start.viewport}`);
   check(start.manifest === './manifest.webmanifest' && start.appleIcon === './icons/apple-touch-icon.png' && start.themeColor === '#0f0f13', `Manifest/Theme: ${JSON.stringify(start)}`);
@@ -1789,9 +1810,21 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
       c2.height = 90;
       const ctx = c2.getContext('2d');
       ctx.drawImage(gl, 0, 0, 160, 90);
-      const px = ctx.getImageData(0, 0, 160, 90).data;
-      let opaque = 0;
-      for (let k = 3; k < px.length; k += 4) if (px[k] > 40) opaque++;
+      const countOpaque = () => {
+        ctx.drawImage(gl, 0, 0, 160, 90);
+        const px = ctx.getImageData(0, 0, 160, 90).data;
+        let n = 0;
+        for (let k = 3; k < px.length; k += 4) if (px[k] > 40) n++;
+        return n;
+      };
+      const opaqueAt = (t) => {
+        c.scene.renderAt(t, null);
+        return countOpaque();
+      };
+      const opaque = opaqueAt(0.45 * D);
+      // Dense scan over the loop, including t = 0: the frame must not be empty.
+      const dense = [];
+      for (let k = 0; k < 16; k++) dense.push(opaqueAt((k / 16) * D));
       c.scene.renderAt(0.45 * D, null);
       return {
         mode: c.layout.mode,
@@ -1802,12 +1835,19 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
         b,
         end,
         opaque,
+        dense,
       };
     }, mode);
     check(r.mode === mode && r.meshes === 3, `${mode}: mode active, 3 cards (${JSON.stringify({ mode: r.mode, meshes: r.meshes })}`);
     check(r.info.includes('· 8.0 s ') && r.info.includes('speed 1.00×'), `${mode}: layout info line "${r.info}"`);
     check(r.sceneInfo.includes(names[mode]), `${mode}: scene info "${r.sceneInfo}"`);
     check(r.opaque > 120, `${mode}: frame is not empty (${r.opaque} opaque pixels)`);
+    // Rain, pile and warp let cards leave the frame or fade on purpose; all other
+    // modes keep at least one card in view at every time of the loop.
+    if (!['rain', 'pile', 'warp'].includes(mode)) {
+      const minOpaque = Math.min(...r.dense);
+      check(minOpaque > 120, `${mode}: no empty frame at 16 times over the loop, incl. t = 0 (min ${minOpaque} opaque pixels)`);
+    }
     const dist3 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
     const camMoved = dist3(r.a.cam, r.b.cam);
     const cardMoved = r.a.cards.map((card, i) => dist3(card.p, r.b.cards[i].p));
@@ -1896,9 +1936,10 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
             const p = (w + c.layout.cards[i].z) % 1;
             full = p > 0.09 && p < 0.86;
           } else if (m === 'flipbook') {
-            // The active card of the current slot is always fully opaque; the others are hidden.
-            const delta = (((w * n - i) % n) + n) % n;
-            full = delta < 1;
+            // Active cards are fully opaque (a page stays 1.15 slots on screen, so two
+            // pages overlap briefly at a handover); waiting cards are hidden.
+            const delta = ((((w * n - i + 0.6) % n) + n) % n);
+            full = delta < 1.15;
           } else if (m === 'vortex') {
             const p = (w + c.layout.cards[i].z) % 1;
             full = p > 0.1 && p < 0.88;
@@ -1916,6 +1957,89 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
   }
   await setSetting('layout.spacing', 3.4);
   await setSetting('camera.fadeStrength', 0.5);
+
+  // One photo, default hidden back: the front-facing modes must still show the card
+  // at every time of the loop (no empty frames). Rain, pile, warp and vortex fade or
+  // leave the frame on purpose and are not part of this check.
+  await state(() => window.__polaroidApp.controller.clearPhotos());
+  await page.setInputFiles('#file-input', path.join(fixtures, 'photo_landscape_01.jpg'));
+  await waitFramesReady(1);
+  for (const mode of ['orbit', 'carousel', 'bloom', 'flipbook', 'ferris', 'drift', 'wave']) {
+    await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
+    await page.waitForFunction((m) => { const c = window.__polaroidApp.controller; return c.layout.mode === m && c.layout.cards.length === 1; }, mode, { timeout: 10000 });
+    const one = await state((m) => {
+      const c = window.__polaroidApp.controller;
+      const D = c.settings.camera.duration;
+      const gl = c.scene.canvas;
+      const c2 = document.createElement('canvas');
+      c2.width = 160;
+      c2.height = 90;
+      const ctx = c2.getContext('2d');
+      const vals = [];
+      for (let k = 0; k < 24; k++) {
+        c.scene.renderAt((k / 24) * D, null);
+        ctx.drawImage(gl, 0, 0, 160, 90);
+        const px = ctx.getImageData(0, 0, 160, 90).data;
+        let n = 0;
+        for (let j = 3; j < px.length; j += 4) if (px[j] > 40) n++;
+        vals.push(n);
+      }
+      c.scene.renderAt(0.45 * D, null);
+      return { mode: c.layout.mode, min: Math.min(...vals), vals };
+    }, mode);
+    check(one.min > 120, `${mode} with 1 photo: no empty frame over the loop (min ${one.min} of 24 samples: ${one.vals.join(',')})`);
+  }
+
+  // Framing follows the video aspect: in portrait and square every card centre of the
+  // fitted modes stays inside the frame and the frame is not empty.
+  await state(() => window.__polaroidApp.controller.clearPhotos());
+  await page.setInputFiles('#file-input', ['photo_landscape_01.jpg', 'photo_portrait_02.jpg', 'photo_landscape_07.jpg'].map((f) => path.join(fixtures, f)));
+  await waitFramesReady(3);
+  for (const [aspect, ratio] of [['portrait', 9 / 16], ['square', 1]]) {
+    await setSetting('export.aspect', aspect);
+    for (const mode of ['wave', 'ferris', 'drift', 'carousel', 'orbit', 'vortex', 'bloom', 'flipbook']) {
+      await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
+      await page.waitForFunction(([m, r]) => {
+        const c = window.__polaroidApp.controller;
+        return c.layout.mode === m && c.layout.cards.length === 3 && Math.abs(c.scene.camera.aspect - r) < 0.01;
+      }, [mode, ratio], { timeout: 10000 });
+      const f = await state((m) => {
+        const c = window.__polaroidApp.controller;
+        const cam = c.scene.camera;
+        const D = c.settings.camera.duration;
+        const gl = c.scene.canvas;
+        const c2 = document.createElement('canvas');
+        c2.width = 160;
+        c2.height = 90;
+        const ctx = c2.getContext('2d');
+        let inView = 0;
+        let total = 0;
+        let maxOut = 0;
+        let minOpaque = Infinity;
+        for (let k = 0; k < 8; k++) {
+          c.scene.renderAt((k / 8) * D, null);
+          for (let i = 0; i < c.layout.cards.length; i++) {
+            const ndc = c.scene.getCardMesh(i).position.clone().project(cam);
+            total++;
+            if (Math.abs(ndc.x) <= 1 && Math.abs(ndc.y) <= 1) inView++;
+            maxOut = Math.max(maxOut, Math.abs(ndc.x), Math.abs(ndc.y));
+          }
+          ctx.drawImage(gl, 0, 0, 160, 90);
+          const px = ctx.getImageData(0, 0, 160, 90).data;
+          let n = 0;
+          for (let j = 3; j < px.length; j += 4) if (px[j] > 40) n++;
+          minOpaque = Math.min(minOpaque, n);
+        }
+        c.scene.renderAt(0.45 * D, null);
+        return { mode: c.layout.mode, inView, total, maxOut, minOpaque };
+      }, mode);
+      check(f.inView === f.total, `${aspect} ${mode}: all card centres inside the frame (${f.inView}/${f.total}, max |ndc| ${f.maxOut.toFixed(2)})`);
+      check(f.minOpaque > 120, `${aspect} ${mode}: frame is not empty (min ${f.minOpaque} opaque pixels)`);
+    }
+  }
+  await setSetting('export.aspect', 'landscape');
+  await page.waitForFunction(() => { const c = window.__polaroidApp.controller; return Math.abs(c.scene.camera.aspect - 16 / 9) < 0.01; }, null, { timeout: 10000 });
+
   // Back to the default mode and state for the final test.
   await page.locator('#panel [data-setting="layout.mode"]').selectOption('tunnel');
   await setSetting('camera.duration', 14);

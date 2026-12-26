@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.10.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Polaroid Flythrough v0.11.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.10.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.11.zip`.
 2. Double-click `Polaroid-Flythrough.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.10.0   [Add photos] [Export video] [☰] │
+│ Top bar:  Polaroid Flythrough v0.11.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -117,18 +117,18 @@ Below the section there is an info line, e.g. "7 cards in the tunnel (period 23.
 
 #### Motion modes
 
-Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel and Drift add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. In Orbit, Carousel and Bloom the far side of the cards faces the camera; the "Back side" option under "Polaroid frame" decides whether that side stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap. The "Fade" option (distance fade) only acts in Endless tunnel and Finite shot: in a motion mode all cards stay fully opaque and fade only where the mode itself fades them (Rain and Warp at their edges, Pile at the landing and at the end of the loop).
+Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel and Drift add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. Orbit, Carousel, Bloom, Wave, Flipbook, Vortex, Ferris wheel and Drift turn the card fronts to the camera, so the default "Back side: Hidden" never hides a photo. Rain, Pile, Warp and Drift also tilt some cards, and the "Back side" option under "Polaroid frame" decides whether their back stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap. The "Fade" option (distance fade) only acts in Endless tunnel and Finite shot: in a motion mode all cards stay fully opaque and fade only where the mode itself fades them (Rain, Warp and Vortex at their edges, Pile at the landing and at the end of the loop, Flipbook hides the waiting cards). All motion modes are framed for the chosen video format (landscape, portrait or square) and field of view, so the scene fits the frame. Rain, Pile, Warp and Vortex can show no card for a moment (cards fall out of the frame, fly past the camera or fade at the edge); with a single photo this is most visible.
 
 | Mode | What happens |
 | --- | --- |
 | Rain (photos fall from top to bottom) | The camera stays still in front of a volume of photos. The polaroids fall from the top edge to the bottom edge at different depths and lanes, with a soft sideways wobble and a slight rocking like leaves in a light breeze. They fade in at the top and out at the bottom, so the wrap around is invisible. |
 | Pile (photos fly onto a heap, top view) | The camera looks down at a heap from above (slightly tilted). One after another, the polaroids fly in from alternating sides, tumble through the air and land flat on the heap; later cards rest on earlier ones. After the last card has landed, the heap rests briefly and fades out; then the cycle starts again. |
-| Orbit (camera circles floating photos) | The polaroids float in a loose cloud in the middle, each facing outward from the centre. The camera circles the cloud once per cycle and looks at its centre, with a soft up-and-down drift. Photos on the far side face away and stay hidden, so you always see the fronts. |
-| Carousel (photos turn on a round rack) | The polaroids stand upright on a round rack (up to 10 per tier; more photos get more tiers). The rack turns once per cycle in front of the camera, like a lazy susan; the fronts face outward, so the cards on the near side sweep past the camera. |
-| Bloom (photos burst out and gather back) | The polaroids start as a tight cluster in the middle of the frame, burst out into a wide ball of cards facing outward and gather back in, like a heartbeat, once per cycle. The cards twist while they fly out and twist back on the way in; the camera stays in front of the cluster and looks at its centre. |
+| Orbit (camera circles floating photos) | The polaroids float in a loose cloud in the middle. Each one keeps its spot and turns its front to the camera while the camera circles the cloud once per cycle and looks at its centre, with a soft up-and-down drift. You always see the photo fronts, also with only one or two photos. |
+| Carousel (photos turn on a round rack) | The polaroids stand upright on a round rack (up to 10 per tier; more photos get more tiers). The rack turns once per cycle in front of the camera, like a lazy susan; every card turns its front to the camera, so the cards on the far side stay visible as well. |
+| Bloom (photos burst out and gather back) | The polaroids start as a tight cluster in the middle of the frame, burst out into a wide ball of cards turned slightly outward and gather back in, like a heartbeat, once per cycle. The cards twist while they fly out and twist back on the way in; the camera stays in front of the cluster and looks at its centre. Every card keeps its front towards the camera. |
 | Wave (photos float on a rippling sheet) | The polaroids float on a sheet in front of the camera, all facing the camera. A travelling wave runs across the sheet from left to right, so the cards bob up and down and back and forth in depth and lean with the wave. With more photos the sheet gets wider and the camera moves back. |
 | Warp (photos rush past the camera) | The camera looks straight ahead while the polaroids rush towards it from far behind at different lanes, turning as they come, and fly past on all sides like a flight through a star field. They fade in far away and fade out just before they reach the lens, so the jump back to the start is invisible. |
-| Flipbook (photos flip over one after another in one spot) | A thumb cinema: all polaroids share one spot in the middle of the frame, in front of a still camera. One card at a time flips up from below like a page, holds briefly and flips away upwards, and the next photo flips up at once. All photos run through in order, once per cycle; the size is the same for all cards. With few photos each card stays longer; with many the pages flip faster. |
+| Flipbook (photos flip over one after another in one spot) | A thumb cinema: all polaroids share one spot in the middle of the frame, in front of a still camera. A card flips up from below like a page, holds briefly and flips away upwards while the next photo already flips up, so there is no empty moment. All photos run through in order, once per cycle, and the first frame shows the first photo upright. The size is the same for all cards. With few photos each card stays longer; with many the pages flip faster. |
 | Vortex (photos spiral upwards like a tornado) | The polaroids rise around a vertical axis in a funnel: narrow and close to the axis at the bottom, wide at the top. While a photo rises, it turns around the axis like a spiral and twists a little. Photos fade in at the bottom and fade out at the top, so the wrap is invisible. The cards face mostly towards the camera and are turned slightly outward, like the wall of a tornado; the camera stays in front and looks at the middle. |
 | Ferris wheel (photos ride a turning wheel and stay upright) | The polaroids are the gondolas of a big wheel in front of the camera. The wheel turns once per cycle and the cards stay upright all the time, fronts towards the camera, like the gondolas of a Ferris wheel. Up to 12 photos ride on one wheel; more photos get more wheels side by side, and neighbouring wheels turn in opposite directions. |
 | Drift (photos float weightless in slow circles) | The polaroids float in a loose cloud in the middle of the frame, like in a space station. Each one drifts on its own small, slow circle and tumbles gently at the same time. All cards stay fully visible; the camera stays in front and looks at the middle. A calm mode for long videos. |

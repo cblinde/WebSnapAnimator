@@ -1,11 +1,11 @@
 {
   "name": "polaroid-flythrough",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "license": "MIT",
   "author": "Polaroid Flythrough contributors",
   "type": "module",
-  "description": "Clientseitige 3D-Polaroid-Flythrough-Web-App (Three.js + Vite)",
+  "description": "Client-side 3D polaroid flythrough web app (three.js + Vite)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
