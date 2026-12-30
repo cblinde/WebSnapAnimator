@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.13.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Polaroid Flythrough v0.14.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.13.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.14.zip`.
 2. Double-click `Polaroid-Flythrough.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.13.0   [Add photos] [Export video] [☰] │
+│ Top bar:  Polaroid Flythrough v0.14.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -103,12 +103,14 @@ Paper grain (fine speckles and fibers) and a slight edge darkening are always bu
 
 ### 4.4 Spatial layout
 
+The first entry of the section is the mode; all other layout sliders follow below it.
+
 | Slider | Range | Default | Effect |
 | --- | --- | --- | --- |
-| Seed | 0 – 999,999 | 4711 | Starting value for the layout. Same seed + same photos = same layout. "Reroll" picks a random value. |
 | Mode | Endless tunnel / Finite shot / Rain / Pile / Orbit / Carousel / Bloom / Wave / Warp / Flipbook / Vortex / Ferris wheel / Drift | Endless tunnel | Tunnel: the layout repeats seamlessly, the camera can fly in a loop. Shot: one pass through a finite distance. The eleven motion modes are described below. |
-| Spread X | 1.2 – 6 | 3.20 | Width of the corridor (X direction) |
-| Spread Y | 0.8 – 4.5 | 2.10 | Height of the corridor (Y direction) |
+| Seed | 0 – 999,999 | 4711 | Starting value for the layout. Same seed + same photos = same layout. "Reroll" picks a random value. |
+| Spread X | 1.2 – 6 | 3.20 | Width of the corridor (X direction). In the motion modes it acts only where the matrix below shows a tick |
+| Spread Y | 0.8 – 4.5 | 2.10 | Height of the corridor (Y direction). In the motion modes it acts only where the matrix below shows a tick |
 | Depth spacing | 1.8 – 8 | 3.40 | Distance of the cards in the flight direction (Z) |
 | Tilt | 0 – 45° | 14° | Maximum rotation of the cards around all axes (Endless tunnel and Finite shot only; not used and hidden in the motion modes) |
 | Scale min / max | 0.4 – 1 / 0.6 – 1.6 | 0.72 / 1.08 | Size of the cards; each card gets a value in between |
@@ -157,6 +159,7 @@ Each motion mode uses only some of the layout and camera sliders. A tick means t
 Notes:
 
 - Tilt does not turn the cards in the motion modes; each mode sets its own card angles. The fade sliders belong to the corridor modes (Endless tunnel, Finite shot) and stay off in every motion mode.
+- Gentle sway and Roll act in every mode. In the motion modes the camera drift uses the fixed reference size of the default Spread X and Spread Y, so Spread X and Spread Y never move the camera there; they only change the scene where the mode uses them.
 - In Rain and Warp the camera only breathes around a fixed point, so Look-ahead is the only camera slider that changes the aim. In all other motion modes the camera looks at the scene centre.
 - Carousel, Ferris wheel and Flipbook build their ring, wheel and spot from the photo count. Spread X and Spread Y do not change them; of the layout sliders only Seed and Scale min / max act on them.
 - Warp fits its lanes to the video aspect; the FOV still changes the view. Rain fits its lanes to the FOV and the video aspect.

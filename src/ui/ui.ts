@@ -120,6 +120,7 @@ export class AppUi implements AppView {
   private draggingIndex: number | null = null;
   private exportProgress: ExportProgress | null = null;
   private lastAspect: VideoAspect | null = null;
+  private lastSliderMode: LayoutMode | null = null;
 
   constructor(controller: AppController) {
     this.ctrl = controller;
@@ -673,6 +674,8 @@ export class AppUi implements AppView {
   /** Hides the layout and camera sliders that have no effect in the selected mode. */
   private syncModeSliders(): void {
     const mode = this.ctrl.settings.layout.mode;
+    if (this.lastSliderMode === mode) return;
+    this.lastSliderMode = mode;
     for (const { el, path } of this.controls) {
       if (!path.startsWith('layout.') && !path.startsWith('camera.')) continue;
       const field = el.closest<HTMLElement>('.field, .check');

@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Polaroid Flythrough v0.13.0
+  Polaroid Flythrough v0.14.0
   © 2026 Polaroid Flythrough contributors · SPDX-License-Identifier: MIT
   License texts: ./licenses/ · Third-party notices: THIRD_PARTY_NOTICES.md
 -->
@@ -29,7 +29,7 @@
         <div class="brand">
           <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-name">Polaroid Flythrough</span>
-          <span class="version" id="version-badge" title="Version 0.13.0 · MIT License">v0.13.0</span>
+          <span class="version" id="version-badge" title="Version 0.14.0 · MIT License">v0.14.0</span>
         </div>
         <div class="topbar-actions">
           <button class="btn" id="btn-add-photos-top" type="button">Add photos</button>
@@ -168,13 +168,6 @@
             <div class="section-head">
               <h2>Spatial layout</h2>
             </div>
-            <div class="field">
-              <span>Seed</span>
-              <div class="seed-row">
-                <input type="number" data-setting="layout.seed" data-kind="number" min="0" max="999999" step="1" />
-                <button class="btn small ghost" data-action="reroll-seed" type="button" title="Roll a new seed">Reroll</button>
-              </div>
-            </div>
             <label class="field">
               <span>Mode</span>
               <select data-setting="layout.mode">
@@ -193,6 +186,13 @@
                 <option value="drift">Drift (photos float weightless in slow circles)</option>
               </select>
             </label>
+            <div class="field">
+              <span>Seed</span>
+              <div class="seed-row">
+                <input type="number" data-setting="layout.seed" data-kind="number" min="0" max="999999" step="1" />
+                <button class="btn small ghost" data-action="reroll-seed" type="button" title="Roll a new seed">Reroll</button>
+              </div>
+            </div>
             <label class="field">
               <span>Spread X</span>
               <input type="range" data-setting="layout.spreadX" min="1.2" max="6" step="0.05" />

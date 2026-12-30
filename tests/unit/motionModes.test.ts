@@ -64,6 +64,59 @@ describe('motion modes', () => {
     }
   });
 
+  it('sliders hidden in a motion mode are inert there: camera pose, sway range, fade range, layout and card poses stay the same', () => {
+    const unused: Record<MotionMode, Record<string, number | boolean>> = {
+      rain: { 'layout.spreadX': 6, 'layout.spreadY': 4.5, 'layout.tilt': 45, 'camera.fade': false, 'camera.fadeStrength': 1 },
+      pile: { 'layout.spacing': 8, 'layout.tilt': 45, 'camera.lookAhead': 10, 'camera.fade': false, 'camera.fadeStrength': 1 },
+      orbit: { 'layout.tilt': 45, 'camera.lookAhead': 10, 'camera.fade': false, 'camera.fadeStrength': 1 },
+      carousel: { 'layout.spreadX': 6, 'layout.spreadY': 4.5, 'layout.spacing': 8, 'layout.tilt': 45, 'camera.lookAhead': 10, 'camera.fade': false, 'camera.fadeStrength': 1 },
+      bloom: { 'layout.spreadY': 4.5, 'layout.spacing': 8, 'layout.tilt': 45, 'camera.lookAhead': 10, 'camera.fade': false, 'camera.fadeStrength': 1 },
+      wave: { 'layout.spreadX': 6, 'layout.spreadY': 4.5, 'layout.tilt': 45, 'camera.lookAhead': 10, 'camera.fade': false, 'camera.fadeStrength': 1 },
+      warp: { 'layout.spacing': 8, 'layout.tilt': 45, 'camera.fade': false, 'camera.fadeStrength': 1 },
+      flipbook: { 'layout.spreadX': 6, 'layout.spreadY': 4.5, 'layout.spacing': 8, 'layout.tilt': 45, 'camera.lookAhead': 10, 'camera.fade': false, 'camera.fadeStrength': 1 },
+      vortex: { 'layout.spacing': 8, 'layout.tilt': 45, 'camera.lookAhead': 10, 'camera.fade': false, 'camera.fadeStrength': 1 },
+      ferris: { 'layout.spreadX': 6, 'layout.spreadY': 4.5, 'layout.spacing': 8, 'layout.tilt': 45, 'camera.lookAhead': 10, 'camera.fade': false, 'camera.fadeStrength': 1 },
+      drift: { 'layout.tilt': 45, 'camera.lookAhead': 10, 'camera.fade': false, 'camera.fadeStrength': 1 },
+    };
+    const probe = (mode: MotionMode, patch: Record<string, number | boolean>, seed: number): number[] => {
+      const s: LayoutSettings = { ...baseLayout, mode };
+      const c: CameraSettings = { ...baseCamera };
+      for (const [path, value] of Object.entries(patch)) {
+        const key = path.split('.')[1];
+        if (path.startsWith('layout.')) (s as unknown as Record<string, unknown>)[key] = value;
+        else (c as unknown as Record<string, unknown>)[key] = value;
+      }
+      const layout = computeLayout(5, s);
+      const rig = new CameraRig();
+      rig.update(layout, c, seed);
+      const out: number[] = [
+        rig.fadeStart === Infinity ? -1 : rig.fadeStart,
+        rig.fadeEnd === Infinity ? -1 : rig.fadeEnd,
+        rig.swayRangeX,
+        rig.swayRangeY,
+      ];
+      for (const u of [0, 0.13, 0.37, 0.5, 0.81, 0.99]) {
+        const pose = rig.getPose((u * c.duration) / c.speed);
+        out.push(pose.position.x, pose.position.y, pose.position.z, pose.target.x, pose.target.y, pose.target.z, pose.roll);
+        for (let i = 0; i < layout.cards.length; i++) {
+          const p = motionCardPose(layout, i, u);
+          out.push(p.x, p.y, p.z, p.rx, p.ry, p.rz, p.opacity);
+        }
+      }
+      return out;
+    };
+    for (const mode of MOTION_MODES) {
+      // Every hidden slider must be inert, even set to an extreme value.
+      for (const [path, value] of Object.entries(unused[mode])) {
+        expect(isSliderActive(mode, path)).toBe(false);
+        expect(probe(mode, { [path]: value }, 4711)).toEqual(probe(mode, {}, 4711));
+      }
+      // Sanity: a visible slider (Gentle sway) does change the camera drift in every mode.
+      expect(isSliderActive(mode, 'camera.sway')).toBe(true);
+      expect(probe(mode, { 'camera.sway': 0 }, 4711)).not.toEqual(probe(mode, {}, 4711));
+    }
+  });
+
   it('every motion mode handles 0 and 200 cards deterministically without NaN', () => {
     for (const mode of MOTION_MODES) {
       const empty = makeLayout(mode, 0);

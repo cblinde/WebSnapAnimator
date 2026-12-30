@@ -15,7 +15,7 @@ import { clamp, smoothstep } from '../util/math';
 import { packFrames } from '../polaroid/atlas';
 import type { GeneratedFrame } from '../polaroid/frameGenerator';
 import { CameraRig } from './cameraRig';
-import { CARD_HEIGHT, MAX_SWAY_X, MAX_SWAY_Y, type LayoutResult } from './layoutEngine';
+import { CARD_HEIGHT, type LayoutResult } from './layoutEngine';
 import { isMotionMode, motionCardPose, type MotionPose } from './motion';
 
 interface CardEntry {
@@ -421,9 +421,10 @@ export class SceneManager {
     // share of the visible view (up to 10 % of the half width and 8 % of the half
     // height at parallax 1). The drift is normalised to the largest lateral offset
     // of the current layout and sway setting, so the shift is visible at any size.
-    const sway = clamp(this.rig.settings?.sway ?? 0, 0, 1);
-    const rangeX = Math.max(0.25, (this.layout?.spreadX ?? 3.2) * MAX_SWAY_X * sway);
-    const rangeY = Math.max(0.25, (this.layout?.spreadY ?? 2.1) * MAX_SWAY_Y * sway);
+    // The rig knows the actual sway amplitude of the current mode (fixed basis
+    // in the motion modes), so the backdrop shift never depends on hidden Spread sliders.
+    const rangeX = Math.max(0.25, this.rig.swayRangeX);
+    const rangeY = Math.max(0.25, this.rig.swayRangeY);
     const nx = clamp(camPos.x / rangeX, -1, 1);
     const ny = clamp(camPos.y / rangeY, -1, 1);
     const offX = -nx * par * halfW * 0.1;

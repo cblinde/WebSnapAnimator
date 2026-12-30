@@ -1,6 +1,6 @@
 # Architecture & technical reference
 
-This page describes how Polaroid Flythrough v0.13.0 is built: modules, data flow, responsibilities, algorithms, memory management and the places where you would extend it.
+This page describes how Polaroid Flythrough v0.14.0 is built: modules, data flow, responsibilities, algorithms, memory management and the places where you would extend it.
 
 ## 1. Overview
 
@@ -41,25 +41,25 @@ Basic rules:
 
 | Module | Lines (approx.) | Task |
 | --- | --- | --- |
-| `src/main.ts` | 48 | Entry: creates controller and UI, fits the preview box (`#stage`) into the stage area (`#stage-area`) with the chosen video aspect and keeps `ResizeObserver` and the renderer in sync, a single `requestAnimationFrame` loop calls `controller.tick(dt)`. Exposes `window.__polaroidApp = { controller, ui }` for tests/diagnostics. |
-| `src/app.ts` | 601 | `AppController`: settings, photo list (add, remove, move, shuffle, reverse, clear), background image, layout and frame pipeline (cache, token, yields), playback, capability check, export lifecycle, `resetSettings()` (reset all settings to defaults, photos and background stay). Defines `AppView` and `ChangeScope`. |
+| `src/main.ts` | 54 | Entry: creates controller and UI, fits the preview box (`#stage`) into the stage area (`#stage-area`) with the chosen video aspect and keeps `ResizeObserver` and the renderer in sync, a single `requestAnimationFrame` loop calls `controller.tick(dt)`. Exposes `window.__polaroidApp = { controller, ui }` for tests/diagnostics. |
+| `src/app.ts` | 621 | `AppController`: settings, photo list (add, remove, move, shuffle, reverse, clear), background image, layout and frame pipeline (cache, token, yields), playback, capability check, export lifecycle, `resetSettings()` (reset all settings to defaults, photos and background stay). Defines `AppView` and `ChangeScope`. |
 | `src/types.ts` | 215 | Data types and default values of all setting groups (`frame`, `layout`, `camera` incl. `speed`, `backdrop`, `render`, `export`), `DEFAULT_SETTINGS`, `RESOLUTIONS`, `MAX_PHOTOS = 400`, `flightDuration()` (duration ÷ speed), `travelSpeed()`. |
-| `src/ui/ui.ts` | 832 | `AppUi implements AppView`: bindings of the form elements via `data-setting`, photo list with drag sorting, transport, export dialog, codec list, progress, toasts, keyboard; responsive panel (`setPanelCollapsed`, `setupResponsivePanel`: drawer with backdrop below 920 px); reset button `#btn-reset-settings` (disabled during an export); `syncModeSliders()` hides layout and camera sliders that have no effect in the selected mode. |
+| `src/ui/ui.ts` | 835 | `AppUi implements AppView`: bindings of the form elements via `data-setting`, photo list with drag sorting, transport, export dialog, codec list, progress, toasts, keyboard; responsive panel (`setPanelCollapsed`, `setupResponsivePanel`: drawer with backdrop below 920 px); reset button `#btn-reset-settings` (disabled during an export); `syncModeSliders()` hides layout and camera sliders that have no effect in the selected mode. |
 | `src/ui/licenseDialog.ts` | 152 | Builds and opens the “License & Credits” dialog from `src/licensing.ts`. |
 | `src/licensing.ts` | 132 | License data: app license and list of all software entries (runtime and development). |
 | `src/polaroid/frameGenerator.ts` | 272 | Draws polaroid frames or borderless cards onto a canvas, creates thumbnails, computes texture edge length and cache keys. |
 | `src/polaroid/atlas.ts` | 137 | Shelf packer: distributes generated cards onto as few texture pages as possible (≤ 4096 px) and returns UV rectangles. |
 | `src/scene/layoutEngine.ts` | 187 | Seedable 3D distribution (tunnel or shot) with deterministic PRNG, overlap damping and camera clearance; hands motion modes to `motion.ts`. |
 | `src/scene/motion.ts` | 787 | Motion modes (rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris, drift): base placements, camera extents, closed-form card pose `motionCardPose(layout, i, u)`, slider table `isSliderActive(mode, path)` (which sliders act in a mode). |
-| `src/scene/cameraRig.ts` | 264 | Flight path in closed form (analytic ellipse sway instead of a spline), speed factor (`flightDuration`), roll, look-ahead, fade range, progress parameter `u(time)`; motion-mode camera poses. |
-| `src/scene/sceneManager.ts` | 566 | Three.js scene: renderer, lights, card meshes incl. loop copies, backdrop (upright, parallax), distance fade, motion-mode card poses per loop position, `renderAt()`, disposal, diagnostic counters. |
-| `src/export/capabilities.ts` | 410 | Profiles, codec check (`canEncodeVideo`), export plan with alpha/matte decision, all wording (summary, hint, warnings), bitrate and file names. |
+| `src/scene/cameraRig.ts` | 258 | Flight path in closed form (analytic ellipse sway instead of a spline), speed factor (`flightDuration`), roll, look-ahead, fade range, progress parameter `u(time)`; motion-mode camera poses; fixed sway basis (`MOTION_SWAY_BASIS_X/Y`) in the motion modes and the current amplitudes `swayRangeX/Y` for the backdrop parallax. |
+| `src/scene/sceneManager.ts` | 564 | Three.js scene: renderer, lights, card meshes incl. loop copies, backdrop (upright, parallax), distance fade, motion-mode card poses per loop position, `renderAt()`, disposal, diagnostic counters. |
+| `src/export/capabilities.ts` | 408 | Profiles, codec check (`canEncodeVideo`), export plan with alpha/matte decision, all wording (summary, hint, warnings), bitrate and file names. |
 | `src/export/videoExporter.ts` | 305 | Runs the export: WebCodecs + mediabunny with frame stepping, MediaRecorder fallback, progress, cancel, download. |
-| `src/util/math.ts` | 45 | `mulberry32`, `hashSeed`, `clamp`, `lerp`, `smoothstep`, `mod`. |
+| `src/util/math.ts` | 41 | `mulberry32`, `hashSeed`, `clamp`, `smoothstep`, `mod`. |
 | `src/util/async.ts` | 52 | `yieldToMain` (MessageChannel), `yieldForPaint` (rAF with timeout), `formatBytes`, `formatSeconds`. |
-| `src/version.ts` | 3 | `APP_VERSION = '0.13.0'`, `APP_NAME`. |
-| `src/styles.css` | 1525 | Entire layout (dark panel, stage, dialogs, license dialog, responsive behaviour; block “Mobile & Touch”: drawer, backdrop, touch sizes, full-screen dialogs below 620 px, safe-area insets, and the empty state as a full-area start screen under the top bar on phones). |
-| `index.html` | 416 | Static markup, two `<template>` copies of the export controls (panel and dialog), license dialog, file inputs, backdrop button, viewport/PWA meta, manifest and icon links, phone hint in the empty state, “Reset” section with the reset button. |
+| `src/version.ts` | 3 | `APP_VERSION = '0.14.0'`, `APP_NAME`. |
+| `src/styles.css` | 1526 | Entire layout (dark panel, stage, dialogs, license dialog, responsive behaviour; block “Mobile & Touch”: drawer, backdrop, touch sizes, full-screen dialogs below 620 px, safe-area insets, and the empty state as a full-area start screen under the top bar on phones). |
+| `index.html` | 447 | Static markup, two `<template>` copies of the export controls (panel and dialog), license dialog, file inputs, backdrop button, viewport/PWA meta, manifest and icon links, phone hint in the empty state, “Reset” section with the reset button. |
 | `public/manifest.webmanifest`, `public/icons/` | 4 | PWA manifest (name, icons, `standalone`, theme/background colour) and three PNG icons (192, 512, Apple touch); copied to `dist/`. Created with `scripts/make-icons.ps1`. |
 | `server/serve.mjs` | 196 | Mini web server without dependencies: default `127.0.0.1`, with `--lan`/`--host=` on the network, MIME table (incl. `.webmanifest`), SPA fallback, protection against path traversal, auto port, optional browser open, LAN address list. |
 | `scripts/setup.mjs` | 130 | Installer: Node check, `npm ci`/`npm install`, build when needed, log in `logs/install.log`. |
@@ -101,7 +101,7 @@ Photos and the background image are content, not settings, so they stay untouche
 | Scope | Updates |
 | --- | --- |
 | `photos` | Photo list, counter, empty state, scene info, transport visibility |
-| `settings` | All form values and `output` displays, frame fields active/inactive, export plan |
+| `settings` | All form values and `output` displays, frame fields active/inactive, layout and camera sliders hidden when they do not act in the selected mode (`syncModeSliders`, runs only when the mode changed), export plan |
 | `layout` | Layout line, scene info, timeline maximum |
 | `backdrop` | Background status and “Remove” button |
 | `playback` | Play icon, time label, timeline position, loop toggle |
@@ -208,6 +208,8 @@ For both modes (`θ = 2π · u`, one wave per pass):
 - **ferris:** fixed in front of the wheels, position `(swayX·0.2·sin θ, swayY·0.12·sin θ, ext.camDistance + swayX·0.08·cos θ)`, target `(0, 0, 0)`.
 - **drift:** fixed in front of the cloud, position `(swayX·0.25·sin θ, swayY·0.15·sin θ, ext.camDistance + swayX·0.1·cos θ)`, target `(0, 0, 0)`.
 
+`swayX`/`swayY` are the rig amplitudes `swayRangeX/Y`. In tunnel and shot they are `spreadX · 0.38 · sway` and `spreadY · 0.34 · sway`; in the motion modes they use the fixed basis `3.2`/`2.1` (the default Spread X/Y), so Spread X and Spread Y never move the camera in a motion mode (the panel hides them where the mode does not use them). The backdrop parallax uses the same `swayRangeX/Y`, so its shift never depends on hidden Spread sliders either.
+
 `orbitPhase` is drawn after `rollPhase` from the same seed stream, so the tunnel/shot values are unchanged.
 
 ### View, roll, fade
@@ -216,7 +218,7 @@ For both modes (`θ = 2π · u`, one wave per pass):
 - Roll: `roll = rollDeg · sin(2π · waves · u + rollPhase)`, `waves = 2` in the tunnel (seamless), `1.5` in the shot.
 - Fade (tunnel and shot only): `fadeEnd = max(6, spacing · (2 + 12 · fadeStrength))`, `fadeStart = 0.55 · fadeEnd`. Without fade, and in every motion mode, both are infinite. Reason: the range grows with the depth spacing, so in the motion modes (e.g. Rain, Pile, Orbit, Carousel) a small spacing or a low fade strength would fade cards that are simply far from the camera and make overlapping cards semi-transparent. The motion modes use only their own opacity (`motionCardPose().opacity`: rain, warp and vortex edge fades, pile landing fade and heap fade-out, flipbook hides the waiting cards).
 
-The camera speed follows as distance / flight duration with `flight duration = flightDuration(camera) = camera.duration / camera.speed` (shown in the panel under “Spatial layout”, including “speed ×”). The speed factor (`camera.speed`, 0.25–3) flies the same path faster or slower: `CameraRig`, timeline, playback, `planForSettings()` (video length and frames) and `travelSpeed()` all use `flightDuration()`; the loop stays seamless for every factor because one full round (period, sway, roll) is complete after `duration / speed` seconds.
+The camera speed follows as distance / flight duration with `flight duration = flightDuration(camera) = camera.duration / camera.speed` (shown in the panel under “Spatial layout”, including “speed ×”). The speed factor (`camera.speed`, 0.25–8) flies the same path faster or slower: `CameraRig`, timeline, playback, `planForSettings()` (video length and frames) and `travelSpeed()` all use `flightDuration()`; the loop stays seamless for every factor because one full round (period, sway, roll) is complete after `duration / speed` seconds.
 
 ## 6. Polaroid frames (`frameGenerator.ts`)
 
@@ -256,11 +258,11 @@ The camera speed follows as distance / flight duration with `flight duration = f
 - A `MeshBasicMaterial` (no tone mapping, `depthTest: false`, `renderOrder = −100`) on a 1×1 plane, **as a child of the camera**. That way the plane follows tilt and roll exactly and always covers the whole frame.
 - **Upright:** The texture is made from an `ImageBitmap`; WebGL ignores the flag `UNPACK_FLIP_Y` for `ImageBitmap`, so Three.js uploads it without flipping (row 0 on top). `texture.flipY = false` plus mirrored V coordinates of the plane (`v → 1 − v`) turn the image back – top is top (checked by the browser test “Background image is upright (top = top)”).
 - Distance 80 units. Size in `updateBackdrop()`: `halfH = tan(fov/2) · 80 · margin` with `margin = 1.12 + 0.06 · parallax`, `halfW = halfH · aspect`. Cover fit: the overflowing axis is enlarged (`imgAspect > baseW/baseH → height = baseH, width = baseH · imgAspect`, otherwise the other way round), so the image fills the frame and is never distorted or framed.
-- **Parallax:** Shift opposite to the lateral camera motion, as a share of the visible view: `nx = clamp(camPos.x / rangeX, −1, 1)` with `rangeX = max(0.25, spreadX · 0.38 · sway)` (likewise `ny`, `rangeY`), `offX = −nx · parallax · halfW · 0.10`, `offY = −ny · parallax · halfH · 0.08`. At parallax 1 that is up to ≈ 12 % (X) or ≈ 9 % (Y) of half the view – clearly visible, and the edge reserve (`margin`) grows with it. Without lateral motion (`sway = 0` or no cards) there is no shift. (Before: shift in world units on the plane at distance 80 – effectively < 1 % of the view, so invisible.)
+- **Parallax:** Shift opposite to the lateral camera motion, as a share of the visible view: `nx = clamp(camPos.x / rangeX, −1, 1)` with `rangeX = max(0.25, rig.swayRangeX)`, where `swayRangeX = spreadX · 0.38 · sway` in tunnel and shot and `3.2 · 0.38 · sway` (fixed reference) in the motion modes (likewise `ny`, `rangeY = spreadY · 0.34 · sway` or `2.1 · 0.34 · sway`), `offX = −nx · parallax · halfW · 0.10`, `offY = −ny · parallax · halfH · 0.08`. At parallax 1 that is up to ≈ 12 % (X) or ≈ 9 % (Y) of half the view – clearly visible, and the edge reserve (`margin`) grows with it. Without lateral motion (`sway = 0` or no cards) there is no shift. (Before: shift in world units on the plane at distance 80 – effectively < 1 % of the view, so invisible.)
 
 ### Back sides
 
-`frame.back` decides what a card shows when it turns away: `hidden` (default, front mesh is single-sided, back faces are culled), `white` (paper colour), `same` (the same photo) or `other` (a different photo with the closest card shape, so the aspect does not distort). For every option except `hidden`, `setCards()` adds a child mesh to each card, turned 180° around Y, with its own `MeshStandardMaterial` and geometry: the front atlas rect (`same`), the partner photo's atlas rect (`other`) or a cached rounded paper texture per shape and colour (`white`). Because the child is turned, the photo reads correctly from behind. `renderAt()` copies the fade/motion opacity to the back material as well; the front mesh stays unchanged. In Orbit the cloud faces outward (near side front, far side back); in Carousel the far half of the rack shows the backs.
+`frame.back` decides what a card shows when it turns away: `hidden` (default, front mesh is single-sided, back faces are culled), `white` (paper colour), `same` (the same photo) or `other` (a different photo with the closest card shape, so the aspect does not distort). For every option except `hidden`, `setCards()` adds a child mesh to each card, turned 180° around Y, with its own `MeshStandardMaterial` and geometry: the front atlas rect (`same`), the partner photo's atlas rect (`other`) or a cached rounded paper texture per shape and colour (`white`). Because the child is turned, the photo reads correctly from behind. `renderAt()` copies the fade/motion opacity to the back material as well; the front mesh stays unchanged. Orbit, Carousel and Bloom turn every card's front to the camera, so their backs are not visible there; tilted cards in Rain, Pile, Warp and Drift, the spin phases of other modes and the Flipbook flip show the chosen back side.
 
 ### Rendering and fade
 
@@ -286,7 +288,7 @@ The camera speed follows as distance / flight duration with `flight duration = f
 
 Details on profiles, alpha, bitrate and verification: [EXPORT.md](EXPORT.md). The short version:
 
-- `detectCapabilities(resolution, fps, force)` checks `canEncodeVideo(codec, { width, height, frameRate, quality, alpha })` for every profile (result cached per resolution/FPS) and whether MediaRecorder is available.
+- `detectCapabilities(resolution, fps, force, aspect)` checks `canEncodeVideo(codec, { width, height, frameRate, quality, alpha })` for every profile (result cached per resolution/FPS) and whether MediaRecorder is available.
 - `resolveExportPlan(exportSettings, caps, hasBackground, duration)` picks the profile (“Auto” with a fixed order), decides alpha/opaque, sets the matte colour and produces all wording (`summary`, `quickSummary`, `hint`, `hintLevel`, `warnings`, `blockingReason`). The view only displays this wording.
 - `exportVideo()` switches the renderer to the target size with `dpr = 1`, renders every frame with `t = i / fps` and hands it to `mediabunny` (`CanvasSource`, `Output`, `WebMOutputFormat`/`Mp4OutputFormat`). After completion or cancel the preview size is restored.
 - Progress goes to the view via `onProgress` (phases: `prepare`, `encode`, `finalize`, `done`); cancel via `AbortSignal` throws `ExportCancelledError` and cleans up the muxer.

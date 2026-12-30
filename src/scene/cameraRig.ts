@@ -20,6 +20,14 @@ import { isMotionMode, orbitPhase, type MotionExtent, type MotionMode } from './
 /** Share of the lateral drift that tilts the view direction (0 = straight ahead, 1 = full tangent). */
 const SWAY_LEAN = 0.25;
 
+/**
+ * Sway reference size of the motion modes (the default Spread X / Spread Y).
+ * The motion modes use a fixed basis so that Spread X and Spread Y do not move
+ * the camera, also where the panel hides them because the mode does not use them.
+ */
+const MOTION_SWAY_BASIS_X = 3.2;
+const MOTION_SWAY_BASIS_Y = 2.1;
+
 /** Camera motion of a motion mode with a fixed camera in front of the scene, looking at its centre. */
 interface FrontCamera {
   /** Lateral sway amplitude as a share of the sway range. */
@@ -60,6 +68,9 @@ export class CameraRig {
   layout: LayoutResult | null = null;
   /** Camera travel speed in world units per second. */
   speed = 0;
+  /** Lateral and vertical sway amplitude of the current mode (world units). */
+  swayRangeX = 0;
+  swayRangeY = 0;
   /** Distance from the camera where cards start/stop fading. */
   fadeStart = Infinity;
   fadeEnd = Infinity;
@@ -89,8 +100,14 @@ export class CameraRig {
     this.orbitPhase = orbitPhase(seed >>> 0);
 
     const sway = clamp(camera.sway, 0, 1);
-    this.swayX = layout.spreadX * MAX_SWAY_X * sway;
-    this.swayY = layout.spreadY * MAX_SWAY_Y * sway;
+    const motion = isMotionMode(layout.mode);
+    // Spread X/Y only steer the sway in tunnel and shot. In the motion modes
+    // they are hidden in several modes (or move only the scene), so the camera
+    // drift uses a fixed reference size there.
+    this.swayRangeX = (motion ? MOTION_SWAY_BASIS_X : layout.spreadX) * MAX_SWAY_X * sway;
+    this.swayRangeY = (motion ? MOTION_SWAY_BASIS_Y : layout.spreadY) * MAX_SWAY_Y * sway;
+    this.swayX = this.swayRangeX;
+    this.swayY = this.swayRangeY;
     this.rollAmp = (camera.roll * Math.PI) / 180;
 
     if (isMotionMode(layout.mode)) {
@@ -109,6 +126,8 @@ export class CameraRig {
       // No cards: straight endless corridor, no sway.
       this.swayX = 0;
       this.swayY = 0;
+      this.swayRangeX = 0;
+      this.swayRangeY = 0;
       this.zStart = 0;
       this.zSlope = 1;
       this.speed = 1 / duration;
