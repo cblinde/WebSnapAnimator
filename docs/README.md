@@ -1,4 +1,4 @@
-# Documentation – Polaroid Flythrough v0.17.0
+# Documentation – Polaroid Flythrough v0.18.0
 
 The detailed documentation lives here. Each page answers a different question.
 
@@ -15,7 +15,7 @@ The detailed documentation lives here. Each page answers a different question.
 
 ## At a glance
 
-- Version 0.17.0 (release file `release/Polaroid-Flythrough-0.17.zip`)
+- Version 0.18.0 (release file `release/Polaroid-Flythrough-0.18.zip`)
 - License: MIT; runtime libraries: three.js (MIT), mediabunny (MPL-2.0) – see [LICENSES.md](LICENSES.md)
 - Requirements: Node.js ≥ 20, current browser (tested: Chrome 159)
 - Start: double-click `Polaroid-Flythrough.cmd` (builds only if needed) → `http://127.0.0.1:5173/`

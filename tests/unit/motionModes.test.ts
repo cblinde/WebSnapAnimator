@@ -757,6 +757,7 @@ describe('motion modes', () => {
     const port = { aspect: 9 / 16, fov: 50 };
     const square = { aspect: 1, fov: 50 };
     const tele = { aspect: 16 / 9, fov: 30 };
+    const tele15 = { aspect: 16 / 9, fov: 15 };
     const wide = { aspect: 16 / 9, fov: 85 };
     for (const mode of ['wave', 'ferris', 'drift', 'vortex', 'bloom', 'carousel', 'flipbook'] as const) {
       const l = makeLayout(mode, 9, {}, land);
@@ -775,6 +776,8 @@ describe('motion modes', () => {
       expect(w.extent!.camDistance).toBeCloseTo(l.extent!.camDistance, 9);
       expect(t.cards).toEqual(l.cards);
       expect(w.cards).toEqual(l.cards);
+      expect(makeLayout(mode, 9, {}, tele15).extent!.camDistance).toBeCloseTo(l.extent!.camDistance, 9);
+      expect(makeLayout(mode, 9, {}, tele15).cards).toEqual(l.cards);
     }
     // Orbit: the camera circle grows in portrait and square; the FOV leaves it unchanged.
     const orbitLand = makeLayout('orbit', 9, {}, land).extent!.radius;

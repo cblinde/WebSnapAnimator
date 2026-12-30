@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.17.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Polaroid Flythrough v0.18.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.17.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.18.zip`.
 2. Double-click `Polaroid-Flythrough.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.17.0   [Add photos] [Export video] [☰] │
+│ Top bar:  Polaroid Flythrough v0.18.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -185,7 +185,7 @@ Switching between tunnel and the motion modes rebuilds the scene briefly.
 | --- | --- | --- | --- |
 | Duration | 4 – 60 s | 14.0 s | Length of the flight at speed 1×. The real video length is duration ÷ speed. The route stays the same. |
 | Speed | 0.25 – 8.00× | 1.00× | Tempo of the camera. The route (the tunnel lap) stays the same and is only flown faster or slower: 2× = half the video length, 0.5× = twice the video length. In a motion mode it sets how fast the loop runs (one loop per flight duration). The export defaults (frames, duration, estimated size) and the timeline follow automatically. The tunnel loop stays seamless at every speed. |
-| Field of view (FOV) | 30 – 85° | 50° | Wide angle shows more cards, tele (small value) pushes them together and crops the edges. Works in every mode: the camera does not move when you change the FOV, the view zooms. |
+| Field of view (FOV) | 15 – 85° | 50° | Wide angle shows more cards, tele (small value, down to 15°) zooms in strongly, pushes the cards together and crops the edges. Works in every mode: the camera does not move when you change the FOV, the view zooms. |
 | Gentle sway | 0 – 1 | 0.60 | Calm sideways glide of the camera: one smooth ellipse per pass (seamless in the tunnel), constant forward speed. The camera looks almost straight along the corridor and leans only slightly into the direction of motion – it does not pan. In the preview never so strong that the camera passes through a card. |
 | Roll | 0 – 12° | 4.0° | Gentle tilting of the camera around the view axis |
 | Look-ahead | 1 – 10 | 4.5 | How far the camera looks in the flight direction; affects the view of the cards (in the motion modes only Rain and Warp; hidden in the other motion modes) |

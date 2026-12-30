@@ -259,7 +259,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.17.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.18.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -2089,12 +2089,17 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
     const at50 = span();
     c.setSetting('camera.fov', 30);
     const at30 = span();
+    c.setSetting('camera.fov', 15);
+    const at15 = span();
     c.setSetting('camera.fov', 85);
     const at85 = span();
     c.setSetting('camera.fov', 50);
-    return { at50, at30, at85 };
+    return { at50, at30, at15, at85 };
   });
+  const fovMin = await page.locator('[data-setting="camera.fov"]').first().getAttribute('min');
+  check(fovMin === '15', `FOV slider minimum: ${fovMin}`);
   check(zoom.at30 > zoom.at50 * 1.3, `FOV 30° zooms in (${zoom.at50.toFixed(2)} -> ${zoom.at30.toFixed(2)})`);
+  check(zoom.at15 > zoom.at30 * 1.3, `FOV 15° zooms in further (${zoom.at30.toFixed(2)} -> ${zoom.at15.toFixed(2)})`);
   check(zoom.at85 < zoom.at50 * 0.85, `FOV 85° zooms out (${zoom.at50.toFixed(2)} -> ${zoom.at85.toFixed(2)})`);
 
   // Back to the default mode and state for the final test.
