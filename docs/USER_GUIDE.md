@@ -1,10 +1,10 @@
 # User guide
 
-Everything you need to use Web Snap Animator v0.22.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Web Snap Animator v0.23.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
-You load photos. The app turns them into photo cards (paper frames with a caption, switchable) and spreads them out in a 3D space using a seed: either as an endless tunnel that the camera flies through in a loop. Everything can be adjusted live. You export the result as a video in HD, Full HD or 4K – with a transparent background (alpha), with your background image or with a selectable replacement color.
+You load photos. The app turns them into photo cards (paper frames with a caption, switchable) and spreads them out in a 3D space using a seed: either as an endless tunnel that the camera flies through in a loop, or in one of eleven motion modes (Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel, Drift). Everything can be adjusted live. You export the result as a video in HD, Full HD or 4K – with a transparent background (alpha), with your background image or with a selectable replacement color.
 
 The app runs fully in your browser. Photos are not uploaded. No external files are loaded.
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Web-Snap-Animator-0.22.zip`.
+1. Unpack `release/Web-Snap-Animator-0.23.zip`.
 2. Double-click `Web-Snap-Animator.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Web Snap Animator v0.22.0   [Add photos] [Export video] [☰] │
+│ Top bar:  Web Snap Animator v0.23.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │

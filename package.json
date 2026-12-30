@@ -1,11 +1,11 @@
 {
   "name": "web-snap-animator",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "license": "MIT",
   "author": "cblinde (Christian Blinde)",
   "type": "module",
-  "description": "Client-side 3D web app: photos as animated photo cards in space with camera flight and video export (three.js + Vite)",
+  "description": "Client-side 3D web app: photos as animated photo cards in space, with a camera tunnel, eleven motion modes and video export (three.js + Vite)",
   "homepage": "https://github.com/cblinde/WebSnapAnimator#readme",
   "repository": {
     "type": "git",
