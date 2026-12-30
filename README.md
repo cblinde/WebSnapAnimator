@@ -1,8 +1,10 @@
-# Web Snap Animator – v0.23.0
+# Web Snap Animator – v0.24.0
 
 Web Snap Animator is a client-side 3D web app that turns photos into framed photo cards and animates them in space. It started as a photo tunnel with a slow camera flight, and it now has twelve modes: the *Endless tunnel* and eleven motion modes – *Rain*, *Pile*, *Orbit*, *Carousel*, *Bloom*, *Wave*, *Warp*, *Flipbook*, *Vortex*, *Ferris wheel* and *Drift*. All parameters can be edited live, and the result can be exported as a video in **HD, Full HD or 4K** – optionally with a **real alpha channel** (transparency).
 
-Everything runs **locally in the browser**: no backend, no uploads, no external assets at runtime. Installation happens only inside the project folder.
+**Platform:** Web Snap Animator was originally built for Windows – the one-click start scripts (`Web-Snap-Animator.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`) are Windows batch files. The client can be any web-capable device with a modern browser: Windows PC, Mac or Linux computer, Android phone, iPhone, iPad or tablet. The bundled mini web server is plain Node.js, so on other systems `npm install`, `npm run build` and `npm run serve` do the same.
+
+**Fully client-side and private:** the app is a complete client-side application. It runs in the browser tab, has no backend and loads no external files at runtime. Photos are decoded, drawn and encoded only on your device. **No images are uploaded to the web**, and **no metadata of the images** (for example EXIF data or GPS position) is sent anywhere. The only network connection is to the local mini web server that delivers the app files – on `127.0.0.1` or, in phone mode, in your own Wi-Fi. Installation happens only inside the project folder.
 
 **On the phone:** `Phone.cmd` starts the server in Wi-Fi mode. Open the shown address `http://<IP>:5173/` in the phone browser (same Wi-Fi). The interface is adapted for touch (panel as a drawer, large buttons, portrait). Details: [Option C](#option-c--on-the-phone-same-wi-fi) and [User guide, chapter 8](docs/USER_GUIDE.md#8-on-the-phone).
 
@@ -33,7 +35,7 @@ Requirements: **Node.js ≥ 20** (tested with 26.12.1) and a modern browser (tes
 
 The release zip is not part of the Git repository. Build it locally with `npm run release` (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8) or use Option B in the project folder.
 
-1. Unpack `release/Web-Snap-Animator-0.23.zip`.
+1. Unpack `release/Web-Snap-Animator-0.24.zip`.
 2. **Double-click `Web-Snap-Animator.cmd`.**
    - The finished build is already in `dist/` → only the bundled mini web server starts and the browser opens.
    - `npm install` is **not** needed for this.
@@ -161,7 +163,7 @@ websnapanimator/
 ├─ scripts/
 │  ├─ setup.mjs                Installer: Node check, npm ci, build, log in logs/install.log
 │  ├─ make-icons.ps1           creates the app icons in public/icons/ (PowerShell, one-off)
-│  └─ build-release.mjs        creates release/Web-Snap-Animator-0.23.zip
+│  └─ build-release.mjs        creates release/Web-Snap-Animator-0.24.zip
 ├─ src/
 │  ├─ main.ts                  Bootstrap, single rAF loop
 │  ├─ app.ts                   AppController: state, upload, frame pipeline, playback, export, settings reset
@@ -189,7 +191,7 @@ websnapanimator/
 │  └─ e2e/run-e2e.mjs          40 browser tests incl. ffprobe/ffmpeg check of the exports, LAN and phone tests (390×844, touch), long export/tab hint, speed, background/parallax, reset, motion modes (11), card backs and video formats
 ├─ docs/                       User guide, architecture, export, development, licenses, review, test report
 ├─ dist/                       built app (created by `npm run build`; not in Git; included in the release zip)
-└─ release/Web-Snap-Animator-0.23.zip   release zip (not in Git; created by `npm run release`)
+└─ release/Web-Snap-Animator-0.24.zip   release zip (not in Git; created by `npm run release`)
 ```
 
 ### Key implementation points
@@ -214,7 +216,7 @@ In detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 npm test              # 75 unit tests (Vitest, 9 files)
 npm run test:e2e      # 40 browser tests (Playwright-core + local Chrome + ffprobe/ffmpeg)
 npm run build         # typecheck (tsc --noEmit) + Vite build
-npm run release       # builds release/Web-Snap-Animator-0.23.zip
+npm run release       # builds release/Web-Snap-Animator-0.24.zip
 ```
 
 - The browser tests start the bundled mini web server themselves on port 5199, use an already installed Chrome/Edge (path overridable via `CHROME_PATH`, no browser download) and write screenshots, exported videos and `report.json` to `tests/e2e/artifacts/`. The test images are generated with ffmpeg on the first run (`tests/fixtures/make-fixtures.mjs`); they are not in Git.
@@ -225,8 +227,8 @@ npm run release       # builds release/Web-Snap-Animator-0.23.zip
 
 ## 6. Version & release
 
-- Version: **0.23.0** (shown as “v0.23.0”, release file `release/Web-Snap-Animator-0.23.zip`).
-- **After every change:** bump the version (e.g. 0.23.0 → 0.24.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Web-Snap-Animator-<major>.<minor>.zip`). Older zips stay where they are. The source code lives on GitHub: https://github.com/cblinde/WebSnapAnimator (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8). `dist/`, the test images, logs and release zips are not in Git.
+- Version: **0.24.0** (shown as “v0.24.0”, release file `release/Web-Snap-Animator-0.24.zip`).
+- **After every change:** bump the version (e.g. 0.24.0 → 0.25.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Web-Snap-Animator-<major>.<minor>.zip`). Older zips stay where they are. The source code lives on GitHub: https://github.com/cblinde/WebSnapAnimator (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8). `dist/`, the test images, logs and release zips are not in Git.
 - The zip contains source code, the prebuilt `dist/` (incl. `dist/licenses/`), the mini web server, installer/start scripts, documentation, licenses (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/`) and tests – **without** `node_modules`, `release/`, `logs/` and test artifacts (76 files, 0.51 MB, 1.89 MB unpacked).
 - Rebuild: `npm run release`. Procedure and check: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8.
 
