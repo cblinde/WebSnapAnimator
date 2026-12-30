@@ -51,6 +51,35 @@ export function isMotionMode(mode: LayoutMode): mode is MotionMode {
   return mode === 'rain' || mode === 'pile' || mode === 'orbit' || mode === 'carousel' || mode === 'bloom' || mode === 'wave' || mode === 'warp' || mode === 'flipbook' || mode === 'vortex' || mode === 'ferris' || mode === 'drift';
 }
 
+/**
+ * Settings paths (`layout.*`, `camera.*`) of the panel sliders that have no effect
+ * in a motion mode. The panel hides these sliders while the mode is selected.
+ * Tunnel and shot use every slider (not listed here).
+ */
+const UNUSED_SLIDERS: Record<MotionMode, readonly string[]> = {
+  rain: ['layout.spreadX', 'layout.spreadY', 'layout.tilt', 'camera.fade', 'camera.fadeStrength'],
+  pile: ['layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+  orbit: ['layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+  carousel: ['layout.spreadX', 'layout.spreadY', 'layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+  bloom: ['layout.spreadY', 'layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+  wave: ['layout.spreadX', 'layout.spreadY', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+  warp: ['layout.spacing', 'layout.tilt', 'camera.fade', 'camera.fadeStrength'],
+  flipbook: ['layout.spreadX', 'layout.spreadY', 'layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+  vortex: ['layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+  ferris: ['layout.spreadX', 'layout.spreadY', 'layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+  drift: ['layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+};
+
+/**
+ * True when the slider with this settings path changes the look of the selected
+ * mode. False for sliders that have no effect in a motion mode; the panel hides
+ * those and keeps their stored value for other modes.
+ */
+export function isSliderActive(mode: LayoutMode, path: string): boolean {
+  if (!isMotionMode(mode)) return true;
+  return !UNUSED_SLIDERS[mode].includes(path);
+}
+
 /** View the motion layout is framed for (video aspect and vertical field of view in degrees). */
 export interface MotionView {
   aspect: number;

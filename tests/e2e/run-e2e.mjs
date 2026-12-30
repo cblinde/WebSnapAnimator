@@ -258,7 +258,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.12.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.13.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -1782,6 +1782,20 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
   await setSetting('camera.duration', 8);
   await setSetting('camera.speed', 1);
   const names = { rain: 'Rain', pile: 'Pile', orbit: 'Orbit', carousel: 'Carousel', bloom: 'Bloom', wave: 'Wave', warp: 'Warp', flipbook: 'Flipbook', vortex: 'Vortex', ferris: 'Ferris wheel', drift: 'Drift' };
+  // Sliders that the panel must hide while the mode is selected (no effect in it).
+  const unusedSliders = {
+    rain: ['layout.spreadX', 'layout.spreadY', 'layout.tilt', 'camera.fade', 'camera.fadeStrength'],
+    pile: ['layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+    orbit: ['layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+    carousel: ['layout.spreadX', 'layout.spreadY', 'layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+    bloom: ['layout.spreadY', 'layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+    wave: ['layout.spreadX', 'layout.spreadY', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+    warp: ['layout.spacing', 'layout.tilt', 'camera.fade', 'camera.fadeStrength'],
+    flipbook: ['layout.spreadX', 'layout.spreadY', 'layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+    vortex: ['layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+    ferris: ['layout.spreadX', 'layout.spreadY', 'layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+    drift: ['layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+  };
   for (const mode of ['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp', 'flipbook', 'vortex', 'ferris', 'drift']) {
     await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
     await page.waitForFunction((m) => { const c = window.__polaroidApp.controller; return c.layout.mode === m && c.layout.cards.length === 3; }, mode, { timeout: 10000 });
@@ -1829,6 +1843,7 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
       return {
         mode: c.layout.mode,
         meshes: c.scene.getMeshCount(),
+        hidden: [...document.querySelectorAll('#panel .field[hidden], #panel .check[hidden]')].map((el) => el.querySelector('[data-setting]')?.dataset.setting).filter(Boolean).sort(),
         info: document.getElementById('layout-info').textContent,
         sceneInfo: document.getElementById('scene-info').textContent,
         a,
@@ -1840,6 +1855,8 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
     }, mode);
     check(r.mode === mode && r.meshes === 3, `${mode}: mode active, 3 cards (${JSON.stringify({ mode: r.mode, meshes: r.meshes })}`);
     check(r.info.includes('· 8.0 s ') && r.info.includes('speed 1.00×'), `${mode}: layout info line "${r.info}"`);
+    const wantHidden = [...unusedSliders[mode]].sort();
+    check(JSON.stringify(r.hidden) === JSON.stringify(wantHidden), `${mode}: hidden sliders ${r.hidden.join(', ')} (expected ${wantHidden.join(', ')})`);
     check(r.sceneInfo.includes(names[mode]), `${mode}: scene info "${r.sceneInfo}"`);
     check(r.opaque > 120, `${mode}: frame is not empty (${r.opaque} opaque pixels)`);
     // Rain, pile and warp let cards leave the frame or fade on purpose; all other
@@ -1906,6 +1923,16 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
     check(dist3(r.a.cam, r.end.cam) < 1e-6, `${mode}: camera wraps seamlessly (delta ${dist3(r.a.cam, r.end.cam)})`);
     check(r.a.cards.every((card, i) => dist3(card.p, r.end.cards[i].p) < 1e-6), `${mode}: cards wrap seamlessly`);
   }
+  // Tunnel uses every slider: all layout and camera fields are visible again.
+  await page.locator('#panel [data-setting="layout.mode"]').selectOption('tunnel');
+  await page.waitForFunction(() => { const c = window.__polaroidApp.controller; return c.layout.mode === 'tunnel' && c.layout.cards.length === 3; }, null, { timeout: 10000 });
+  const tunnelSliders = await state(() => ({
+    hidden: [...document.querySelectorAll('#panel .field[hidden], #panel .check[hidden]')].map((el) => el.querySelector('[data-setting]')?.dataset.setting).filter(Boolean),
+    shown: [...document.querySelectorAll('#panel [data-setting^="layout."], #panel [data-setting^="camera."]')].filter((el) => el.closest('.field, .check')?.hidden === false).length,
+    spreadX: document.querySelector('#panel [data-setting="layout.spreadX"]')?.closest('.field')?.hidden,
+  }));
+  check(tunnelSliders.hidden.length === 0, `tunnel: all sliders visible again (hidden: ${tunnelSliders.hidden.join(', ')})`);
+  check(tunnelSliders.shown === 16 && tunnelSliders.spreadX === false, `tunnel: 16 layout and camera fields visible (${tunnelSliders.shown}, spreadX hidden ${tunnelSliders.spreadX})`);
   // Distance fade is off in the motion modes: a short corridor fade range (small depth
   // spacing, low fade strength) must not turn overlapping cards semi-transparent.
   await setSetting('layout.spacing', 1.8);

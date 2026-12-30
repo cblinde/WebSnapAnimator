@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { CameraRig } from '../../src/scene/cameraRig';
 import { CARD_RADIUS, computeLayout, type LayoutResult } from '../../src/scene/layoutEngine';
-import { MOTION_MODES, isMotionMode, motionCardPose, type MotionView } from '../../src/scene/motion';
+import { MOTION_MODES, isMotionMode, isSliderActive, motionCardPose, type MotionMode, type MotionView } from '../../src/scene/motion';
 import { DEFAULT_SETTINGS, isLoopingMode, type CameraSettings, type LayoutMode, type LayoutSettings } from '../../src/types';
 import { smoothstep } from '../../src/util/math';
 
@@ -33,6 +33,35 @@ describe('motion modes', () => {
     expect(isMotionMode('shot')).toBe(false);
     expect(isLoopingMode('tunnel')).toBe(true);
     expect(isLoopingMode('shot')).toBe(false);
+  });
+
+  it('slider table: a slider is inactive exactly where it does not act in a motion mode; tunnel and shot use all sliders', () => {
+    const ALL = [
+      'layout.spreadX', 'layout.spreadY', 'layout.spacing', 'layout.tilt', 'layout.scaleMin', 'layout.scaleMax', 'layout.seed',
+      'camera.duration', 'camera.speed', 'camera.fov', 'camera.sway', 'camera.roll', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength',
+    ];
+    const unused: Record<MotionMode, string[]> = {
+      rain: ['layout.spreadX', 'layout.spreadY', 'layout.tilt', 'camera.fade', 'camera.fadeStrength'],
+      pile: ['layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+      orbit: ['layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+      carousel: ['layout.spreadX', 'layout.spreadY', 'layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+      bloom: ['layout.spreadY', 'layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+      wave: ['layout.spreadX', 'layout.spreadY', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+      warp: ['layout.spacing', 'layout.tilt', 'camera.fade', 'camera.fadeStrength'],
+      flipbook: ['layout.spreadX', 'layout.spreadY', 'layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+      vortex: ['layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+      ferris: ['layout.spreadX', 'layout.spreadY', 'layout.spacing', 'layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+      drift: ['layout.tilt', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength'],
+    };
+    for (const mode of MOTION_MODES) {
+      for (const path of ALL) expect(isSliderActive(mode, path)).toBe(!unused[mode].includes(path));
+      // Tilt and the two fade sliders never act in a motion mode.
+      for (const path of ['layout.tilt', 'camera.fade', 'camera.fadeStrength']) expect(isSliderActive(mode, path)).toBe(false);
+    }
+    for (const path of ALL) {
+      expect(isSliderActive('tunnel', path)).toBe(true);
+      expect(isSliderActive('shot', path)).toBe(true);
+    }
   });
 
   it('every motion mode handles 0 and 200 cards deterministically without NaN', () => {

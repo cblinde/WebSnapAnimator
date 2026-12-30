@@ -8,7 +8,7 @@ import type { ExportProgress, ExportResult } from '../export/videoExporter';
 import { formatBytes, formatSeconds } from '../util/async';
 import { APP_VERSION } from '../version';
 import { MAX_PHOTOS, flightDuration, resolutionSize, travelSpeed, type LayoutMode, type ResolutionId, type VideoAspect } from '../types';
-import { isMotionMode } from '../scene/motion';
+import { isMotionMode, isSliderActive } from '../scene/motion';
 import { initLicenseDialog } from './licenseDialog';
 
 type ControlEl = HTMLInputElement | HTMLSelectElement;
@@ -670,6 +670,16 @@ export class AppUi implements AppView {
 
   // -------------------------------------------------------------- chrome/sync
 
+  /** Hides the layout and camera sliders that have no effect in the selected mode. */
+  private syncModeSliders(): void {
+    const mode = this.ctrl.settings.layout.mode;
+    for (const { el, path } of this.controls) {
+      if (!path.startsWith('layout.') && !path.startsWith('camera.')) continue;
+      const field = el.closest<HTMLElement>('.field, .check');
+      if (field) field.hidden = !isSliderActive(mode, path);
+    }
+  }
+
   private syncFrameFields(): void {
     const enabled = this.ctrl.settings.frame.enabled;
     this.frameSection?.classList.toggle('disabled-fields', !enabled);
@@ -734,6 +744,7 @@ export class AppUi implements AppView {
     if (s.has('settings')) {
       this.syncSettingsControls();
       this.syncFrameFields();
+      this.syncModeSliders();
     }
     if (s.has('backdrop')) this.syncBackdrop();
     if (s.has('photos') || s.has('layout') || s.has('playback') || s.has('busy')) this.syncChrome();

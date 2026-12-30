@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.12.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Polaroid Flythrough v0.13.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.12.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.13.zip`.
 2. Double-click `Polaroid-Flythrough.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.12.0   [Add photos] [Export video] [☰] │
+│ Top bar:  Polaroid Flythrough v0.13.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -110,7 +110,7 @@ Paper grain (fine speckles and fibers) and a slight edge darkening are always bu
 | Spread X | 1.2 – 6 | 3.20 | Width of the corridor (X direction) |
 | Spread Y | 0.8 – 4.5 | 2.10 | Height of the corridor (Y direction) |
 | Depth spacing | 1.8 – 8 | 3.40 | Distance of the cards in the flight direction (Z) |
-| Tilt | 0 – 45° | 14° | Maximum rotation of the cards around all axes |
+| Tilt | 0 – 45° | 14° | Maximum rotation of the cards around all axes (Endless tunnel and Finite shot only; not used and hidden in the motion modes) |
 | Scale min / max | 0.4 – 1 / 0.6 – 1.6 | 0.72 / 1.08 | Size of the cards; each card gets a value in between |
 
 Below the section there is an info line, e.g. "7 cards in the tunnel (period 23.8 u) · camera: 1.70 u/s over 14.0 s (speed 1.00×)." "u" means world units; the time is the real flight and video length (duration ÷ speed).
@@ -135,7 +135,7 @@ Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel a
 
 #### Which sliders act in which motion mode
 
-Each motion mode uses only some of the layout and camera sliders. A tick means the slider changes the look of that mode; a dash means the slider has no effect in that mode.
+Each motion mode uses only some of the layout and camera sliders. A tick means the slider changes the look of that mode; a dash means the slider has no effect in that mode. The panel hides a slider while a mode is selected that does not use it. The stored value stays and comes back when you switch to a mode that uses the slider. Endless tunnel and Finite shot use every slider.
 
 | Slider | Rain | Pile | Orbit | Carousel | Bloom | Wave | Warp | Flipbook | Vortex | Ferris | Drift |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -176,9 +176,9 @@ The app pushes cards at the same depth apart and keeps a clear space around the 
 | Field of view (FOV) | 30 – 85° | 50° | Wide angle shows more cards, tele (small value) pushes them together. |
 | Gentle sway | 0 – 1 | 0.60 | Calm sideways glide of the camera: one smooth ellipse per pass (seamless in the tunnel), constant forward speed. The camera looks almost straight along the corridor and leans only slightly into the direction of motion – it does not pan. In the preview never so strong that the camera passes through a card. |
 | Roll | 0 – 12° | 4.0° | Gentle tilting of the camera around the view axis |
-| Look-ahead | 1 – 10 | 4.5 | How far the camera looks in the flight direction; affects the view of the cards |
-| Gently fade out far cards (fade) | On/Off | On | Cards far away fade out softly into transparency. Works in Endless tunnel and Finite shot; the motion modes (Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel, Drift) keep cards opaque and fade only at their own edges |
-| Fade strength | 0.15 – 1 | 0.50 | How far the view reaches: end ≈ depth spacing · (2 + 12 · strength) |
+| Look-ahead | 1 – 10 | 4.5 | How far the camera looks in the flight direction; affects the view of the cards (in the motion modes only Rain and Warp; hidden in the other motion modes) |
+| Gently fade out far cards (fade) | On/Off | On | Cards far away fade out softly into transparency. Works in Endless tunnel and Finite shot; the motion modes (Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel, Drift) keep cards opaque and fade only at their own edges. Hidden in the motion modes |
+| Fade strength | 0.15 – 1 | 0.50 | How far the view reaches: end ≈ depth spacing · (2 + 12 · strength). Endless tunnel and Finite shot only; hidden in the motion modes |
 
 Tunnel: position and view direction match exactly at the start and end of the loop. Shot: the camera starts before the first card and ends after the last one.
 
