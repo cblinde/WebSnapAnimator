@@ -268,7 +268,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.24.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.25.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -576,7 +576,7 @@ await test('Background image: cover backdrop, opaque export plan, removing resto
   check(withBg.plan && withBg.plan.profile === 'mp4-avc' && withBg.plan.transparent === false && withBg.plan.matte === null, `Plan with background: ${JSON.stringify(withBg.plan)}`);
   await page.waitForTimeout(350);
   await snap('04_background.png');
-  // Remove background again → transparent plan.
+  // Remove background again → default profile (MP4 H.264) is opaque on the matte colour.
   await page.locator('#btn-bg-clear').click();
   await waitCaps();
   const without = await state(() => {
@@ -588,7 +588,7 @@ await test('Background image: cover backdrop, opaque export plan, removing resto
     };
   });
   check(without.bg === null && !without.hasBackdropMesh, 'Backdrop must be removed');
-  check(without.plan && without.plan.profile === 'webm-vp9' && without.plan.transparent === true, `Plan without background: ${JSON.stringify(without.plan)}`);
+  check(without.plan && without.plan.profile === 'mp4-avc' && without.plan.transparent === false, `Plan without background: ${JSON.stringify(without.plan)}`);
 });
 
 const HAS_FFMPEG = hasFfmpeg();
@@ -1394,6 +1394,7 @@ await test('Mobile: photos, transport by touch, sorting, frame switch and export
     c.setSetting('camera.duration', 1);
     c.setSetting('export.resolution', 'hd');
     c.setSetting('export.fps', 24);
+    c.setSetting('export.profile', 'webm-vp9');
   });
   await mob.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.profile.id === 'webm-vp9' && p.transparent === true && p.frames === 24; }, null, { timeout: 30000 });
   await mob.tap('#panel-backdrop', { position: { x: 10, y: 300 } });
@@ -1682,7 +1683,7 @@ const RESET_DEFAULTS = {
   camera: { duration: 14, speed: 1, fov: 50, sway: 0.6, roll: 4, fade: true, fadeStrength: 0.5, lookAhead: 4.5 },
   backdrop: { parallax: 0.5 },
   render: { toneMapping: true, exposure: 1 },
-  export: { resolution: 'fhd', aspect: 'landscape', fps: 30, profile: 'auto', alphaMode: 'auto', matteColor: '#101014' },
+  export: { resolution: 'fhd', aspect: 'landscape', fps: 30, profile: 'mp4-avc', alphaMode: 'auto', matteColor: '#101014' },
 };
 
 await test('Reset settings restores all defaults; photos and the background image stay', async () => {
@@ -1765,7 +1766,7 @@ await test('Reset settings restores all defaults; photos and the background imag
   check(r.seed === '4711' && r.tiltOut === '14°', `Layout controls: ${JSON.stringify({ seed: r.seed, tiltOut: r.tiltOut })}`);
   check(r.enabled === 'true' && r.caption === 'index' && r.glossOut === '0.35', `Frame controls: ${JSON.stringify({ enabled: r.enabled, caption: r.caption, glossOut: r.glossOut })}`);
   check(r.parallax === '0.5', `Parallax control: ${r.parallax}`);
-  check(r.resolution === 'fhd' && r.fps === '30' && r.profile === 'auto', `Export controls: ${JSON.stringify({ resolution: r.resolution, fps: r.fps, profile: r.profile })}`);
+  check(r.resolution === 'fhd' && r.fps === '30' && r.profile === 'mp4-avc', `Export controls: ${JSON.stringify({ resolution: r.resolution, fps: r.fps, profile: r.profile })}`);
   check(r.timelineMax === '14', `Timeline: ${r.timelineMax}`);
   check(r.layoutInfo.includes('14.0 s') && r.layoutInfo.includes('speed 1.00×'), `Info line: ${r.layoutInfo}`);
   check(r.alphaBadge === 'Opaque', `Alpha badge: ${r.alphaBadge}`);
@@ -2236,6 +2237,7 @@ await test('Card backs (white, same photo, another photo) show when a card turns
     c.setSetting('export.resolution', 'hd');
     c.setSetting('export.fps', 24);
     c.setSetting('export.aspect', 'portrait');
+    c.setSetting('export.profile', 'webm-vp9');
   });
   await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.width === 720 && p.height === 1280 && p.frames === 24 && p.profile.id === 'webm-vp9' && p.transparent === true; }, null, { timeout: 30000 });
   await openDialog();

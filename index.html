@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Web Snap Animator v0.24.0
+  Web Snap Animator v0.25.0
   © 2026 cblinde (Christian Blinde) · SPDX-License-Identifier: MIT
   License texts: ./licenses/ · Third-party notices: THIRD_PARTY_NOTICES.md
 -->
@@ -29,7 +29,7 @@
         <div class="brand">
           <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-name">Web Snap Animator</span>
-          <span class="version" id="version-badge" title="Version 0.24.0 · MIT License">v0.24.0</span>
+          <span class="version" id="version-badge" title="Version 0.25.0 · MIT License">v0.25.0</span>
         </div>
         <div class="topbar-actions">
           <button class="btn" id="btn-add-photos-top" type="button">Add photos</button>
@@ -419,11 +419,11 @@
       <label class="field">
         <span>Codec / container</span>
         <select data-setting="export.profile">
-          <option value="auto">Automatic (recommended)</option>
+          <option value="auto">Automatic (alpha when possible)</option>
           <option value="webm-vp9">WebM · VP9 (alpha possible)</option>
           <option value="webm-vp8">WebM · VP8 (alpha possible)</option>
           <option value="webm-av1">WebM · AV1 (no alpha)</option>
-          <option value="mp4-avc">MP4 · H.264 / AVC (no alpha)</option>
+          <option value="mp4-avc" selected>MP4 · H.264 / AVC (no alpha)</option>
           <option value="mp4-av1">MP4 · AV1 (no alpha)</option>
           <option value="mediarecorder">MediaRecorder · real-time fallback</option>
         </select>

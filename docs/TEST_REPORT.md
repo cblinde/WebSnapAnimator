@@ -1,6 +1,6 @@
-# Test report – Web Snap Animator v0.24.0
+# Test report – Web Snap Animator v0.25.0
 
-Status: 30.12.2026 · Tested version: 0.24.0 · Result: **all automated tests passed** (75/75 unit, 40/40 browser E2E) plus manual checks of the installer, mini web server, LAN mode, release zip and screenshots.
+Status: 30.12.2026 · Tested version: 0.25.0 · Result: **all automated tests passed** (75/75 unit, 40/40 browser E2E) plus manual checks of the installer, mini web server, LAN mode, release zip and screenshots.
 
 Last full browser test run: 2026-12-30T19:06:34.348Z (report: `tests/e2e/artifacts/report.json`, log: `tests/e2e/artifacts/e2e.log`).
 
@@ -57,46 +57,47 @@ Procedure: `node tests/e2e/run-e2e.mjs` starts the bundled server on port 5199, 
 
 | # | Test | Result | Duration |
 | --- | --- | --- | --- |
-| 1 | App starts: version, empty state, no error | PASS | 29 ms |
+| 1 | App starts: version, empty state, no error | PASS | 30 ms |
 | 2 | Renderer: Alpha, premultipliedAlpha=false, preserveDrawingBuffer=true, WebGL2 | PASS | 0 ms |
-| 3 | File picker: 7 images (JPEG/PNG/WebP/AVIF) + 1 invalid file | PASS | 820 ms |
-| 4 | Frames: aspect ratio kept, portrait/landscape mixed, caption band at the bottom | PASS | 3 ms |
-| 5 | Frames off: borderless card with original aspect ratio; back on | PASS | 475 ms |
-| 6 | Frame parameters live: border width, paper color, caption, gloss | PASS | 1430 ms |
-| 7 | Shuffle, reverse, move, remove (with dispose and rebuild) | PASS | 866 ms |
-| 8 | Seed: deterministic, reroll changes the layout, restoring the seed restores the layout | PASS | 323 ms |
-| 9 | Spread, spacing, tilt, scale, mode apply live | PASS | 94 ms |
-| 10 | Transport: play/pause, timeline scrubbing, loop toggle, keyboard | PASS | 3254 ms |
-| 11 | Drag & drop: overlay appears, file is added as a photo | PASS | 231 ms |
-| 12 | Background image: cover backdrop, opaque export plan, removing restores transparency | PASS | 967 ms |
-| 13 | Dialog: capabilities, plan, alpha hint, start button | PASS | 411 ms |
-| 14 | Export 1: HD 1280×720, 30 fps, 2 s, WebM VP9 with real alpha + progress + auto download | PASS | 1886 ms |
-| 15 | Export 2: Full HD 1920×1080, 30 fps, H.264/MP4, background image (opaque) | PASS | 1547 ms |
-| 16 | Export 3: HD 1280×720, 24 fps, 1 s, opaque replacement background (matte) instead of alpha | PASS | 1023 ms |
-| 17 | Export 4: 4K 3840×2160, 24 fps, 1 s, VP9 – UI stays responsive | PASS | 3329 ms |
-| 18 | Export 5: MediaRecorder fallback, HD 1280×720, 24 fps, 1.5 s real time | PASS | 2061 ms |
-| 19 | Export 6: cancel via cancel button, state is restored cleanly | PASS | 2055 ms |
-| 20 | Collapsing/expanding the panel enlarges the stage and the renderer | PASS | 722 ms |
-| 21 | Appearance: ACES tone mapping on/off, exposure, parallax, fade – no errors | PASS | 428 ms |
-| 22 | Camera parameters: duration, FOV, sway, roll, look-ahead, fade strength | PASS | 192 ms |
-| 23 | Frame regeneration: single source of truth for cache/dispose | PASS | 939 ms |
-| 24 | 210 photos (mixed portrait/landscape) without crash: upload, frames, atlas, layout, preview | PASS | 7022 ms |
-| 25 | Reducing a large set: 217 → 5 photos, dispose and restart without errors | PASS | 238 ms |
-| 26 | 1 photo: single frame through to playback without errors | PASS | 623 ms |
-| 27 | License & Credits: dialog, entries, license texts, meta and footer | PASS | 183 ms |
-| 28 | Keyboard: Space activates a focused button (no play toggle) | PASS | 66 ms |
-| 29 | LAN mode: server reports phone addresses and serves app, manifest and icons | PASS | 2265 ms |
-| 30 | Mobile: starts with collapsed panel, drawer with backdrop, no overflow, manifest & icons | PASS | 1754 ms |
-| 31 | Mobile: photos, transport by touch, sorting, frame switch and export in portrait | PASS | 2633 ms |
-| 32 | Export 7: long export – estimated file size, live panel summary, hidden tab (WebCodecs keeps running) | PASS | 2123 ms |
-| 33 | Export 8: hidden tab with MediaRecorder – clear warning | PASS | 419 ms |
-| 34 | Speed: tempo factor shortens flight time, plan and timeline; loop stays seamless | PASS | 146 ms |
-| 35 | Background image is upright (top = top) | PASS | 131 ms |
-| 36 | Parallax shifts the background visibly against the camera movement | PASS | 86 ms |
-| 37 | Reset settings restores all defaults; photos and the background image stay | PASS | 1883 ms |
-| 38 | Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris and drift move cards or camera, loop seamlessly and render non-empty frames | PASS | 2210 ms |
-| 39 | Card backs (white, same photo, another photo) show when a card turns away; portrait/square format changes preview, plan and export | PASS | 2524 ms |
+| 3 | File picker: 7 images (JPEG/PNG/WebP/AVIF) + 1 invalid file | PASS | 716 ms |
+| 4 | Frames: aspect ratio kept, portrait/landscape mixed, caption band at the bottom | PASS | 2 ms |
+| 5 | Frames off: borderless card with original aspect ratio; back on | PASS | 451 ms |
+| 6 | Frame parameters live: border width, paper color, caption, gloss | PASS | 1249 ms |
+| 7 | Shuffle, reverse, move, remove (with dispose and rebuild) | PASS | 727 ms |
+| 8 | Seed: deterministic, reroll changes the layout, restoring the seed restores the layout | PASS | 348 ms |
+| 9 | Spread, spacing, tilt, scale, mode apply live | PASS | 93 ms |
+| 10 | Transport: play/pause, timeline scrubbing, loop toggle, keyboard | PASS | 3244 ms |
+| 11 | Drag & drop: overlay appears, file is added as a photo | PASS | 86 ms |
+| 12 | Background image: cover backdrop, opaque export plan, removing restores transparency | PASS | 1003 ms |
+| 13 | Dialog: capabilities, plan, alpha hint, start button | PASS | 407 ms |
+| 14 | Export 1: HD 1280×720, 30 fps, 2 s, WebM VP9 with real alpha + progress + auto download | PASS | 1824 ms |
+| 15 | Export 2: Full HD 1920×1080, 30 fps, H.264/MP4, background image (opaque) | PASS | 1508 ms |
+| 16 | Export 3: HD 1280×720, 24 fps, 1 s, opaque replacement background (matte) instead of alpha | PASS | 989 ms |
+| 17 | Export 4: 4K 3840×2160, 24 fps, 1 s, VP9 – UI stays responsive | PASS | 3078 ms |
+| 18 | Export 5: MediaRecorder fallback, HD 1280×720, 24 fps, 1.5 s real time | PASS | 2049 ms |
+| 19 | Export 6: cancel via cancel button, state is restored cleanly | PASS | 2019 ms |
+| 20 | Collapsing/expanding the panel enlarges the stage and the renderer | PASS | 695 ms |
+| 21 | Appearance: ACES tone mapping on/off, exposure, parallax, fade – no errors | PASS | 412 ms |
+| 22 | Camera parameters: duration, FOV, sway, roll, look-ahead, fade strength | PASS | 196 ms |
+| 23 | Frame regeneration: single source of truth for cache/dispose | PASS | 934 ms |
+| 24 | 210 photos (mixed portrait/landscape) without crash: upload, frames, atlas, layout, preview | PASS | 6709 ms |
+| 25 | Reducing a large set: 217 → 5 photos, dispose and restart without errors | PASS | 219 ms |
+| 26 | 1 photo: single frame through to playback without errors | PASS | 669 ms |
+| 27 | License & Credits: dialog, entries, license texts, meta and footer | PASS | 168 ms |
+| 28 | Keyboard: Space activates a focused button (no play toggle) | PASS | 65 ms |
+| 29 | LAN mode: server reports phone addresses and serves app, manifest and icons | PASS | 2191 ms |
+| 30 | Mobile: starts with collapsed panel, drawer with backdrop, no overflow, manifest & icons | PASS | 1780 ms |
+| 31 | Mobile: photos, transport by touch, sorting, frame switch and export in portrait | PASS | 2545 ms |
+| 32 | Export 7: long export – estimated file size, live panel summary, hidden tab (WebCodecs keeps running) | PASS | 1855 ms |
+| 33 | Export 8: hidden tab with MediaRecorder – clear warning | PASS | 365 ms |
+| 34 | Speed: tempo factor shortens flight time, plan and timeline; loop stays seamless | PASS | 111 ms |
+| 35 | Background image is upright (top = top) | PASS | 125 ms |
+| 36 | Parallax shifts the background visibly against the camera movement | PASS | 84 ms |
+| 37 | Reset settings restores all defaults; photos and the background image stay | PASS | 1497 ms |
+| 38 | Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris and drift move cards or camera, loop seamlessly and render non-empty frames | PASS | 1989 ms |
+| 39 | Card backs (white, same photo, another photo) show when a card turns away; portrait/square format changes preview, plan and export | PASS | 2358 ms |
 | 40 | No unexpected console/page errors, no external requests | PASS | 0 ms |
+
 
 
 
@@ -233,12 +234,16 @@ Also checked: full decoding without errors, progress events (phases `prepare` �
 
 34. **README intro: platform and privacy (user request, version 0.24.0):** the first section of the README now states that the app was originally built for Windows (the one-click start scripts are Windows batch files), that the client can be any web-capable device with a modern browser (Windows PC, Mac or Linux computer, Android phone, iPhone, iPad or tablet; on other systems `npm install`, `npm run build` and `npm run serve` do the same), and that the app is a complete client-side application: no backend, no external files at runtime, no images uploaded to the web, no image metadata (for example EXIF data or GPS position) sent anywhere; the only network connection is the local mini web server. Docs only, no app code changed. Build, 75/75 unit tests, 40/40 browser tests and the release zip (76 files, 0.51 MB) were refreshed. Version 0.24.0.
 
+35. **Prominent GitHub link at the top of the README (user request, version 0.25.0):** the README now shows the heading "▶ Open Web Snap Animator" with the big link https://github.com/cblinde/WebSnapAnimator directly after the intro paragraph. The old "Repository" line further down was removed. Docs only, no app code changed.
+
+36. **MP4 H.264 is the default export format (user request, version 0.25.0):** `DEFAULT_SETTINGS.export.profile` is now `mp4-avc` instead of `auto`. The alpha mode default stays `auto`. Result with defaults and no background image: an opaque MP4 on the replacement background `#101014`, with the existing warning hint that points to WebM · VP9 (or Automatic) for transparency. "Automatic" stays available: it still picks WebM VP9 with alpha when no background image is set and MP4 H.264 otherwise. Changes: `src/types.ts` (default), `index.html` (option "Automatic (alpha when possible)", `mp4-avc` marked selected; the controls are synced from the settings anyway), README profile table + default note, user guide settings table / recommendations / alpha rules, `docs/EXPORT.md` (default profile note). Tests: unit test "default export format is MP4 H.264 (opaque)" added (76 unit tests now); the plan tests for "Automatic" set `profile: 'auto'` explicitly; in the browser tests the default-plan check without background now expects `mp4-avc` opaque, the reset check expects `mp4-avc`, and the two alpha export tests (phone and portrait) select `webm-vp9` explicitly. Build, 76/76 unit tests, 40/40 browser tests and the release zip (76 files, 0.51 MB) passed. The export dialog with the new default was rendered in the browser test run (summary and hint checked), but the look was not judged by eye. Version 0.25.0.
+
 ## 8. Release zip
 
-- File: `release/Web-Snap-Animator-0.24.zip` (version 0.24, app version 0.24.0, 0.51 MB, 1.90 MB unpacked, 76 files).
-- Content (folder `Web-Snap-Animator-0.24/`): `src/`, prebuilt `dist/` incl. `dist/licenses/`, `dist/manifest.webmanifest` and `dist/icons/` (3 PNG), `public/` incl. manifest and icons, `server/serve.mjs`, `scripts/setup.mjs`, `scripts/make-icons.ps1`, `scripts/build-release.mjs`, `Web-Snap-Animator.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`, `index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `docs/` (all pages), `VERSION`, `tests/unit`, `tests/e2e/run-e2e.mjs`, `tests/fixtures/make-fixtures.mjs` (without generated test images).
+- File: `release/Web-Snap-Animator-0.25.zip` (version 0.25, app version 0.25.0, 0.51 MB, 1.90 MB unpacked, 76 files).
+- Content (folder `Web-Snap-Animator-0.25/`): `src/`, prebuilt `dist/` incl. `dist/licenses/`, `dist/manifest.webmanifest` and `dist/icons/` (3 PNG), `public/` incl. manifest and icons, `server/serve.mjs`, `scripts/setup.mjs`, `scripts/make-icons.ps1`, `scripts/build-release.mjs`, `Web-Snap-Animator.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`, `index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `docs/` (all pages), `VERSION`, `tests/unit`, `tests/e2e/run-e2e.mjs`, `tests/fixtures/make-fixtures.mjs` (without generated test images).
 - Not included: `node_modules/`, `release/`, `logs/`, test artifacts (screenshots/videos).
-- Check (version 0.24.0): the zip was unpacked into a temporary folder (76 files, 1.90 MB; top folder `Web-Snap-Animator-0.24/`; `VERSION` = "web-snap-animator 0.24.0"; `dist/index.html` shows v0.24.0 and the label "Photo frame"; the README has the new Platform and privacy paragraphs; the branded product term does not appear in any file of the zip; `tests/fixtures/` contains only `make-fixtures.mjs`, no test images). Earlier `VERSION` checks: "photo-flythrough 0.7.0" for the 0.7 zip; the later zips were built with the same script. The mini web server check with HTTP 200 for `/`, `/manifest.webmanifest` and `/icons/icon-512.png` was done for version 0.6.0 and not repeated here. Earlier check additionally with a browser smoke test against the unpacked app: dialog "License & Credits" opened (2 runtime entries, footer line, 4 links to `./licenses/*.txt`), all four license texts fetched via HTTP 200 as `text/plain; charset=utf-8` (incl. MPL-2.0 with 16.7 kB); then two photos from the bundled fixtures loaded and export "HD 1280×720, 24 fps, 1 s" → `photo-flythrough_1280x720_24fps_webm-vp9_alpha.webm`; ffprobe: VP9, 1280×720, 24 frames, duration 1.0 s, `alpha_mode=1`; no page or console errors. Node.js ≥ 20 is enough for starting; `npm install` is only needed for your own changes/rebuild. `/`, the JS bundle and all license texts were served with 200.
+- Check (version 0.25.0): the zip was unpacked into a temporary folder (76 files, 1.90 MB; top folder `Web-Snap-Animator-0.25/`; `VERSION` = "web-snap-animator 0.25.0"; `dist/index.html` shows v0.25.0, the label "Photo frame" and the profile select with `mp4-avc` selected; the README has the prominent GitHub link, the Platform and privacy paragraphs; the branded product term does not appear in any file of the zip; `tests/fixtures/` contains only `make-fixtures.mjs`, no test images). Earlier `VERSION` checks: "photo-flythrough 0.7.0" for the 0.7 zip; the later zips were built with the same script. The mini web server check with HTTP 200 for `/`, `/manifest.webmanifest` and `/icons/icon-512.png` was done for version 0.6.0 and not repeated here. Earlier check additionally with a browser smoke test against the unpacked app: dialog "License & Credits" opened (2 runtime entries, footer line, 4 links to `./licenses/*.txt`), all four license texts fetched via HTTP 200 as `text/plain; charset=utf-8` (incl. MPL-2.0 with 16.7 kB); then two photos from the bundled fixtures loaded and export "HD 1280×720, 24 fps, 1 s" → `photo-flythrough_1280x720_24fps_webm-vp9_alpha.webm`; ffprobe: VP9, 1280×720, 24 frames, duration 1.0 s, `alpha_mode=1`; no page or console errors. Node.js ≥ 20 is enough for starting; `npm install` is only needed for your own changes/rebuild. `/`, the JS bundle and all license texts were served with 200.
 
 ## 9. Reproduction
 
@@ -247,7 +252,7 @@ npm install
 npm run build
 npm test            # 75 unit tests
 npm run test:e2e    # 40 browser tests, writes tests/e2e/artifacts/report.json
-npm run release     # builds release/Web-Snap-Animator-0.24.zip
+npm run release     # builds release/Web-Snap-Animator-0.25.zip
 ```
 
 Requirements for `test:e2e`: installed Chrome or Edge (or set `CHROME_PATH`) and `ffmpeg`/`ffprobe` in `PATH` (without ffmpeg the browser tests still run, the video checks are skipped).

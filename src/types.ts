@@ -188,7 +188,8 @@ export const DEFAULT_SETTINGS: Settings = {
     resolution: 'fhd',
     aspect: 'landscape',
     fps: 30,
-    profile: 'auto',
+    // Default: MP4 H.264 (plays in every common player, no alpha). Transparency needs WebM VP9.
+    profile: 'mp4-avc',
     alphaMode: 'auto',
     matteColor: '#101014',
   },

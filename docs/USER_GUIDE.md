@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Web Snap Animator v0.24.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Web Snap Animator v0.25.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Web-Snap-Animator-0.24.zip`.
+1. Unpack `release/Web-Snap-Animator-0.25.zip`.
 2. Double-click `Web-Snap-Animator.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Web Snap Animator v0.24.0   [Add photos] [Export video] [☰] │
+│ Top bar:  Web Snap Animator v0.25.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -277,7 +277,7 @@ Below that:
 | Resolution | HD · Full HD · 4K | Full HD | The label shows the pixel size for the chosen format (e.g. HD · 1280×720 or HD · 720×1280). 4K needs more time and memory |
 | Format (video & preview) | Landscape 16:9 · Portrait 9:16 · Square 1:1 | Landscape | Shape of the video and of the preview: the preview box takes the same aspect ratio and is centred in the stage |
 | FPS | 24 · 30 · 60 | 30 | Frames = duration · FPS (rounded, at least 1) |
-| Codec / container | Automatic · WebM VP9 · WebM VP8 · WebM AV1 · MP4 H.264 · MP4 AV1 · MediaRecorder | Automatic | Details below |
+| Codec / container | Automatic · WebM VP9 · WebM VP8 · WebM AV1 · MP4 H.264 · MP4 AV1 · MediaRecorder | MP4 H.264 | Default is MP4 (plays everywhere, no alpha). For transparency choose WebM VP9 or Automatic. Details below |
 | Alpha mode | Automatic (transparent when there is no background image) · Opaque with replacement background | Automatic | "Opaque" forces the replacement color |
 | Replacement background (opaque) | Color picker | `#101014` | only effective when opaque without a background image |
 
@@ -288,13 +288,14 @@ Duration and frames follow the camera duration (4 to 60 s) and the camera speed.
 | Goal | Recommendation | Reason |
 | --- | --- | --- |
 | Overlay for video editors, presentations, web (transparency) | **Automatic** (picks WebM VP9 with alpha) or **WebM · VP9** | real alpha, deterministic frames, good compression |
-| Video with background image | **Automatic** (picks MP4 H.264) | plays everywhere, small file |
+| Video with background image | **MP4 · H.264** (default) or **Automatic** (picks MP4 H.264) | plays everywhere, small file |
 | Video with a black/colored area without transparency | **MP4 · H.264** + "Opaque" | most compatible format |
 | Browser without WebCodecs | **Automatic** or MediaRecorder | only option; real time, opaque |
 | Small file at the same quality | WebM VP9 or AV1 | AV1 needs more computing time during playback |
 
 **Alpha rules in short:**
 
+- The default profile is **MP4 · H.264** (no alpha). Without a background image the export is therefore opaque on the replacement color, and a warning explains this.
 - No background image + alpha mode "Automatic" + profile can do alpha (WebM VP9/VP8 with WebCodecs) → **transparent**, file name ends with `_alpha.webm`.
 - No background image + profile cannot do alpha (e.g. MP4 H.264, AV1, MediaRecorder) → **opaque with replacement color**, clear warning. It never silently renders black.
 - With background image → **opaque**, the image is part of the video.

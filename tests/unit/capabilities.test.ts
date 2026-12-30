@@ -12,7 +12,8 @@ import {
 } from '../../src/export/capabilities';
 import { DEFAULT_SETTINGS, resolutionSize, type ExportSettings } from '../../src/types';
 
-const exportSettings: ExportSettings = { ...DEFAULT_SETTINGS.export };
+// Plans for the "Automatic" option; the app default is MP4 H.264 (see below).
+const exportSettings: ExportSettings = { ...DEFAULT_SETTINGS.export, profile: 'auto' };
 
 interface CapOverrides {
   supported?: ProfileId[];
@@ -150,6 +151,15 @@ describe('export plan resolution', () => {
     expect(plan.warnings.some((w) => w.toLowerCase().includes('alpha') && w.includes('replacement background'))).toBe(true);
     expect(exportFilename(plan)).not.toContain('_alpha');
     expect(exportFilename(plan)).toMatch(/mediarecorder\.webm$/);
+  });
+
+  it('default export format is MP4 H.264 (opaque)', () => {
+    expect(DEFAULT_SETTINGS.export.profile).toBe('mp4-avc');
+    const plan = resolveExportPlan({ ...DEFAULT_SETTINGS.export, resolution: 'fhd', fps: 30 }, makeCaps(), false, 14);
+    expect(plan.profile.id).toBe('mp4-avc');
+    expect(plan.transparent).toBe(false);
+    expect(plan.matteColor).toBe('#101014');
+    expect(exportFilename(plan)).toBe('web-snap-animator_1920x1080_30fps_mp4-avc.mp4');
   });
 
   it('auto + alpha prefers VP8 when VP9 is unavailable', () => {

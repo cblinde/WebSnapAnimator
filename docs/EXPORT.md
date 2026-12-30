@@ -1,6 +1,6 @@
 # Video export – how it works, profiles and verification
 
-This page explains how the video export of Web Snap Animator v0.24.0 works, which profile is chosen when, how alpha is produced, what the replacement colour (“matte”) means and which results the tests delivered.
+This page explains how the video export of Web Snap Animator v0.25.0 works, which profile is chosen when, how alpha is produced, what the replacement colour (“matte”) means and which results the tests delivered.
 
 ## 1. Two engines
 
@@ -48,6 +48,8 @@ Result (checked with ffmpeg): `alpha_mode=1`, and the separately decoded alpha p
 | `mp4-av1` | MP4 · AV1 (no alpha) | `.mp4` | AV1 | no | WebCodecs + mediabunny |
 | `mediarecorder` | MediaRecorder · real-time fallback (WebM, no alpha guarantee) | `.webm`/`.mp4` | whatever the browser supports | no (always matte) | MediaRecorder |
 
+The **default profile** of the app is `mp4-avc` (MP4 · H.264). With the default alpha mode `auto` and no background image this gives an opaque MP4 on the matte colour `#101014` plus a warning hint that points to WebM · VP9 for alpha. `auto` stays available as an explicit choice and then prefers WebM VP9 (alpha) when no background image is set, otherwise MP4 H.264.
+
 Resolutions and format: **landscape 16:9** (default) HD 1280×720, Full HD 1920×1080, 4K 3840×2160; **portrait 9:16** swaps the sides (720×1280, 1080×1920, 2160×3840); **square 1:1** uses the short side (720×720, 1080×1080, 2160×2160). `resolutionSize(id, aspect)` in `types.ts` gives size and label; the preview stage takes the same aspect ratio. FPS: 24, 30, 60.
 
 The video length is the **flight duration** = camera duration ÷ speed (`flightDuration()`). Example: duration 14 s, speed 2× → 7 s video with 210 frames at 30 fps. Frames, duration, estimated size and file name follow automatically.
@@ -61,7 +63,7 @@ The video length is the **flight duration** = camera duration ÷ speed (`flightD
 Inputs: export settings (resolution, format/aspect, FPS, profile, alpha mode, replacement colour), capabilities, whether a background image is set, and the duration.
 
 **Alpha mode:**
-- `auto` (default): transparency is wanted when **no** background image is set.
+- `auto` (default): transparency is wanted when **no** background image is set. With the default profile `mp4-avc` the result is then opaque on the matte colour, because MP4 cannot carry alpha.
 - `opaque`: the video should be opaque; the replacement colour is used.
 
 ### Automatic profile choice
