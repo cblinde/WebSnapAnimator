@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from 'vitest';
 import {
-  CARD_RADIUS,
+  CARD_GAP,
+  DEFAULT_CARD_ASPECT,
+  cardHalfDiagonal,
   cardZ,
   computeLayout,
   requiredOverlapDistance,
@@ -84,7 +86,7 @@ describe('layoutEngine', () => {
           for (let j = i + 1; j < n; j++) {
             const a = l.cards[i];
             const b = l.cards[j];
-            const req = requiredOverlapDistance(a, b, l.spacing, l.period);
+            const req = requiredOverlapDistance(a, b, l.period);
             if (req === 0) continue;
             const dist = Math.hypot(a.x - b.x, a.y - b.y);
             // The hard clearance step may push a pair slightly together again.
@@ -123,19 +125,24 @@ describe('layoutEngine', () => {
     expect(avg(far)).toBeGreaterThan(avg(near));
   });
 
-  it('requiredOverlapDistance is wrap-aware in tunnel mode', () => {
-    const l = layoutWith({ mode: 'tunnel', spacing: 3, seed: 1 }, 4);
+  it('requiredOverlapDistance is wrap-aware in tunnel mode and uses the card half diagonals', () => {
+    const l = layoutWith({ mode: 'tunnel', spacing: 1, seed: 1 }, 4);
     const first = l.cards[0];
     const last = l.cards[3];
-    // Across the loop boundary the Z distance is one spacing step (3) → small
-    // overlap requirement instead of "far away".
-    const req = requiredOverlapDistance(first, last, l.spacing, l.period);
-    expect(req).toBeCloseTo((0.8 + 0.45 * 1) * CARD_RADIUS * (first.scale + last.scale), 6);
-    // In finite shot mode the same pair is far apart and has no requirement.
-    expect(requiredOverlapDistance(first, last, l.spacing, null)).toBe(0);
-    // Cards at the same depth must keep a larger distance.
+    // Across the loop boundary the Z distance is one spacing step (1): the depth
+    // ranges overlap, so the XY bounding circles must be disjoint.
+    const need =
+      cardHalfDiagonal(first.scale, DEFAULT_CARD_ASPECT) + cardHalfDiagonal(last.scale, DEFAULT_CARD_ASPECT) + 2 * CARD_GAP;
+    expect(requiredOverlapDistance(first, last, l.period)).toBeCloseTo(need, 6);
+    // In finite shot mode a pair far apart in depth has no requirement.
+    expect(requiredOverlapDistance(first, { ...last, z: first.z - 9 }, null)).toBe(0);
+    // Cards at the same depth must keep the sum of their bounding radii.
     const a: CardPlacement = { ...first, x: 0, y: 0, z: -1, scale: 1 };
     const b: CardPlacement = { ...first, x: 0.1, y: 0, z: -1.1, scale: 1 };
-    expect(requiredOverlapDistance(a, b, 3, 12)).toBeCloseTo((0.8 + 0.45 * (0.1 / 3)) * 2 * CARD_RADIUS, 6);
+    expect(requiredOverlapDistance(a, b, 12)).toBeCloseTo(2 * (cardHalfDiagonal(1, DEFAULT_CARD_ASPECT) + CARD_GAP), 6);
+    // The aspect of the cards matters: wide cards need more room.
+    expect(requiredOverlapDistance(a, b, 12, 2.5, 2.5)).toBeGreaterThan(requiredOverlapDistance(a, b, 12, 0.5, 0.5));
+    // Cards far apart in depth have no requirement.
+    expect(requiredOverlapDistance(a, { ...b, z: -8 }, null)).toBe(0);
   });
 });

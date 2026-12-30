@@ -1,4 +1,4 @@
-# Polaroid Flythrough – v0.14.0
+# Polaroid Flythrough – v0.15.0
 
 Client-side 3D polaroid flythrough web app: photos are spread through space as polaroids, a camera flies slowly through them, all parameters can be edited live, and the result can be exported as a video in **HD, Full HD or 4K** – optionally with a **real alpha channel** (transparency).
 
@@ -29,7 +29,7 @@ Requirements: **Node.js ≥ 20** (tested with 26.12.1) and a modern browser (tes
 
 ### Option A – Release zip (one click)
 
-1. Unpack `release/Polaroid-Flythrough-0.14.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.15.zip`.
 2. **Double-click `Polaroid-Flythrough.cmd`.**
    - The finished build is already in `dist/` → only the bundled mini web server starts and the browser opens.
    - `npm install` is **not** needed for this.
@@ -157,7 +157,7 @@ WebPhotoFlythrough/
 ├─ scripts/
 │  ├─ setup.mjs                Installer: Node check, npm ci, build, log in logs/install.log
 │  ├─ make-icons.ps1           creates the app icons in public/icons/ (PowerShell, one-off)
-│  └─ build-release.mjs        creates release/Polaroid-Flythrough-0.14.zip
+│  └─ build-release.mjs        creates release/Polaroid-Flythrough-0.15.zip
 ├─ src/
 │  ├─ main.ts                  Bootstrap, single rAF loop
 │  ├─ app.ts                   AppController: state, upload, frame pipeline, playback, export, settings reset
@@ -180,12 +180,12 @@ WebPhotoFlythrough/
 │  │  └─ licenseDialog.ts      “License & Credits” dialog
 │  └─ util/math.ts · util/async.ts
 ├─ tests/
-│  ├─ unit/                    74 Vitest tests (8 files)
+│  ├─ unit/                    77 Vitest tests (9 files, incl. nonOverlap.test.ts)
 │  ├─ fixtures/                Test images (generator script make-fixtures.mjs)
 │  └─ e2e/run-e2e.mjs          40 browser tests incl. ffprobe/ffmpeg check of the exports, LAN and phone tests (390×844, touch), long export/tab hint, speed, background/parallax, reset, motion modes (11), card backs and video formats
 ├─ docs/                       User guide, architecture, export, development, licenses, review, test report
 ├─ dist/                       built app (included in the release zip, incl. dist/licenses/)
-└─ release/Polaroid-Flythrough-0.14.zip
+└─ release/Polaroid-Flythrough-0.15.zip
 ```
 
 ### Key implementation points
@@ -207,10 +207,10 @@ In detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## 5. Tests
 
 ```bash
-npm test              # 63 unit tests (Vitest, 8 files)
+npm test              # 77 unit tests (Vitest, 9 files)
 npm run test:e2e      # 40 browser tests (Playwright-core + local Chrome + ffprobe/ffmpeg)
 npm run build         # typecheck (tsc --noEmit) + Vite build
-npm run release       # builds release/Polaroid-Flythrough-0.14.zip
+npm run release       # builds release/Polaroid-Flythrough-0.15.zip
 ```
 
 - The browser tests start the bundled mini web server themselves on port 5199, use an already installed Chrome/Edge (path overridable via `CHROME_PATH`, no browser download) and write screenshots, exported videos and `report.json` to `tests/e2e/artifacts/`.
@@ -221,8 +221,8 @@ npm run release       # builds release/Polaroid-Flythrough-0.14.zip
 
 ## 6. Version & release
 
-- Version: **0.14.0** (shown as “v0.14.0”, release file `release/Polaroid-Flythrough-0.14.zip`).
-- **After every change:** bump the version (e.g. 0.14.0 → 0.15.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Polaroid-Flythrough-<major>.<minor>.zip`). Older zips stay where they are. The project is versioned locally with Git (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8); there is no remote.
+- Version: **0.15.0** (shown as “v0.15.0”, release file `release/Polaroid-Flythrough-0.15.zip`).
+- **After every change:** bump the version (e.g. 0.15.0 → 0.15.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Polaroid-Flythrough-<major>.<minor>.zip`). Older zips stay where they are. The project is versioned locally with Git (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8); there is no remote.
 - The zip contains source code, the prebuilt `dist/` (incl. `dist/licenses/`), the mini web server, installer/start scripts, documentation, licenses (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/`) and tests – **without** `node_modules`, `release/`, `logs/` and test artifacts (84 files, 0.69 MB, 2.06 MB unpacked).
 - Rebuild: `npm run release`. Procedure and check: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8.
 

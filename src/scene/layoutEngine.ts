@@ -16,6 +16,20 @@ import { DEFAULT_MOTION_VIEW, buildMotionCards, isMotionMode, type MotionExtent,
 export const CARD_HEIGHT = 1.7;
 /** Rough card radius used for overlap damping. */
 export const CARD_RADIUS = 0.95;
+/** Card aspect (width / height) assumed when the real frame aspects are not known yet. */
+export const DEFAULT_CARD_ASPECT = 1.5;
+/** Safety gap between two cards so they never touch. */
+export const CARD_GAP = 0.06;
+
+/**
+ * Radius of the circle around a card centre that contains the whole card
+ * (`PlaneGeometry(CARD_HEIGHT * aspect, CARD_HEIGHT)` scaled by `scale`).
+ * Two cards whose centre distance is at least the sum of these radii can
+ * never intersect, whatever their rotation.
+ */
+export function cardHalfDiagonal(scale: number, aspect: number): number {
+  return 0.5 * CARD_HEIGHT * scale * Math.sqrt(1 + aspect * aspect);
+}
 /** Maximum lateral crossing of the camera path relative to the corridor radius. */
 export const MAX_SWAY_X = 0.38;
 export const MAX_SWAY_Y = 0.34;
@@ -45,6 +59,8 @@ export interface LayoutResult {
   clearanceY: number;
   /** Seed of the layout (the motion modes derive their card phases from it). */
   seed: number;
+  /** Card aspect (width / height) per card, when the caller passed the frame aspects. */
+  aspects?: number[];
   /** Geometry of the motion modes (undefined for tunnel/shot). */
   extent?: MotionExtent;
 }
@@ -56,7 +72,17 @@ export function cardZ(index: number, spacing: number): number {
   return -spacing * (index + 0.5);
 }
 
-export function computeLayout(count: number, s: LayoutSettings, view: MotionView = DEFAULT_MOTION_VIEW): LayoutResult {
+/**
+ * Builds the card layout. `aspects` gives the card aspect (width / height) of
+ * every photo; it is optional and defaults to DEFAULT_CARD_ASPECT. The layout
+ * uses it to keep cards from intersecting each other.
+ */
+export function computeLayout(
+  count: number,
+  s: LayoutSettings,
+  view: MotionView = DEFAULT_MOTION_VIEW,
+  aspects?: readonly number[],
+): LayoutResult {
   const n = Math.max(0, Math.floor(count));
   const spacing = Math.max(0.5, s.spacing);
   const spreadX = Math.max(0.2, s.spreadX);
@@ -64,20 +90,26 @@ export function computeLayout(count: number, s: LayoutSettings, view: MotionView
   const scaleLo = Math.min(s.scaleMin, s.scaleMax);
   const scaleHi = Math.max(s.scaleMin, s.scaleMax);
   const period = s.mode === 'tunnel' ? spacing * n : null;
+  const aspectList: number[] | undefined = aspects
+    ? Array.from({ length: n }, (_, i) => clamp(aspects[i] ?? DEFAULT_CARD_ASPECT, 0.2, 5))
+    : undefined;
+  const aspectAt = (i: number): number => aspectList?.[i] ?? DEFAULT_CARD_ASPECT;
+  /** Bounding circle radius of card i including the safety gap. */
+  const cardR = (i: number): number => cardHalfDiagonal(scaleHi, aspectAt(i)) + CARD_GAP;
 
   // The camera can sway by up to MAX_SWAY_* of the corridor at any time, and the
-  // card has to clear its own half width, so keep the centre outside this ellipse.
+  // card has to clear its own footprint, so keep the centre outside this ellipse.
   const swayX = spreadX * MAX_SWAY_X;
   const swayY = spreadY * MAX_SWAY_Y;
-  const clearanceX = CARD_RADIUS * 1.1 * scaleHi + 0.35 + swayX;
-  const clearanceY = CARD_RADIUS * 0.92 * scaleHi + 0.3 + swayY;
+  const clearanceX = Math.max(...Array.from({ length: Math.max(1, n) }, (_, i) => cardR(i))) + 0.35 + swayX;
+  const clearanceY = Math.max(...Array.from({ length: Math.max(1, n) }, (_, i) => cardR(i))) * 0.92 + 0.3 + swayY;
 
   const tiltRad = (clamp(s.tilt, 0, 89) * Math.PI) / 180;
   const cards: CardPlacement[] = [];
   const seed = s.seed >>> 0;
 
   if (isMotionMode(s.mode)) {
-    const built = buildMotionCards(s.mode, n, s, seed, scaleLo, scaleHi, view);
+    const built = buildMotionCards(s.mode, n, s, seed, scaleLo, scaleHi, view, aspectList);
     return {
       mode: s.mode,
       cards: built.cards,
@@ -89,6 +121,7 @@ export function computeLayout(count: number, s: LayoutSettings, view: MotionView
       clearanceX,
       clearanceY,
       seed,
+      aspects: aspectList,
       extent: built.extent,
     };
   }
@@ -110,22 +143,25 @@ export function computeLayout(count: number, s: LayoutSettings, view: MotionView
     cards.push({ x, y, z: cardZ(i, spacing), rx: rxRot, ry: ryRot, rz: rzRot, scale });
   }
 
-  const radius = (c: CardPlacement): number => CARD_RADIUS * c.scale;
+  // Bounding circle radius per card (includes the safety gap).
+  const radii = cards.map((c, i) => cardHalfDiagonal(c.scale, aspectAt(i)) + CARD_GAP);
   const wrap = period !== null;
 
   for (let iter = 0; iter < DAMPING_ITERATIONS; iter++) {
     let moved = false;
 
-    // 1) Overlap damping in screen space (approximated in the corridor's XY plane).
+    // 1) Keep cards apart in the corridor's XY plane. A card's depth extent is
+    //    at most its half diagonal (bounding circle radius). Two cards whose Z
+    //    distance is smaller than the sum of their radii are therefore pushed
+    //    until their XY bounding circles are disjoint: the cards cannot intersect.
     for (let i = 0; i < n; i++) {
       const a = cards[i];
       for (let j = i + 1; j < n; j++) {
         const b = cards[j];
         let dz = Math.abs(a.z - b.z);
         if (wrap && period) dz = Math.min(dz, period - dz);
-        if (dz >= spacing * 1.05) continue;
-        // Cards further apart in Z may overlap more before it looks cluttered.
-        const minDist = (0.8 + 0.45 * (dz / spacing)) * (radius(a) + radius(b));
+        const minDist = radii[i] + radii[j];
+        if (dz >= minDist) continue;
         let dx = b.x - a.x;
         let dy = b.y - a.y;
         let d = Math.hypot(dx, dy);
@@ -170,18 +206,25 @@ export function computeLayout(count: number, s: LayoutSettings, view: MotionView
     clearanceX,
     clearanceY,
     seed,
+    aspects: aspectList,
   };
 }
 
-/** Minimum XY distance two cards at the given Z distance should keep. */
+/**
+ * Minimum XY distance two cards at the given Z distance must keep. Cards closer
+ * in Z than the sum of their bounding circle radii (half diagonals) must have
+ * disjoint XY bounding circles, otherwise they could intersect.
+ */
 export function requiredOverlapDistance(
   a: CardPlacement,
   b: CardPlacement,
-  spacing: number,
   period: number | null,
+  aspectA: number = DEFAULT_CARD_ASPECT,
+  aspectB: number = DEFAULT_CARD_ASPECT,
 ): number {
   let dz = Math.abs(a.z - b.z);
   if (period !== null) dz = Math.min(dz, Math.abs(period - dz));
-  if (dz >= spacing * 1.05) return 0;
-  return (0.8 + 0.45 * (dz / spacing)) * (CARD_RADIUS * a.scale + CARD_RADIUS * b.scale);
+  const ra = cardHalfDiagonal(a.scale, aspectA) + CARD_GAP;
+  const rb = cardHalfDiagonal(b.scale, aspectB) + CARD_GAP;
+  return dz < ra + rb ? ra + rb : 0;
 }

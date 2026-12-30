@@ -259,7 +259,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.14.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.15.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -1860,9 +1860,11 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
     check(JSON.stringify(r.hidden) === JSON.stringify(wantHidden), `${mode}: hidden sliders ${r.hidden.join(', ')} (expected ${wantHidden.join(', ')})`);
     check(r.sceneInfo.includes(names[mode]), `${mode}: scene info "${r.sceneInfo}"`);
     check(r.opaque > 120, `${mode}: frame is not empty (${r.opaque} opaque pixels)`);
-    // Rain, pile and warp let cards leave the frame or fade on purpose; all other
-    // modes keep at least one card in view at every time of the loop.
-    if (!['rain', 'pile', 'warp'].includes(mode)) {
+    // Rain, pile, warp and bloom let cards leave the frame or fade on purpose
+    // (bloom fades its cards out while they gather in the centre, so they cannot
+    // intersect there); all other modes keep at least one card in view at every
+    // time of the loop.
+    if (!['rain', 'pile', 'warp', 'bloom'].includes(mode)) {
       const minOpaque = Math.min(...r.dense);
       check(minOpaque > 120, `${mode}: no empty frame at 16 times over the loop, incl. t = 0 (min ${minOpaque} opaque pixels)`);
     }
@@ -2046,6 +2048,8 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
         let minOpaque = Infinity;
         for (let k = 0; k < 8; k++) {
           c.scene.renderAt((k / 8) * D, null);
+          // Bloom is hidden at the gather point (u = 0): skip that sample for the frame check.
+          if (m === 'bloom' && k === 0) continue;
           for (let i = 0; i < c.layout.cards.length; i++) {
             const ndc = c.scene.getCardMesh(i).position.clone().project(cam);
             total++;

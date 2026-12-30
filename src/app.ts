@@ -104,6 +104,8 @@ export class AppController {
   private frameToken = 0;
   private frameCache = new Map<string, GeneratedFrame>();
   private pending = new Set<'layout' | 'frames'>();
+  /** Card aspects the current layout was built with (null when the frame aspects were not known yet). */
+  private layoutAspects: number[] | null = null;
   private flushScheduled = false;
   private needsRender = true;
   private stageSize = { width: 1, height: 1 };
@@ -390,8 +392,16 @@ export class AppController {
     }
   }
 
+  /** Card aspect (width / height) of every photo, when the frames are up to date. */
+  private frameAspects(): number[] | undefined {
+    if (this.photos.length === 0 || this.frames.length !== this.photos.length) return undefined;
+    return this.frames.map((f) => f.aspect);
+  }
+
   private rebuildLayout(): void {
-    this.layout = computeLayout(this.photos.length, this.settings.layout, this.motionView());
+    const aspects = this.frameAspects();
+    this.layoutAspects = aspects ? [...aspects] : null;
+    this.layout = computeLayout(this.photos.length, this.settings.layout, this.motionView(), aspects);
     this.scene.setLayout(this.layout);
     this.scene.setCamera(this.layout, { ...this.settings.camera }, this.settings.layout.seed);
     this.needsRender = true;
@@ -455,6 +465,20 @@ export class AppController {
 
     this.frames = results.filter((f): f is GeneratedFrame => f !== undefined);
     this.busyFrames = false;
+    // The layout keeps cards from intersecting and depends on the card widths,
+    // so rebuild it when the frame shapes are new or changed.
+    const aspects = this.frames.map((f) => f.aspect);
+    const aspectsChanged =
+      this.frames.length === this.photos.length &&
+      (!this.layoutAspects ||
+        this.layoutAspects.length !== aspects.length ||
+        aspects.some((a, i) => Math.abs(a - this.layoutAspects![i]) > 0.02 * Math.max(1, a)));
+    if (aspectsChanged) {
+      this.layoutAspects = aspects;
+      this.layout = computeLayout(this.photos.length, this.settings.layout, this.motionView(), aspects);
+      this.scene.setLayout(this.layout);
+      this.scene.setCamera(this.layout, { ...this.settings.camera }, this.settings.layout.seed);
+    }
     this.scene.setCards(this.frames, this.layout, { ...this.settings.frame });
     this.needsRender = true;
     this.scene.renderAt(this.time, null);

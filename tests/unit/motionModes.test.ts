@@ -2,7 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { CameraRig } from '../../src/scene/cameraRig';
-import { CARD_RADIUS, computeLayout, type LayoutResult } from '../../src/scene/layoutEngine';
+import {
+  CARD_GAP,
+  DEFAULT_CARD_ASPECT,
+  CARD_RADIUS,
+  cardHalfDiagonal,
+  computeLayout,
+  type LayoutResult,
+} from '../../src/scene/layoutEngine';
 import { MOTION_MODES, isMotionMode, isSliderActive, motionCardPose, type MotionMode, type MotionView } from '../../src/scene/motion';
 import { DEFAULT_SETTINGS, isLoopingMode, type CameraSettings, type LayoutMode, type LayoutSettings } from '../../src/types';
 import { smoothstep } from '../../src/util/math';
@@ -145,7 +152,7 @@ describe('motion modes', () => {
     const layout = makeLayout('rain', 20);
     for (const card of layout.cards) {
       expect(card.z).toBeLessThanOrEqual(-5);
-      expect(card.z).toBeGreaterThanOrEqual(-14);
+      expect(card.z).toBeGreaterThanOrEqual(-40);
     }
     // Every card moves down while it is visible (u in the middle of its fall).
     let checked = 0;
@@ -228,7 +235,9 @@ describe('motion modes', () => {
     expect(lastStep).toBeGreaterThan(firstStep + 0.4);
 
     // A flying card starts far to the side and above the heap, then lands exactly on its heap pose.
-    const flying = motionCardPose(layout, 6, 0.5 * 0.66 + 0.03);
+    // Card 6 takes off at 0.5·0.66; its flight lasts min(0.16, 0.66/n) = 0.055 loops.
+    const flight = Math.min(0.16, 0.66 / 12);
+    const flying = motionCardPose(layout, 6, 0.5 * 0.66 + 0.2 * flight);
     expect(Math.abs(flying.x - layout.cards[6].x)).toBeGreaterThan(1.5);
     expect(flying.y).toBeGreaterThan(layout.cards[6].y + 0.5);
     expect(flying.opacity).toBeGreaterThan(0.3);
@@ -359,8 +368,9 @@ describe('motion modes', () => {
     expect(tunnel.fadeEnd).toBeLessThan(10);
     const shot = makeRig(makeLayout('shot', 24, { spacing: 1.8 }), { fade: true, fadeStrength: 0.15 });
     expect(shot.fadeEnd).toBeCloseTo(tunnel.fadeEnd, 9);
-    // Orbit, carousel, bloom, wave, ferris and drift cards stay fully opaque at every loop position.
-    for (const mode of ['orbit', 'carousel', 'bloom', 'wave', 'ferris', 'drift'] as const) {
+    // Orbit, carousel, wave, ferris and drift cards stay fully opaque at every loop position.
+    // (Bloom fades its cards out near the gather point, where they would intersect.)
+    for (const mode of ['orbit', 'carousel', 'wave', 'ferris', 'drift'] as const) {
       const layout = makeLayout(mode, 24, { spacing: 1.8 });
       for (const u of [0, 0.2, 0.4, 0.7]) {
         for (let i = 0; i < 24; i++) expect(motionCardPose(layout, i, u).opacity).toBe(1);
@@ -383,24 +393,40 @@ describe('motion modes', () => {
     expect(interior).toBeGreaterThan(10);
   });
 
-  it('bloom: cards gather in the centre at u = 0, burst out at u = 0.5, come back and wrap seamlessly', () => {
+  it('bloom: cards burst out from the centre, fade out while gathering and wrap seamlessly', () => {
     const layout = makeLayout('bloom', 16);
     const R = layout.extent!.radius;
-    const dist = (i: number, u: number): number => {
+    const gather = layout.extent!.gather!;
+    expect(gather).toBeGreaterThan(0.5);
+    expect(R).toBeGreaterThan(gather);
+    // Radius of a card around the cluster centre (base holds the flattened direction).
+    const radiusAt = (i: number, u: number): number => {
       const p = motionCardPose(layout, i, u);
-      return Math.hypot(p.x, p.y, p.z);
+      const b = layout.cards[i];
+      const len = Math.hypot(b.x, b.y, b.z);
+      return Math.hypot(p.x, p.y, p.z) / len;
     };
     for (let i = 0; i < layout.cards.length; i++) {
-      expect(dist(i, 0)).toBeLessThan(0.7);
-      expect(dist(i, 0.5)).toBeGreaterThan(R * 0.75);
-      expect(dist(i, 0.5)).toBeLessThanOrEqual(R * 1.15);
-      expect(dist(i, 0.25)).toBeGreaterThan(dist(i, 0.1));
-      expect(dist(i, 0.75)).toBeLessThan(dist(i, 0.5));
+      // Gathered in the centre at u = 0 (hidden there: the cards would touch), fully burst at u = 0.5.
+      expect(radiusAt(i, 0)).toBeCloseTo(0.35, 6);
+      expect(radiusAt(i, 0.5)).toBeCloseTo(R, 6);
+      expect(radiusAt(i, 0.1)).toBeLessThan(R);
+      expect(radiusAt(i, 0.1)).toBeGreaterThan(radiusAt(i, 0));
+      expect(radiusAt(i, 0.25)).toBeCloseTo(R, 6);
+      // Cards fade out before they get closer than the gather radius.
+      for (const u of [0, 0.02, 0.5, 0.8]) {
+        const p = motionCardPose(layout, i, u);
+        const r = radiusAt(i, u);
+        if (r <= gather) expect(p.opacity).toBe(0);
+        if (r >= gather * 1.04) expect(p.opacity).toBe(1);
+      }
+      expect(motionCardPose(layout, i, 0).opacity).toBe(0);
+      expect(motionCardPose(layout, i, 0.5).opacity).toBe(1);
       // Smooth wrap: the pose just before u = 1 is (almost) the pose at u = 0.
       const end = motionCardPose(layout, i, 0.999999);
       const start = motionCardPose(layout, i, 0);
       expect(Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z)).toBeLessThan(0.02);
-      expect(end.opacity).toBe(1);
+      expect(end.opacity).toBe(0);
       // The card mostly faces the camera, turned a little outward, so its front
       // stays visible with the default hidden back.
       const mid = motionCardPose(layout, i, 0.5);
@@ -408,6 +434,20 @@ describe('motion modes', () => {
       const toCam = new THREE.Vector3(0, layout.extent!.camHeight, layout.extent!.camDistance).sub(new THREE.Vector3(mid.x, mid.y, mid.z));
       expect(nrm.dot(toCam)).toBeGreaterThan(0.25 * toCam.length());
       expect(Math.cos(mid.ry)).toBeGreaterThan(0.2);
+    }
+    // At the gather radius the cards' bounding circles just do not overlap, so
+    // every visible card is clear of the others at every radius above it.
+    for (let i = 0; i < layout.cards.length; i++) {
+      for (let j = i + 1; j < layout.cards.length; j++) {
+        const baseDist = Math.hypot(
+          layout.cards[i].x - layout.cards[j].x,
+          layout.cards[i].y - layout.cards[j].y,
+          layout.cards[i].z - layout.cards[j].z,
+        );
+        const ri = cardHalfDiagonal(layout.cards[i].scale, DEFAULT_CARD_ASPECT) + CARD_GAP;
+        const rj = cardHalfDiagonal(layout.cards[j].scale, DEFAULT_CARD_ASPECT) + CARD_GAP;
+        expect(gather * baseDist).toBeGreaterThanOrEqual(ri + rj - 1e-9);
+      }
     }
     // Camera fixed in front of the cluster, looking at its centre; seamless loop.
     const rig = makeRig(layout, { sway: 0.6 });
@@ -499,7 +539,7 @@ describe('motion modes', () => {
     }
   });
 
-  it('flipbook: the page flips up, holds, flips away, hands over without an empty frame and wraps seamlessly', () => {
+  it('flipbook: pages are hinged at an edge, flip up from the front, hold, flip away to the back and wrap seamlessly', () => {
     const n = 5;
     const layout = makeLayout('flipbook', n);
     for (const card of layout.cards) {
@@ -510,17 +550,22 @@ describe('motion modes', () => {
       expect(Math.abs(card.rz)).toBeLessThanOrEqual(0.021);
       expect(card.scale).toBeCloseTo((baseLayout.scaleMin + baseLayout.scaleMax) / 2, 9);
     }
-    // Dense scan: a page is always on screen, and at least one visible page is
-    // never edge-on (no blank frame at a handover, not even at u = 0).
+    const halfH = 0.5 * 1.7 * ((baseLayout.scaleMin + baseLayout.scaleMax) / 2);
+    // Dense scan: a page is always on screen, at least one visible page is not
+    // edge-on, the incoming page is in front (z > 0) and the outgoing page behind
+    // the upright plane (z ≤ 0), so two pages never cut through each other.
     for (let k = 0; k < 400; k++) {
       const u = k / 400;
       const visible: number[] = [];
       for (let i = 0; i < n; i++) {
         const p = motionCardPose(layout, i, u);
         expect(p.x).toBe(0);
-        expect(p.y).toBe(0);
-        expect(p.z).toBe(0);
-        expect(Math.abs(p.rx)).toBeLessThanOrEqual(Math.PI / 2 + 1e-9);
+        expect(p.y).toBeGreaterThanOrEqual(-halfH - 1e-9);
+        expect(p.y).toBeLessThanOrEqual(halfH + 1e-9);
+        expect(p.z).toBeGreaterThanOrEqual(-halfH - 1e-9);
+        expect(p.z).toBeLessThanOrEqual(halfH + 0.06);
+        expect(p.rx).toBeGreaterThanOrEqual(-1e-9);
+        expect(p.rx).toBeLessThanOrEqual(Math.PI / 2 + 1e-9);
         expect(p.opacity === 0 || p.opacity === 1).toBe(true);
         if (p.opacity > 0) visible.push(i);
       }
@@ -528,26 +573,41 @@ describe('motion modes', () => {
       expect(visible.length).toBeLessThanOrEqual(2);
       const mostUpright = Math.min(...visible.map((i) => Math.abs(motionCardPose(layout, i, u).rx)));
       expect(mostUpright).toBeLessThan(0.9);
+      for (const i of visible) {
+        const p = motionCardPose(layout, i, u);
+        // Hold (rx = 0) is exactly on the upright plane; flipping pages are off it on their side.
+        if (Math.abs(p.rx) > 0.05) expect(Math.abs(p.z)).toBeGreaterThan(0);
+      }
     }
     // The loop starts with card 0 upright, card 1 follows one slot (0.2) later.
     expect(motionCardPose(layout, 0, 0).rx).toBeCloseTo(0, 9);
     expect(motionCardPose(layout, 0, 0).opacity).toBe(1);
+    expect(Math.hypot(motionCardPose(layout, 0, 0).y, motionCardPose(layout, 0, 0).z)).toBe(0);
     for (const i of [1, 2, 3, 4]) expect(motionCardPose(layout, i, 0).opacity).toBe(0);
     expect(motionCardPose(layout, 1, 0.2).rx).toBeCloseTo(0, 9);
     for (const [u, card] of [[0.4, 2], [0.6, 3], [0.8, 4], [0.999, 0]] as const) {
       const active = [0, 1, 2, 3, 4].filter((i) => motionCardPose(layout, i, u).opacity > 0);
       expect(active).toContain(card);
     }
-    // Flip away: card 0 is upright at u = 0.05, turns away after u = 0.08 and is gone at u = 0.12.
+    // Flip away over the top edge: card 0 is upright at u = 0.05..0.08, turns away after that,
+    // its centre rises (y > 0) and moves behind the upright plane (z < 0); it is gone at u = 0.12.
     expect(motionCardPose(layout, 0, 0.05).rx).toBeCloseTo(0, 9);
     expect(motionCardPose(layout, 0, 0.08).rx).toBeCloseTo(0, 6);
     expect(motionCardPose(layout, 0, 0.1).rx).toBeGreaterThan(0.5);
+    expect(motionCardPose(layout, 0, 0.1).y).toBeGreaterThan(0);
+    expect(motionCardPose(layout, 0, 0.1).z).toBeLessThan(0);
     expect(motionCardPose(layout, 0, 0.12).opacity).toBe(0);
-    // Handover: while card 0 turns away, card 1 is already flipping up (not edge-on).
-    expect(motionCardPose(layout, 0, 0.1).opacity).toBe(1);
-    expect(motionCardPose(layout, 1, 0.1).opacity).toBe(1);
-    expect(motionCardPose(layout, 1, 0.1).rx).toBeLessThan(-0.2);
-    expect(motionCardPose(layout, 1, 0.1).rx).toBeGreaterThan(-Math.PI / 2 + 0.2);
+    // Handover: while card 0 flips away behind the upright plane, card 1 is already
+    // flipping up from the front (z > 0, y < 0, not edge-on).
+    const oldPage = motionCardPose(layout, 0, 0.1);
+    const newPage = motionCardPose(layout, 1, 0.1);
+    expect(oldPage.opacity).toBe(1);
+    expect(newPage.opacity).toBe(1);
+    expect(newPage.rx).toBeGreaterThan(0.2);
+    expect(newPage.rx).toBeLessThan(Math.PI / 2 - 0.1);
+    expect(newPage.z).toBeGreaterThan(0.01);
+    expect(newPage.y).toBeLessThan(0);
+    expect(oldPage.z).toBeLessThan(0);
     // A single photo is shown all the time (flip up, hold, flip away).
     const one = makeLayout('flipbook', 1);
     for (let k = 0; k < 100; k++) expect(motionCardPose(one, 0, k / 100).opacity).toBe(1);
@@ -740,6 +800,8 @@ describe('motion modes', () => {
           const cam = rig.getPose(u * 14).position;
           for (let i = 0; i < layout.cards.length; i++) {
             const p = motionCardPose(layout, i, u);
+            // Bloom hides its cards near the gather point (they would touch there).
+            if (p.opacity < 0.05) continue;
             expect(p.opacity).toBe(1);
             const n = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(p.rx, p.ry, p.rz));
             const toCam = new THREE.Vector3(cam.x - p.x, cam.y - p.y, cam.z - p.z);
