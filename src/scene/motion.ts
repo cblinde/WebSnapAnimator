@@ -122,8 +122,14 @@ export const DEFAULT_MOTION_VIEW: MotionView = { aspect: 16 / 9, fov: 50 };
 const FIT_WIDTH = 0.965;
 const FIT_HEIGHT = 0.9;
 
+/**
+ * Tangents of the view the layouts are framed for. The framing uses the video
+ * aspect only and the reference FOV of 50°: the FOV slider is not compensated
+ * by the camera distance, so it stays a visible zoom in every motion mode
+ * (wide angle shows more cards, tele pushes them together).
+ */
 function viewTangents(view: MotionView): { hTan: number; vTan: number; aspect: number } {
-  const vTan = Math.tan((clamp(view.fov, 10, 120) * Math.PI) / 360);
+  const vTan = Math.tan((DEFAULT_MOTION_VIEW.fov * Math.PI) / 360);
   const aspect = clamp(view.aspect, 0.2, 5);
   return { hTan: vTan * aspect, vTan, aspect };
 }
@@ -134,12 +140,16 @@ function fitDistance(halfW: number, halfH: number, view: MotionView, margin: num
   return Math.max(halfW / (hTan * FIT_WIDTH), halfH / (vTan * FIT_HEIGHT)) + margin;
 }
 
-/** Factor >= 1 that keeps a 16:9 / 50° tuned distance large enough for a narrower view. */
-function viewScale(view: MotionView): number {
-  const { hTan, vTan } = viewTangents(view);
-  const refVTan = Math.tan((DEFAULT_MOTION_VIEW.fov * Math.PI) / 360);
-  const refHTan = refVTan * DEFAULT_MOTION_VIEW.aspect;
-  return Math.max(1, refHTan / hTan, refVTan / vTan);
+/**
+ * Shape factors of the video format (landscape 16:9 = 1 / 1). Narrow formats
+ * spread the cards up and down instead of sideways: `wide` shrinks the
+ * horizontal extent, `tall` grows the vertical one.
+ */
+export function frameShape(view: MotionView): { wide: number; tall: number } {
+  const aspect = clamp(view.aspect, 0.2, 5);
+  const wide = clamp(aspect / DEFAULT_MOTION_VIEW.aspect, 0.3, 1.5);
+  const tall = clamp(1 / Math.sqrt(wide), 1, 1.6);
+  return { wide, tall };
 }
 
 /** Phase of the orbit circle for a seed; shared with CameraRig so Orbit cards face the camera. */
@@ -543,7 +553,9 @@ export function buildMotionCards(
       extent: {
         radius: pileR,
         height: heapTop + 2 * maxDiag + 1.0,
-        camHeight: Math.max(9, pileR * 2.2 + 4.4),
+        // Narrow formats look down from higher up, so the whole heap fits the
+        // narrower frame.
+        camHeight: Math.max(9, pileR * 2.2 + 4.4) * clamp(frameShape(view).tall, 1, 1.6),
         camDistance: pileR * 0.5 + 1.6,
       },
     };
@@ -552,9 +564,12 @@ export function buildMotionCards(
   if (mode === 'orbit') {
     // Loose cloud in an ellipsoid. Each card gets a clear spot around it (the
     // bounding circles never overlap), so no card can cut through another.
-    const rx0 = s.spreadX * 1.2;
-    const ry0 = s.spreadY * 1.2;
-    const rz0 = Math.max(1.8, s.spacing * 1.0);
+    // The cloud follows the video format: narrow formats spread it up and down
+    // and keep it shallow. `shape` also scales the horizontal depth radius.
+    const shape = frameShape(view);
+    const rx0 = s.spreadX * 1.2 * shape.wide;
+    const ry0 = s.spreadY * 1.2 * shape.tall;
+    const rz0 = Math.max(1.8, s.spacing * 1.0) * clamp(shape.wide, 0.45, 1.2);
     const scales = Array.from({ length: n }, (_, i) => rand(mulberry32(hashSeed(seed, i, TAG_ORBIT_LAYOUT))));
     const radii = scales.map((sc, i) => radiusOf(i, sc));
     const fallbackScale = (scaleLo + scaleHi) / 2;
@@ -623,10 +638,19 @@ export function buildMotionCards(
         scale: scales[i],
       }));
     }
+    // Camera circle: far enough that the whole cloud fits the frame at every
+    // camera position (horizontal and vertical), for the chosen video format.
+    const { hTan, vTan } = viewTangents(view);
+    const reach = Math.max(rx, rz);
+    const camRadius = Math.max(
+      4.5,
+      reach + reach / (hTan * FIT_WIDTH) + 0.8,
+      reach + ry / (vTan * FIT_HEIGHT) + 0.6,
+    );
     return {
       cards: list,
       extent: {
-        radius: (1.55 * Math.max(rx, rz) + 3.6) * viewScale(view),
+        radius: camRadius,
         height: ry,
         camHeight: 0.6 + ry * 0.35,
         camDistance: 0,
@@ -636,9 +660,12 @@ export function buildMotionCards(
 
   if (mode === 'bloom') {
     const avgScale = (scaleLo + scaleHi) / 2;
-    // Directions on a slightly flattened ball (y squashed to 0.78, so the burst
-    // stays inside the wide video frame); base.x/y/z hold this direction.
-    const BLOOM_FLAT = 0.78;
+    // Directions on a ball shaped to the video format: landscape is squashed in
+    // y (0.78, so the burst stays inside the wide frame), portrait is narrower
+    // and taller. base.x/y/z hold this direction already scaled (hx / vy / hx).
+    const shape = frameShape(view);
+    const hx = clamp(shape.wide, 0.55, 1.15);
+    const vy = clamp(0.78 / hx, 0.78, 1.4);
     const dirs = fibonacciDirections(Math.max(1, n), seed);
     const scales: number[] = [];
     const radii: number[] = [];
@@ -650,7 +677,8 @@ export function buildMotionCards(
     // Smallest radius at which the cards placed at dir·r do not touch each other.
     // All cards share the same radius at every loop position, so a distance that
     // is large enough at this radius stays large enough at every larger radius.
-    const gather = requiredRadius(dirs, radii, BLOOM_FLAT, 0) * 1.02;
+    // Scale by hx: the directions are stored already scaled by hx in x/z.
+    const gather = (requiredRadius(dirs, radii, vy / hx, 0) * 1.02) / hx;
     // Burst radius: grows with the photo count, and is always larger than the
     // gather radius so that the pulse stays visible.
     // A single photo stays near the centre of the frame instead of floating far off it.
@@ -659,12 +687,12 @@ export function buildMotionCards(
     for (let i = 0; i < n; i++) {
       const rng = mulberry32(hashSeed(seed, i, TAG_BLOOM_LAYOUT));
       rand(rng);
-      const dx = dirs[i].x;
-      const dy = dirs[i].y * BLOOM_FLAT;
-      const dz = dirs[i].z;
+      const dx = dirs[i].x * hx;
+      const dy = dirs[i].y * vy;
+      const dz = dirs[i].z * hx;
       // Mostly towards the camera, turned a little outward (at most ~75° away
       // from the lens), so the front stays visible with the default hidden back.
-      const ry = 0.35 * Math.atan2(dx, dz) + (rng() * 2 - 1) * 0.2;
+      const ry = 0.35 * Math.atan2(dirs[i].x, dirs[i].z) + (rng() * 2 - 1) * 0.2;
       const rx = -0.3 * Math.asin(clamp(dirs[i].y, -1, 1)) + (rng() * 2 - 1) * 0.15;
       const rz = (rng() * 2 - 1) * 0.5;
       cards.push({ x: dx, y: dy, z: dz, rx, ry, rz, scale: scales[i] });
@@ -673,10 +701,10 @@ export function buildMotionCards(
       cards,
       extent: {
         radius: burst,
-        height: burst * BLOOM_FLAT,
+        height: burst * vy,
         gather,
-        camHeight: burst * 0.1,
-        camDistance: fitDistance(burst + 0.7, burst * BLOOM_FLAT + 0.7, view, 3.2),
+        camHeight: burst * vy * 0.1,
+        camDistance: fitDistance(burst * hx + 0.7, burst * vy + 0.7, view, 3.2),
       },
     };
   }
@@ -701,7 +729,10 @@ export function buildMotionCards(
     }
     const pitchX = (2 * wrMax) / (1 - 2 * WAVE_JITTER);
     const pitchY = (2 * hrMax) / (1 - 2 * WAVE_JITTER);
-    const cols = Math.max(1, Math.ceil(Math.sqrt(Math.max(1, n) * 1.6)));
+    // The grid follows the video format: wide formats fill columns, narrow
+    // formats fill rows (cards spread up and down instead of sideways).
+    const shape = frameShape(view);
+    const cols = Math.max(1, Math.min(Math.max(1, n), Math.ceil(Math.sqrt((Math.max(1, n) * 1.6 * shape.wide) / shape.tall))));
     const rows = Math.max(1, Math.ceil(n / cols));
     for (let i = 0; i < n; i++) {
       const rng = mulberry32(hashSeed(seed, i, TAG_WAVE_LAYOUT));
@@ -736,9 +767,11 @@ export function buildMotionCards(
     // Narrower video aspects get narrower lanes so the cards start inside the frame.
     // Cards are added only where they stay clear of all earlier cards over the
     // whole loop; the lanes grow when they are too small for the photo count.
-    const laneNarrow = clamp(view.aspect / DEFAULT_MOTION_VIEW.aspect, 0.5, 1);
+    // Narrow formats use tall lanes instead of wide ones (up and down).
+    const shape = frameShape(view);
+    const laneNarrow = clamp(view.aspect / DEFAULT_MOTION_VIEW.aspect, 0.3, 1.2);
     const laneX0 = (s.spreadX * 1.25 + 1.2) * laneNarrow;
-    const laneY0 = s.spreadY * 1.25 + 0.8;
+    const laneY0 = (s.spreadY * 1.25 + 0.8) * shape.tall;
     const scales = Array.from({ length: n }, (_, i) => rand(mulberry32(hashSeed(seed, i, TAG_WARP_LAYOUT))));
     const radii = scales.map((sc, i) => radiusOf(i, sc));
     const avgR = n > 0 ? radii.reduce((a, b) => a + b, 0) / n : cardHalfDiagonal((scaleLo + scaleHi) / 2, DEFAULT_CARD_ASPECT) + CARD_GAP;
@@ -808,8 +841,10 @@ export function buildMotionCards(
     // Funnel around the vertical axis: base.x = start angle, base.y = radius share,
     // base.z = rise phase. Cards are added only where they stay clear of all
     // earlier cards while both are visible; the funnel grows when it is too small.
-    const topR0 = Math.max(2.2, s.spreadX * 0.9);
-    const halfH0 = Math.max(2.4, s.spreadY * 1.35);
+    // Narrow formats build a slimmer, taller funnel.
+    const shape = frameShape(view);
+    const topR0 = Math.max(2.2, s.spreadX * 0.9 * shape.wide);
+    const halfH0 = Math.max(2.4, s.spreadY * 1.35 * shape.tall);
     const scales = Array.from({ length: n }, (_, i) => rand(mulberry32(hashSeed(seed, i, TAG_VORTEX_LAYOUT))));
     const radii = scales.map((sc, i) => radiusOf(i, sc));
     const avgR = n > 0 ? radii.reduce((a, b) => a + b, 0) / n : cardHalfDiagonal((scaleLo + scaleHi) / 2, DEFAULT_CARD_ASPECT) + CARD_GAP;
@@ -875,7 +910,9 @@ export function buildMotionCards(
     const chord = 2 * maxR * 1.08;
     const radius = Math.max(2.6, (perWheel * chord) / TAU);
     const wheels = Math.max(1, Math.ceil(Math.max(1, n) / perWheel));
-    const cols = Math.max(1, Math.round(Math.sqrt(wheels * 1.4)));
+    // Wheels stack in rows for narrow formats and stand side by side for wide ones.
+    const shape = frameShape(view);
+    const cols = Math.max(1, Math.min(wheels, Math.round(Math.sqrt((wheels * 1.4 * shape.wide) / shape.tall))));
     const rows = Math.max(1, Math.ceil(wheels / cols));
     const pitch = 2 * radius + 2 * maxR + 0.4;
     for (let i = 0; i < n; i++) {
@@ -910,9 +947,11 @@ export function buildMotionCards(
     // home position. Each card drifts on a small slow orbit around its home
     // spot, so home positions are chosen so that the moving cards never come
     // closer than their bounding radii; the cloud grows when it is too small.
-    const halfX0 = s.spreadX * 1.2;
-    const halfY0 = s.spreadY * 1.2;
-    const halfZ0 = Math.max(1.4, s.spacing * 0.6);
+    // The cloud follows the video format: narrow formats spread it up and down.
+    const shape = frameShape(view);
+    const halfX0 = s.spreadX * 1.2 * shape.wide;
+    const halfY0 = s.spreadY * 1.2 * shape.tall;
+    const halfZ0 = Math.max(1.4, s.spacing * 0.6) * clamp(shape.wide, 0.5, 1.2);
     const scales = Array.from({ length: n }, (_, i) => rand(mulberry32(hashSeed(seed, i, TAG_DRIFT_LAYOUT))));
     const radii = scales.map((sc, i) => radiusOf(i, sc));
     const avgR = n > 0 ? radii.reduce((a, b) => a + b, 0) / n : cardHalfDiagonal((scaleLo + scaleHi) / 2, DEFAULT_CARD_ASPECT) + CARD_GAP;

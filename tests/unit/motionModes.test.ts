@@ -752,28 +752,36 @@ describe('motion modes', () => {
     expect(ext.radius).toBeGreaterThan(0);
   });
 
-  it('motion modes fit the frame in portrait, square and narrow field of view', () => {
+  it('motion modes fit the frame in portrait and square; the FOV slider is a pure zoom', () => {
     const land = { aspect: 16 / 9, fov: 50 };
     const port = { aspect: 9 / 16, fov: 50 };
     const square = { aspect: 1, fov: 50 };
     const tele = { aspect: 16 / 9, fov: 30 };
+    const wide = { aspect: 16 / 9, fov: 85 };
     for (const mode of ['wave', 'ferris', 'drift', 'vortex', 'bloom', 'carousel', 'flipbook'] as const) {
       const l = makeLayout(mode, 9, {}, land);
       const p = makeLayout(mode, 9, {}, port);
       const s = makeLayout(mode, 9, {}, square);
       const t = makeLayout(mode, 9, {}, tele);
-      // Narrower views move the camera further back so the scene still fits.
+      const w = makeLayout(mode, 9, {}, wide);
+      // Narrower formats move the camera further back so the scene still fits.
       expect(p.extent!.camDistance).toBeGreaterThan(l.extent!.camDistance);
       expect(s.extent!.camDistance).toBeGreaterThanOrEqual(l.extent!.camDistance);
-      expect(t.extent!.camDistance).toBeGreaterThan(l.extent!.camDistance);
       // 16:9 and 50° give the tuned reference distances (same as the default view).
       expect(makeLayout(mode, 9).extent!.camDistance).toBeCloseTo(l.extent!.camDistance, 9);
-      // 16:9 with 50° is the widest of these views: portrait and tele never fit closer.
       expect(p.extent!.camDistance).toBeGreaterThan(s.extent!.camDistance);
+      // The FOV does not reframe or move the camera: the view zooms instead.
+      expect(t.extent!.camDistance).toBeCloseTo(l.extent!.camDistance, 9);
+      expect(w.extent!.camDistance).toBeCloseTo(l.extent!.camDistance, 9);
+      expect(t.cards).toEqual(l.cards);
+      expect(w.cards).toEqual(l.cards);
     }
-    // Orbit: the camera circle grows in portrait so the whole cloud stays in view.
-    expect(makeLayout('orbit', 9, {}, port).extent!.radius).toBeGreaterThan(makeLayout('orbit', 9, {}, land).extent!.radius);
-    expect(makeLayout('orbit', 9, {}, tele).extent!.radius).toBeGreaterThan(makeLayout('orbit', 9, {}, land).extent!.radius);
+    // Orbit: the camera circle grows in portrait and square; the FOV leaves it unchanged.
+    const orbitLand = makeLayout('orbit', 9, {}, land).extent!.radius;
+    expect(makeLayout('orbit', 9, {}, port).extent!.radius).toBeGreaterThan(orbitLand);
+    expect(makeLayout('orbit', 9, {}, square).extent!.radius).toBeGreaterThan(orbitLand);
+    expect(makeLayout('orbit', 9, {}, tele).extent!.radius).toBeCloseTo(orbitLand, 9);
+    expect(makeLayout('orbit', 9, {}, wide).extent!.radius).toBeCloseTo(orbitLand, 9);
     // Rain and warp lanes narrow with the video aspect.
     const rainL = makeLayout('rain', 30, {}, land);
     const rainP = makeLayout('rain', 30, {}, port);
@@ -784,6 +792,41 @@ describe('motion modes', () => {
     expect(maxX(warpP)).toBeLessThan(maxX(warpL));
     // Determinism is unchanged by the view parameter.
     expect(makeLayout('wave', 12, {}, port)).toEqual(makeLayout('wave', 12, {}, port));
+  });
+
+  it('narrow formats spread the cards up and down instead of sideways', () => {
+    const land = { aspect: 16 / 9, fov: 50 };
+    const port = { aspect: 9 / 16, fov: 50 };
+    const square = { aspect: 1, fov: 50 };
+    const span = (l: LayoutResult): { x: number; y: number } => {
+      const xs = l.cards.map((c) => c.x);
+      const ys = l.cards.map((c) => c.y);
+      return { x: Math.max(...xs) - Math.min(...xs), y: Math.max(...ys) - Math.min(...ys) };
+    };
+    // Tunnel corridor: narrower and taller in portrait, same seed.
+    const tl = makeLayout('tunnel', 24, { seed: 4711 }, land);
+    const tp = makeLayout('tunnel', 24, { seed: 4711 }, port);
+    const ts = makeLayout('tunnel', 24, { seed: 4711 }, square);
+    expect(tp.spreadX).toBeLessThan(tl.spreadX);
+    expect(tp.spreadY).toBeGreaterThan(tl.spreadY);
+    expect(ts.spreadX).toBeLessThan(tl.spreadX);
+    // Wave grid: rows instead of columns in portrait.
+    const wl = span(makeLayout('wave', 12, {}, land));
+    const wp = span(makeLayout('wave', 12, {}, port));
+    expect(wl.x).toBeGreaterThan(wl.y);
+    expect(wp.y).toBeGreaterThan(wp.x);
+    // Clouds and the funnel are taller than wide in portrait, wider than tall in landscape.
+    for (const mode of ['orbit', 'drift', 'vortex'] as const) {
+      const l = makeLayout(mode, 20, {}, land).extent!;
+      const p = makeLayout(mode, 20, {}, port).extent!;
+      expect(p.height).toBeGreaterThan(l.height);
+      if (mode !== 'orbit') expect(p.radius).toBeLessThan(l.radius);
+    }
+    // Bloom: the burst ball is taller than wide in portrait.
+    const bl = makeLayout('bloom', 20, {}, land).extent!;
+    const bp = makeLayout('bloom', 20, {}, port).extent!;
+    expect(bl.radius).toBeGreaterThan(bl.height);
+    expect(bp.height).toBeGreaterThan(bp.radius * 0.9);
   });
 
   it('orbit, carousel and bloom always show card fronts (default hidden back) for any photo count', () => {

@@ -1,6 +1,6 @@
 # Developer Guide
 
-For everyone who wants to build, test, change or share Polaroid Flythrough. Version 0.16.0, as of 2026-12-30.
+For everyone who wants to build, test, change or share Polaroid Flythrough. Version 0.17.0, as of 2026-12-30.
 
 ## 1. Requirements
 
@@ -113,7 +113,7 @@ See [EXPORT.md](EXPORT.md), section 11.
 
 ### Unit tests (`npm test`, Vitest, Node environment)
 
-9 files, 74 tests:
+9 files, 75 tests:
 
 | File | Tests | Checks |
 | --- | --- | --- |
@@ -121,7 +121,7 @@ See [EXPORT.md](EXPORT.md), section 11.
 | `layoutEngine.test.ts` | 10 | Seed determinism, card counts, tunnel period, clearance, overlap, tilt/scale |
 | `nonOverlap.test.ts` | 3 | No card intersections in any of the 12 modes: oriented bounding boxes (SAT) with mixed aspects, extreme spread/spacing/scale/tilt/view settings, 14/40/120 cards, tunnel spacing 0.5–3.4 and tilt 0–89° |
 | `cameraRig.test.ts` | 9 | Seamless loop, flight direction, clearance, sway/roll, fade, 0 photos without NaN, ellipse sway with constant speed and calm heading, speed factor (flight speed, half time = half path, loop seamless after duration ÷ speed) |
-| `motionModes.test.ts` | 20 | Motion modes (rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris, drift): mode flags and loop flag, determinism with 0 and 200 cards, rain falls/fades/wraps, pile top view with sequential landing and stacking, orbit circle with cards turning their front to the camera, carousel turn and tiers with cards facing the camera, bloom gathers/bursts/wraps with fixed camera and fronts towards the camera, cards fade out inside the gather radius, single photo bursts smaller and stays opaque, flipbook pages are hinged at the bottom/top edge, wave grid/bob/opacity/fixed camera, warp rush/fade/seamless loop, flipbook dense scan (a page always on screen, at least one not edge-on), card 0 upright at the start, flip up/hold/flip away, overlapping handover, order of slots, single photo, vortex rise in a funnel, narrow bottom / wide top, edge fade, spiralling cards facing the camera, ferris wheels turning with upright cards, quarter turn, opposite neighbours, more wheels with more photos, drift around home spots, amplitudes, opaque, fixed camera, speed factor; framing follows the view (portrait, square and tele move the camera back, orbit circle grows, rain/warp lanes narrow); orbit, carousel and bloom always show card fronts for 1, 2, 3 and 7 photos; distance fade off in the motion modes (no transparency when cards overlap); slider table (inactive sliders per motion mode, every slider active in the tunnel); hidden sliders are inert (changing a hidden layout or camera slider leaves camera pose, sway range, fade range, layout and card poses unchanged, while Gentle sway does change them) |
+| `motionModes.test.ts` | 21 | Motion modes (rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris, drift): mode flags and loop flag, determinism with 0 and 200 cards, rain falls/fades/wraps, pile top view with sequential landing and stacking, orbit circle with cards turning their front to the camera, carousel turn and tiers with cards facing the camera, bloom gathers/bursts/wraps with fixed camera and fronts towards the camera, cards fade out inside the gather radius, single photo bursts smaller and stays opaque, flipbook pages are hinged at the bottom/top edge, wave grid/bob/opacity/fixed camera, warp rush/fade/seamless loop, flipbook dense scan (a page always on screen, at least one not edge-on), card 0 upright at the start, flip up/hold/flip away, overlapping handover, order of slots, single photo, vortex rise in a funnel, narrow bottom / wide top, edge fade, spiralling cards facing the camera, ferris wheels turning with upright cards, quarter turn, opposite neighbours, more wheels with more photos, drift around home spots, amplitudes, opaque, fixed camera, speed factor; framing follows the view (portrait and square move the camera back, orbit circle grows, rain/warp lanes narrow; the FOV does not move camera or layout but zooms the view), narrow formats spread the cards up and down (tunnel corridor, wave grid, clouds, bloom ball); orbit, carousel and bloom always show card fronts for 1, 2, 3 and 7 photos; distance fade off in the motion modes (no transparency when cards overlap); slider table (inactive sliders per motion mode, every slider active in the tunnel); hidden sliders are inert (changing a hidden layout or camera slider leaves camera pose, sway range, fade range, layout and card poses unchanged, while Gentle sway does change them) |
 | `atlas.test.ts` | 4 | Single card, 250 mixed cards without overlap, 1/200 case, error when a card is too big |
 | `frameGenerator.test.ts` | 3 | Captions, texture edge length, cache key |
 | `capabilities.test.ts` | 17 | Profile choice, alpha/matte decision, hint levels, texts, MediaRecorder opaque, blocking, bitrate, estimated file size, file name, speed factor in the export plan (duration ÷ speed) |
@@ -167,18 +167,18 @@ Tips for stable tests:
 
 ```bash
 npm run build      # must pass without errors
-npm test           # 74/74
+npm test           # 75/75
 npm run test:e2e   # 40/40, with ffprobe
-npm run release    # release/Polaroid-Flythrough-0.16.zip
+npm run release    # release/Polaroid-Flythrough-0.17.zip
 ```
 
 `scripts/build-release.mjs`:
 
 1. checks that `dist/index.html`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `Phone.cmd`, `dist/manifest.webmanifest`, `dist/icons/icon-192.png` and the three license texts in `dist/licenses/` exist,
-2. copies to a staging folder `<Temp>/polaroid-release-…/Polaroid-Flythrough-0.16/`:
+2. copies to a staging folder `<Temp>/polaroid-release-…/Polaroid-Flythrough-0.17/`:
    `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `.gitignore`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, the four `.cmd` files (`Polaroid-Flythrough.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`), `src/`, `public/` (incl. manifest and icons), `licenses/`, `server/`, `scripts/`, `docs/`, `dist/`, `tests/unit`, `tests/fixtures`, `tests/e2e/run-e2e.mjs`,
 3. writes `VERSION` (name, version, build time),
-4. packs with PowerShell `Compress-Archive` (Windows) or `zip` (POSIX) to `release/Polaroid-Flythrough-0.16.zip` and deletes the staging folder.
+4. packs with PowerShell `Compress-Archive` (Windows) or `zip` (POSIX) to `release/Polaroid-Flythrough-0.17.zip` and deletes the staging folder.
 
 Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
@@ -186,7 +186,7 @@ Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
 **Bumping the version – required after every change:** After every change to the app, bump the version and save a new release zip; older zips in `release/` stay.
 
-1. Set `package.json` and `package-lock.json` (`version`, first two entries), `src/version.ts` (`APP_VERSION`), `index.html` (comment and version badge) and the docs (version, zip name, `docs/TEST_REPORT.md`) to the new version. The zip name is built from the first two number parts: `0.16.0` → `release/Polaroid-Flythrough-0.16.zip`.
+1. Set `package.json` and `package-lock.json` (`version`, first two entries), `src/version.ts` (`APP_VERSION`), `index.html` (comment and version badge) and the docs (version, zip name, `docs/TEST_REPORT.md`) to the new version. The zip name is built from the first two number parts: `0.17.0` → `release/Polaroid-Flythrough-0.17.zip`.
 2. Run `npm run build`, `npm test`, `npm run test:e2e` (browser test 1 checks the version badge) and `npm run release`.
 3. Check the zip (see above), add numbers in `docs/TEST_REPORT.md` (size, files, date) if needed, and build the zip again.
 

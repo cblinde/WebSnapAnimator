@@ -259,7 +259,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.16.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.17.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -2064,6 +2064,38 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
   }
   await setSetting('export.aspect', 'landscape');
   await page.waitForFunction(() => { const c = window.__polaroidApp.controller; return Math.abs(c.scene.camera.aspect - 16 / 9) < 0.01; }, null, { timeout: 10000 });
+
+  // The FOV slider is a visible zoom in the motion modes: with the same layout,
+  // tele enlarges the projected card positions and wide angle shrinks them.
+  await page.locator('#panel [data-setting="layout.mode"]').selectOption('wave');
+  await page.waitForFunction(() => {
+    const c = window.__polaroidApp.controller;
+    return c.layout.mode === 'wave' && c.layout.cards.length === 3 && Math.abs(c.scene.camera.aspect - 16 / 9) < 0.01;
+  }, null, { timeout: 10000 });
+  const zoom = await state(() => {
+    const c = window.__polaroidApp.controller;
+    const cam = c.scene.camera;
+    const D = c.settings.camera.duration;
+    const span = () => {
+      c.scene.renderAt(0.45 * D, null);
+      let m = 0;
+      for (let i = 0; i < c.layout.cards.length; i++) {
+        const p = c.scene.getCardMesh(i).position.clone().project(cam);
+        m = Math.max(m, Math.abs(p.x), Math.abs(p.y));
+      }
+      return m;
+    };
+    c.setSetting('camera.fov', 50);
+    const at50 = span();
+    c.setSetting('camera.fov', 30);
+    const at30 = span();
+    c.setSetting('camera.fov', 85);
+    const at85 = span();
+    c.setSetting('camera.fov', 50);
+    return { at50, at30, at85 };
+  });
+  check(zoom.at30 > zoom.at50 * 1.3, `FOV 30° zooms in (${zoom.at50.toFixed(2)} -> ${zoom.at30.toFixed(2)})`);
+  check(zoom.at85 < zoom.at50 * 0.85, `FOV 85° zooms out (${zoom.at50.toFixed(2)} -> ${zoom.at85.toFixed(2)})`);
 
   // Back to the default mode and state for the final test.
   await page.locator('#panel [data-setting="layout.mode"]').selectOption('tunnel');

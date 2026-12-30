@@ -13,7 +13,7 @@ import {
   type Settings,
 } from './types';
 import { computeLayout, type LayoutResult } from './scene/layoutEngine';
-import { isMotionMode, type MotionView } from './scene/motion';
+import type { MotionView } from './scene/motion';
 import { SceneManager } from './scene/sceneManager';
 import {
   frameCacheKey,
@@ -119,7 +119,7 @@ export class AppController {
 
   // ------------------------------------------------------------------ stage
 
-  /** Video aspect and field of view the motion modes are framed for. */
+  /** Video aspect and field of view passed to the layout (framing uses the aspect only). */
   private motionView(): MotionView {
     return {
       aspect: ASPECT_RATIOS[this.settings.export.aspect] ?? 16 / 9,
@@ -308,11 +308,8 @@ export class AppController {
       case 'camera': {
         const duration = flightDuration(this.settings.camera);
         if (this.time > duration) this.time = this.time % duration;
-        // The motion modes are framed for the field of view, so a new FOV reframes them.
-        if (key === 'fov' && isMotionMode(this.settings.layout.mode)) {
-          this.pending.add('layout');
-          this.scheduleFlush();
-        }
+        // The layout is framed for the video aspect at a reference FOV, so a new
+        // FOV needs no layout rebuild: it zooms the current view.
         this.scene.setCamera(this.layout, { ...this.settings.camera }, this.settings.layout.seed);
         this.needsRender = true;
         this.view?.sync(['settings', 'playback', 'layout', 'export']);
@@ -329,8 +326,9 @@ export class AppController {
         this.view?.sync(['settings']);
         break;
       case 'export':
-        // The motion modes are framed for the video aspect, so a new aspect reframes them.
-        if (key === 'aspect' && isMotionMode(this.settings.layout.mode)) {
+        // Every mode is framed for the video aspect (corridor, clouds, grids and
+        // camera distances), so a new aspect reframes the layout.
+        if (key === 'aspect') {
           this.pending.add('layout');
           this.scheduleFlush();
         }

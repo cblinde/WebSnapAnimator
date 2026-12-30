@@ -9,7 +9,7 @@
  */
 import type { LayoutMode, LayoutSettings } from '../types';
 import { clamp, hashSeed, mulberry32 } from '../util/math';
-import { DEFAULT_MOTION_VIEW, buildMotionCards, isMotionMode, type MotionExtent, type MotionView } from './motion';
+import { DEFAULT_MOTION_VIEW, buildMotionCards, frameShape, isMotionMode, type MotionExtent, type MotionView } from './motion';
 
 /** Base world height of a card with scale 1 (before aspect ratio is applied). */
 export const CARD_HEIGHT = 1.7;
@@ -82,8 +82,11 @@ export function computeLayout(
 ): LayoutResult {
   const n = Math.max(0, Math.floor(count));
   const spacing = Math.max(0.5, s.spacing);
-  const spreadX = Math.max(0.2, s.spreadX);
-  const spreadY = Math.max(0.2, s.spreadY);
+  // Corridor cross-section follows the video format: narrow formats spread the
+  // cards up and down (tall, narrow corridor) instead of sideways.
+  const shape = frameShape(view);
+  const spreadX = Math.max(0.2, s.spreadX) * shape.wide;
+  const spreadY = Math.max(0.2, s.spreadY) * shape.tall;
   const scaleLo = Math.min(s.scaleMin, s.scaleMax);
   const scaleHi = Math.max(s.scaleMin, s.scaleMax);
   const period = s.mode === 'tunnel' ? spacing * n : null;

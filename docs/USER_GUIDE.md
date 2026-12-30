@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.16.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Polaroid Flythrough v0.17.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.16.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.17.zip`.
 2. Double-click `Polaroid-Flythrough.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.16.0   [Add photos] [Export video] [☰] │
+│ Top bar:  Polaroid Flythrough v0.17.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -109,7 +109,7 @@ The first entry of the section is the mode; all other layout sliders follow belo
 | --- | --- | --- | --- |
 | Mode | Endless tunnel / Rain / Pile / Orbit / Carousel / Bloom / Wave / Warp / Flipbook / Vortex / Ferris wheel / Drift | Endless tunnel | Endless tunnel: the layout repeats seamlessly, the camera can fly in a loop. The eleven motion modes are described below. |
 | Seed | 0 – 999,999 | 4711 | Starting value for the layout. Same seed + same photos = same layout. "Reroll" picks a random value. |
-| Spread X | 1.2 – 6 | 3.20 | Width of the corridor (X direction). In the motion modes it acts only where the matrix below shows a tick |
+| Spread X | 1.2 – 6 | 3.20 | Width of the corridor (X direction). In the motion modes it acts only where the matrix below shows a tick. In a portrait or square format the cards are spread more up and down instead of sideways (see the motion modes below) |
 | Spread Y | 0.8 – 4.5 | 2.10 | Height of the corridor (Y direction). In the motion modes it acts only where the matrix below shows a tick |
 | Depth spacing | 1.8 – 8 | 3.40 | Distance of the cards in the flight direction (Z) |
 | Tilt | 0 – 45° | 14° | Maximum rotation of the cards around all axes (Endless tunnel only; not used and hidden in the motion modes) |
@@ -119,7 +119,7 @@ Below the section there is an info line, e.g. "7 cards in the tunnel (period 23.
 
 #### Motion modes
 
-Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel and Drift add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. Orbit, Carousel, Bloom, Wave, Flipbook, Vortex, Ferris wheel and Drift turn the card fronts to the camera, so the default "Back side: Hidden" never hides a photo. Rain, Pile, Warp and Drift also tilt some cards, and the "Back side" option under "Polaroid frame" decides whether their back stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap. The "Fade" option (distance fade) only acts in Endless tunnel: in a motion mode all cards stay fully opaque and fade only where the mode itself fades them (Rain, Warp and Vortex at their edges, Pile at the landing and at the end of the loop, Flipbook hides the waiting cards). All motion modes are framed for the chosen video format (landscape, portrait or square) and field of view, so the scene fits the frame. Rain, Pile, Warp and Vortex can show no card for a moment (cards fall out of the frame, fly past the camera or fade at the edge); with a single photo this is most visible.
+Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel and Drift add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. Orbit, Carousel, Bloom, Wave, Flipbook, Vortex, Ferris wheel and Drift turn the card fronts to the camera, so the default "Back side: Hidden" never hides a photo. Rain, Pile, Warp and Drift also tilt some cards, and the "Back side" option under "Polaroid frame" decides whether their back stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap. The "Fade" option (distance fade) only acts in Endless tunnel: in a motion mode all cards stay fully opaque and fade only where the mode itself fades them (Rain, Warp and Vortex at their edges, Pile at the landing and at the end of the loop, Flipbook hides the waiting cards). All modes are framed for the chosen video format (landscape, portrait or square), so the scene fits the frame. Narrow formats (portrait, square) spread the cards up and down instead of sideways, where the mode allows it: the tunnel corridor, Rain and Warp lanes, Wave, Ferris wheel, Orbit, Drift, Vortex, Bloom and the Pile camera adapt to the format. Carousel and Flipbook keep their round rack and their single spot. Rain, Pile, Warp and Vortex can show no card for a moment (cards fall out of the frame, fly past the camera or fade at the edge); with a single photo this is most visible.
 
 | Mode | What happens |
 | --- | --- |
@@ -162,7 +162,7 @@ Notes:
 - Gentle sway and Roll act in every mode. In the motion modes the camera drift uses the fixed reference size of the default Spread X and Spread Y, so Spread X and Spread Y never move the camera there; they only change the scene where the mode uses them.
 - In Rain and Warp the camera only breathes around a fixed point, so Look-ahead is the only camera slider that changes the aim. In all other motion modes the camera looks at the scene centre.
 - Carousel, Ferris wheel and Flipbook build their ring, wheel and spot from the photo count. Spread X and Spread Y do not change them; of the layout sliders only Seed and Scale min / max act on them.
-- Warp fits its lanes to the video aspect; the FOV still changes the view. Rain fits its lanes to the FOV and the video aspect.
+- The layouts follow the video aspect (see above): narrow formats spread the cards up and down. The FOV slider does not change the layout or move the camera; it only zooms the view in every mode.
 - Spread X on Pile sets how far away the cards start their flight; it does not change the heap itself.
 - The frame settings (when frames are on), Appearance (tone mapping, exposure) and the backdrop parallax act in every mode. Parallax needs sideways camera motion: give Gentle sway a value above 0. Orbit moves the camera by itself, so its parallax works even with sway 0.
 
@@ -185,7 +185,7 @@ Switching between tunnel and the motion modes rebuilds the scene briefly.
 | --- | --- | --- | --- |
 | Duration | 4 – 60 s | 14.0 s | Length of the flight at speed 1×. The real video length is duration ÷ speed. The route stays the same. |
 | Speed | 0.25 – 8.00× | 1.00× | Tempo of the camera. The route (the tunnel lap) stays the same and is only flown faster or slower: 2× = half the video length, 0.5× = twice the video length. In a motion mode it sets how fast the loop runs (one loop per flight duration). The export defaults (frames, duration, estimated size) and the timeline follow automatically. The tunnel loop stays seamless at every speed. |
-| Field of view (FOV) | 30 – 85° | 50° | Wide angle shows more cards, tele (small value) pushes them together. |
+| Field of view (FOV) | 30 – 85° | 50° | Wide angle shows more cards, tele (small value) pushes them together and crops the edges. Works in every mode: the camera does not move when you change the FOV, the view zooms. |
 | Gentle sway | 0 – 1 | 0.60 | Calm sideways glide of the camera: one smooth ellipse per pass (seamless in the tunnel), constant forward speed. The camera looks almost straight along the corridor and leans only slightly into the direction of motion – it does not pan. In the preview never so strong that the camera passes through a card. |
 | Roll | 0 – 12° | 4.0° | Gentle tilting of the camera around the view axis |
 | Look-ahead | 1 – 10 | 4.5 | How far the camera looks in the flight direction; affects the view of the cards (in the motion modes only Rain and Warp; hidden in the other motion modes) |
