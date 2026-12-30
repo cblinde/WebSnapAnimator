@@ -2,12 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { CameraRig } from '../../src/scene/cameraRig';
 import { computeLayout } from '../../src/scene/layoutEngine';
-import { DEFAULT_SETTINGS, travelSpeed, type CameraSettings, type LayoutSettings } from '../../src/types';
+import { DEFAULT_SETTINGS, travelSpeed, type CameraSettings, type LayoutMode, type LayoutSettings } from '../../src/types';
 
 const layoutSettings: LayoutSettings = { ...DEFAULT_SETTINGS.layout };
 const baseCamera: CameraSettings = { ...DEFAULT_SETTINGS.camera };
 
-function makeRig(n: number, mode: 'tunnel' | 'shot', cameraOverrides: Partial<CameraSettings> = {}, seed = 4711) {
+function makeRig(n: number, mode: LayoutMode = 'tunnel', cameraOverrides: Partial<CameraSettings> = {}, seed = 4711) {
   const layout = computeLayout(n, { ...layoutSettings, mode, seed });
   const camera = { ...baseCamera, ...cameraOverrides };
   const rig = new CameraRig();
@@ -51,19 +51,6 @@ describe('cameraRig', () => {
     }
   });
 
-  it('shot: starts before the first card, ends after the last card, no wrap without loop', () => {
-    const { layout, camera, rig } = makeRig(12, 'shot', { duration: 12 });
-    const firstCardZ = layout.cards[0].z;
-    const lastCardZ = layout.cards[layout.cards.length - 1].z;
-    const start = rig.getPose(0);
-    const end = rig.getPose(camera.duration);
-    expect(start.position.z).toBeGreaterThan(firstCardZ);
-    expect(end.position.z).toBeLessThan(lastCardZ);
-    // Clamped at the end.
-    expect(rig.getPose(camera.duration + 5).position.z).toBeCloseTo(end.position.z, 6);
-    expect(rig.speed).toBeCloseTo(layout.travel / camera.duration, 6);
-  });
-
   it('sway = 0 produces a straight centred path; roll = 0 produces no roll', () => {
     const { rig, camera } = makeRig(10, 'tunnel', { sway: 0, roll: 0 });
     for (let i = 0; i <= 10; i++) {
@@ -98,9 +85,6 @@ describe('cameraRig', () => {
     const pose = rig.getPose(1.23);
     expect(Number.isFinite(pose.position.x + pose.position.y + pose.position.z)).toBe(true);
     expect(Number.isFinite(pose.target.x + pose.target.y + pose.target.z)).toBe(true);
-    const shot = makeRig(0, 'shot');
-    const p2 = shot.rig.getPose(3.3);
-    expect(Number.isFinite(p2.position.x + p2.position.y + p2.position.z)).toBe(true);
   });
 
   it('sway: one smooth ellipse per loop, constant forward speed, calm heading', () => {
@@ -142,23 +126,6 @@ describe('cameraRig', () => {
     expect(maxY).toBeGreaterThan(ampY * 0.9);
   });
 
-  it('shot: constant forward speed and the same calm sway, even at full sway', () => {
-    const { layout, camera, rig } = makeRig(12, 'shot', { sway: 1, duration: 12 });
-    expect(rig.speed).toBeCloseTo(layout.travel / camera.duration, 9);
-    const N = 240;
-    const dt = camera.duration / N;
-    let maxYaw = 0;
-    let prevZ = rig.getPose(0).position.z;
-    for (let i = 1; i <= N; i++) {
-      const pose = rig.getPose(i * dt);
-      const dir = pose.target.clone().sub(pose.position).normalize();
-      maxYaw = Math.max(maxYaw, Math.abs((Math.atan2(dir.x, -dir.z) * 180) / Math.PI));
-      if (i < N) expect((prevZ - pose.position.z) / dt).toBeCloseTo(rig.speed, 9);
-      prevZ = pose.position.z;
-    }
-    expect(maxYaw).toBeLessThan(6);
-  });
-
   it('speed factor: the same path flown faster; loop stays seamless after duration / speed', () => {
     const base = makeRig(10, 'tunnel', { duration: 14, speed: 1 });
     const fast = makeRig(10, 'tunnel', { duration: 14, speed: 2 });
@@ -169,10 +136,6 @@ describe('cameraRig', () => {
     // One full lap (sway, roll, period) is complete after duration / speed.
     expect(fast.rig.getPose(7).position.distanceTo(fast.rig.getPose(0).position)).toBeLessThan(1e-6);
     expect(fast.rig.getPose(7).roll).toBeCloseTo(fast.rig.getPose(0).roll, 9);
-    // Shot: the path is complete after duration / speed and stays clamped.
-    const shot = makeRig(12, 'shot', { duration: 12, speed: 3 });
-    expect(shot.rig.getPose(4).position.distanceTo(shot.rig.getPose(12).position)).toBeLessThan(1e-9);
-    expect(shot.rig.getPose(4).position.z).toBeLessThan(shot.layout.cards[0].z);
   });
 
   it('same seed gives the same path, another seed a different path', () => {

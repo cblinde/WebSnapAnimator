@@ -719,13 +719,13 @@ export class AppUi implements AppView {
 
     const layout = ctrl.layout;
     const cam = ctrl.settings.camera;
-    const dist = layout.mode === 'tunnel' ? (layout.period ?? 0) : layout.travel;
+    const dist = layout.period ?? 0;
     const speed = travelSpeed(layout, cam.duration, cam.speed);
     const flight = flightDuration(cam);
     if (isMotionMode(layout.mode)) {
       this.layoutInfo.textContent = `${layout.cards.length} cards · ${MODE_NAMES[layout.mode]} · ${flight.toFixed(1)} s (speed ${cam.speed.toFixed(2)}×).`;
     } else {
-      this.layoutInfo.textContent = `${layout.cards.length} cards in the ${layout.mode === 'tunnel' ? 'tunnel (period ' + dist.toFixed(1) + ' u)' : 'shot (' + dist.toFixed(1) + ' u)'} · camera: ${speed.toFixed(2)} u/s over ${flight.toFixed(1)} s (speed ${cam.speed.toFixed(2)}×).`;
+      this.layoutInfo.textContent = `${layout.cards.length} cards in the tunnel (period ${dist.toFixed(1)} u) · camera: ${speed.toFixed(2)} u/s over ${flight.toFixed(1)} s (speed ${cam.speed.toFixed(2)}×).`;
     }
 
     const bg = ctrl.backgroundBitmap ? 'image' : 'transparent';
@@ -808,7 +808,6 @@ export class AppUi implements AppView {
 
 const MODE_NAMES: Record<LayoutMode, string> = {
   tunnel: 'Endless tunnel',
-  shot: 'Finite shot',
   rain: 'Rain',
   pile: 'Pile',
   orbit: 'Orbit',

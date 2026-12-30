@@ -47,14 +47,6 @@ describe('layoutEngine', () => {
     for (let i = 0; i < 10; i++) expect(l.cards[i].z).toBeCloseTo(cardZ(i, 4), 6);
   });
 
-  it('shot mode: no period, travel distance covers all cards plus lead-in/out', () => {
-    const l = layoutWith({ mode: 'shot', spacing: 3, seed: 3 }, 10);
-    expect(l.period).toBeNull();
-    expect(l.travel).toBeCloseTo(3 * 12, 6);
-    const lastZ = l.cards[9].z;
-    expect(lastZ).toBeCloseTo(-3 * 9.5, 6);
-  });
-
   it('handles 0, 1 and 250 cards including portrait/landscape independent placement', () => {
     expect(layoutWith({}, 0).cards).toEqual([]);
     expect(layoutWith({}, 1).cards).toHaveLength(1);
@@ -69,29 +61,25 @@ describe('layoutEngine', () => {
 
   it('keeps every card centre outside the camera clearance ellipse', () => {
     for (const n of [1, 8, 60, 200]) {
-      for (const mode of ['tunnel', 'shot'] as const) {
-        const l = layoutWith({ mode, seed: 4711 }, n);
-        for (const c of l.cards) {
-          expect(distanceToAxis(c, l.clearanceX, l.clearanceY)).toBeGreaterThanOrEqual(0.999);
-        }
+      const l = layoutWith({ mode: 'tunnel', seed: 4711 }, n);
+      for (const c of l.cards) {
+        expect(distanceToAxis(c, l.clearanceX, l.clearanceY)).toBeGreaterThanOrEqual(0.999);
       }
     }
   });
 
   it('damps heavy overlaps of cards at similar depth', () => {
     for (const n of [12, 40, 120]) {
-      for (const mode of ['tunnel', 'shot'] as const) {
-        const l = layoutWith({ mode, seed: 2024 }, n);
-        for (let i = 0; i < n; i++) {
-          for (let j = i + 1; j < n; j++) {
-            const a = l.cards[i];
-            const b = l.cards[j];
-            const req = requiredOverlapDistance(a, b, l.period);
-            if (req === 0) continue;
-            const dist = Math.hypot(a.x - b.x, a.y - b.y);
-            // The hard clearance step may push a pair slightly together again.
-            expect(dist).toBeGreaterThanOrEqual(req * 0.9);
-          }
+      const l = layoutWith({ mode: 'tunnel', seed: 2024 }, n);
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const a = l.cards[i];
+          const b = l.cards[j];
+          const req = requiredOverlapDistance(a, b, l.period);
+          if (req === 0) continue;
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          // The hard clearance step may push a pair slightly together again.
+          expect(dist).toBeGreaterThanOrEqual(req * 0.9);
         }
       }
     }
@@ -134,7 +122,7 @@ describe('layoutEngine', () => {
     const need =
       cardHalfDiagonal(first.scale, DEFAULT_CARD_ASPECT) + cardHalfDiagonal(last.scale, DEFAULT_CARD_ASPECT) + 2 * CARD_GAP;
     expect(requiredOverlapDistance(first, last, l.period)).toBeCloseTo(need, 6);
-    // In finite shot mode a pair far apart in depth has no requirement.
+    // Without a period (motion modes) a pair far apart in depth has no requirement.
     expect(requiredOverlapDistance(first, { ...last, z: first.z - 9 }, null)).toBe(0);
     // Cards at the same depth must keep the sum of their bounding radii.
     const a: CardPlacement = { ...first, x: 0, y: 0, z: -1, scale: 1 };

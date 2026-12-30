@@ -28,7 +28,7 @@ function makeRig(layout: LayoutResult, camera: Partial<CameraSettings> = {}, see
 }
 
 describe('motion modes', () => {
-  it('the eleven motion modes are detected and counted as loop modes; shot is finite, tunnel loops', () => {
+  it('the eleven motion modes are detected and counted as loop modes; the tunnel loops too', () => {
     expect([...MOTION_MODES]).toEqual(['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp', 'flipbook', 'vortex', 'ferris', 'drift']);
     for (const mode of MOTION_MODES) {
       expect(isMotionMode(mode)).toBe(true);
@@ -37,12 +37,10 @@ describe('motion modes', () => {
       expect(makeLayout(mode, 8).extent).toBeDefined();
     }
     expect(isMotionMode('tunnel')).toBe(false);
-    expect(isMotionMode('shot')).toBe(false);
     expect(isLoopingMode('tunnel')).toBe(true);
-    expect(isLoopingMode('shot')).toBe(false);
   });
 
-  it('slider table: a slider is inactive exactly where it does not act in a motion mode; tunnel and shot use all sliders', () => {
+  it('slider table: a slider is inactive exactly where it does not act in a motion mode; the tunnel uses all sliders', () => {
     const ALL = [
       'layout.spreadX', 'layout.spreadY', 'layout.spacing', 'layout.tilt', 'layout.scaleMin', 'layout.scaleMax', 'layout.seed',
       'camera.duration', 'camera.speed', 'camera.fov', 'camera.sway', 'camera.roll', 'camera.lookAhead', 'camera.fade', 'camera.fadeStrength',
@@ -67,7 +65,6 @@ describe('motion modes', () => {
     }
     for (const path of ALL) {
       expect(isSliderActive('tunnel', path)).toBe(true);
-      expect(isSliderActive('shot', path)).toBe(true);
     }
   });
 
@@ -362,12 +359,10 @@ describe('motion modes', () => {
       expect(rig.fadeStart).toBe(Infinity);
       expect(rig.fadeEnd).toBe(Infinity);
     }
-    // Tunnel (and shot) still fade as before.
+    // The tunnel still fades as before.
     const tunnel = makeRig(makeLayout('tunnel', 24, { spacing: 1.8 }), { fade: true, fadeStrength: 0.15 });
     expect(Number.isFinite(tunnel.fadeEnd)).toBe(true);
     expect(tunnel.fadeEnd).toBeLessThan(10);
-    const shot = makeRig(makeLayout('shot', 24, { spacing: 1.8 }), { fade: true, fadeStrength: 0.15 });
-    expect(shot.fadeEnd).toBeCloseTo(tunnel.fadeEnd, 9);
     // Orbit, carousel, wave, ferris and drift cards stay fully opaque at every loop position.
     // (Bloom fades its cards out near the gather point, where they would intersect.)
     for (const mode of ['orbit', 'carousel', 'wave', 'ferris', 'drift'] as const) {

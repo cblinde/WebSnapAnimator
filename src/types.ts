@@ -3,7 +3,6 @@
 
 export type CaptionMode = 'none' | 'index' | 'filename';
 export type LayoutMode =
-  | 'shot'
   | 'tunnel'
   | 'rain'
   | 'pile'
@@ -142,9 +141,9 @@ export function resolutionSize(
   return { width, height, label: `${RESOLUTION_PREFIX[id]} · ${width}×${height}` };
 }
 
-/** Modes that repeat over one loop (one flight duration). Only "shot" is finite. */
-export function isLoopingMode(mode: LayoutMode): boolean {
-  return mode !== 'shot';
+/** Every mode repeats over one loop (one flight duration). */
+export function isLoopingMode(_mode: LayoutMode): boolean {
+  return true;
 }
 
 export const MAX_PHOTOS = 400;
@@ -206,10 +205,10 @@ export function flightDuration(camera: { duration: number; speed: number }): num
 
 /** Camera travel units per second for a layout at the given base duration and speed factor. */
 export function travelSpeed(
-  layout: { mode: LayoutMode; period: number | null; travel: number },
+  layout: { mode: LayoutMode; period: number | null },
   duration: number,
   speed = 1,
 ): number {
-  const distance = layout.mode === 'tunnel' ? (layout.period ?? 0) : layout.travel;
+  const distance = layout.mode === 'tunnel' ? (layout.period ?? 0) : 0;
   return distance / flightDuration({ duration, speed });
 }

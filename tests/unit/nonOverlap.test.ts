@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * Cards never intersect. The test samples every mode over the loop (tunnel and
- * shot are static) and checks every pair of visible cards with an exact
+ * Cards never intersect. The test samples every mode over the loop (the tunnel
+ * is static) and checks every pair of visible cards with an exact
  * oriented-bounding-box test: two card planes overlap only if the 2D rectangles
  * intersect (the cards are thin boxes). All layouts must report zero hits.
  */
@@ -11,7 +11,7 @@ import { CARD_HEIGHT, computeLayout } from '../../src/scene/layoutEngine';
 import { MOTION_MODES, motionCardPose } from '../../src/scene/motion';
 import { DEFAULT_SETTINGS, type LayoutSettings } from '../../src/types';
 
-const ALL_MODES = ['tunnel', 'shot', ...MOTION_MODES] as const;
+const ALL_MODES = ['tunnel', ...MOTION_MODES] as const;
 const CARD_THICKNESS = 0.006;
 
 interface Pose {
@@ -75,7 +75,7 @@ function intersections(mode: string, aspects: number[], steps: number, extra: Ex
     view,
     aspects,
   );
-  const staticMode = mode === 'tunnel' || mode === 'shot';
+  const staticMode = mode === 'tunnel';
   let hits = 0;
   for (let k = 0; k < steps; k++) {
     const u = k / steps;
@@ -133,13 +133,11 @@ describe('cards never intersect', () => {
         `${mode} large`,
       ).toBe(0);
     }
-    // Tunnel and shot with tiny depth spacing and steep tilt: cards are pushed apart sideways.
-    for (const mode of ['tunnel', 'shot'] as const) {
-      for (const spacing of [0.5, 1.0, 3.4]) {
-        for (const tilt of [0, 14, 45, 89]) {
-          expect(intersections(mode, Array(14).fill(1.25), 1, { spacing, tilt }), `${mode} spacing=${spacing} tilt=${tilt}`).toBe(0);
-          expect(intersections(mode, Array(14).fill(2.2), 1, { spacing, tilt }), `${mode} wide spacing=${spacing} tilt=${tilt}`).toBe(0);
-        }
+    // Tunnel with tiny depth spacing and steep tilt: cards are pushed apart sideways.
+    for (const spacing of [0.5, 1.0, 3.4]) {
+      for (const tilt of [0, 14, 45, 89]) {
+        expect(intersections('tunnel', Array(14).fill(1.25), 1, { spacing, tilt }), `tunnel spacing=${spacing} tilt=${tilt}`).toBe(0);
+        expect(intersections('tunnel', Array(14).fill(2.2), 1, { spacing, tilt }), `tunnel wide spacing=${spacing} tilt=${tilt}`).toBe(0);
       }
     }
   });

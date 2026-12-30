@@ -11,7 +11,7 @@
  * calm glide rather than a swinging heading.
  */
 import * as THREE from 'three';
-import { flightDuration, isLoopingMode, type CameraSettings, type LayoutMode } from '../types';
+import { flightDuration, type CameraSettings, type LayoutMode } from '../types';
 import { clamp, hashSeed, mod, mulberry32 } from '../util/math';
 import type { LayoutResult } from './layoutEngine';
 import { MAX_SWAY_X, MAX_SWAY_Y } from './layoutEngine';
@@ -63,7 +63,7 @@ export interface CameraPose {
 }
 
 export class CameraRig {
-  mode: LayoutMode = 'shot';
+  mode: LayoutMode = 'tunnel';
   settings: CameraSettings | null = null;
   layout: LayoutResult | null = null;
   /** Camera travel speed in world units per second. */
@@ -101,8 +101,8 @@ export class CameraRig {
 
     const sway = clamp(camera.sway, 0, 1);
     const motion = isMotionMode(layout.mode);
-    // Spread X/Y only steer the sway in tunnel and shot. In the motion modes
-    // they are hidden in several modes (or move only the scene), so the camera
+    // Spread X/Y only steer the sway in the tunnel. In the motion modes they
+    // are hidden in several modes (or move only the scene), so the camera
     // drift uses a fixed reference size there.
     this.swayRangeX = (motion ? MOTION_SWAY_BASIS_X : layout.spreadX) * MAX_SWAY_X * sway;
     this.swayRangeY = (motion ? MOTION_SWAY_BASIS_Y : layout.spreadY) * MAX_SWAY_Y * sway;
@@ -115,14 +115,14 @@ export class CameraRig {
       this.zStart = 0;
       this.zSlope = 0;
       this.speed = 0;
-    } else if (layout.mode === 'tunnel' && (layout.period ?? 0) > 1e-3) {
+    } else if ((layout.period ?? 0) > 1e-3) {
       const P = layout.period as number;
       // One full sway cycle per loop: position, velocity and acceleration are
       // identical at u = 0 and u = 1, so the flight wraps seamlessly.
       this.zStart = 0;
       this.zSlope = P;
       this.speed = P / duration;
-    } else if (layout.mode === 'tunnel') {
+    } else {
       // No cards: straight endless corridor, no sway.
       this.swayX = 0;
       this.swayY = 0;
@@ -131,17 +131,9 @@ export class CameraRig {
       this.zStart = 0;
       this.zSlope = 1;
       this.speed = 1 / duration;
-    } else {
-      const s = layout.spacing;
-      const n = layout.cards.length;
-      const zStart = s * 1.25;
-      const zEnd = -(s * Math.max(0, n - 0.5)) - s * 1.25;
-      this.zStart = zStart;
-      this.zSlope = zStart - zEnd;
-      this.speed = this.zSlope / duration;
     }
 
-    // The distance fade belongs to the corridor modes (tunnel, shot), where it
+    // The distance fade belongs to the tunnel, where it
     // hides the far end of the corridor. Its range grows with the depth spacing,
     // so in the motion modes a small spacing (or a low fade strength) would make
     // cards far from the camera semi-transparent. The motion modes handle their
@@ -158,8 +150,7 @@ export class CameraRig {
   /** Normalised path parameter for a timeline time in seconds. */
   getU(time: number): number {
     const duration = flightDuration(this.settings ?? { duration: 1, speed: 1 });
-    if (isLoopingMode(this.mode)) return mod(time / duration, 1);
-    return clamp(time / duration, 0, 1);
+    return mod(time / duration, 1);
   }
 
   /** Camera pose for a motion mode at loop position u. */
@@ -251,8 +242,7 @@ export class CameraRig {
     else dir.normalize();
     const lookAhead = Math.max(0.5, this.settings?.lookAhead ?? 4);
     const target = position.clone().addScaledVector(dir, lookAhead);
-    const waves = this.mode === 'tunnel' ? 2 : 1.5;
-    const roll = this.rollAmp * Math.sin(2 * Math.PI * waves * u + this.rollPhase);
+    const roll = this.rollAmp * Math.sin(2 * Math.PI * 2 * u + this.rollPhase);
     return { position, target, roll };
   }
 }

@@ -61,7 +61,7 @@ import {
  *
  *  - Cards that share a plane or a grid are separated along a fixed axis (x, y
  *    or depth z) by at least the sum of their bounding radii (or by the exact
- *    projected half extents), see tunnel/shot (layoutEngine), pile, wave,
+ *    projected half extents), see the tunnel (layoutEngine), pile, wave,
  *    carousel, ferris, rain and flipbook.
  *  - Cards that move freely (orbit, drift, warp, vortex) are placed one after
  *    another with a deterministic rejection test against all earlier cards.
@@ -83,7 +83,7 @@ export function isMotionMode(mode: LayoutMode): mode is MotionMode {
 /**
  * Settings paths (`layout.*`, `camera.*`) of the panel sliders that have no effect
  * in a motion mode. The panel hides these sliders while the mode is selected.
- * Tunnel and shot use every slider (not listed here).
+ * The tunnel uses every slider (not listed here).
  */
 const UNUSED_SLIDERS: Record<MotionMode, readonly string[]> = {
   rain: ['layout.spreadX', 'layout.spreadY', 'layout.tilt', 'camera.fade', 'camera.fadeStrength'],
@@ -437,7 +437,6 @@ export function buildMotionCards(
     mode,
     cards: list,
     period: null,
-    travel: 0,
     spacing: Math.max(0.5, s.spacing),
     spreadX: Math.max(0.2, s.spreadX),
     spreadY: Math.max(0.2, s.spreadY),

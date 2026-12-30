@@ -4,7 +4,6 @@
  *
  * "tunnel": cards repeat around the Z axis with period = spacing * count, so the
  * camera can fly in an endless looping tunnel.
- * "shot":   one finite corridor, the camera flies through it once.
  * "rain", "pile", "orbit", "carousel": motion modes (see motion.ts) where the
  * cards and/or the camera move over one loop.
  */
@@ -47,10 +46,8 @@ export interface CardPlacement {
 export interface LayoutResult {
   mode: LayoutMode;
   cards: CardPlacement[];
-  /** Z period of the endless tunnel (null for "shot"). */
+  /** Z period of the endless tunnel (null in the motion modes). */
   period: number | null;
-  /** Camera travel distance of a finite shot. */
-  travel: number;
   spacing: number;
   spreadX: number;
   spreadY: number;
@@ -61,13 +58,13 @@ export interface LayoutResult {
   seed: number;
   /** Card aspect (width / height) per card, when the caller passed the frame aspects. */
   aspects?: number[];
-  /** Geometry of the motion modes (undefined for tunnel/shot). */
+  /** Geometry of the motion modes (undefined for the tunnel). */
   extent?: MotionExtent;
 }
 
 const DAMPING_ITERATIONS = 16;
 
-/** Card z position for index i (same formula for both modes). */
+/** Card z position for index i in the tunnel. */
 export function cardZ(index: number, spacing: number): number {
   return -spacing * (index + 0.5);
 }
@@ -114,7 +111,6 @@ export function computeLayout(
       mode: s.mode,
       cards: built.cards,
       period: null,
-      travel: 0,
       spacing,
       spreadX,
       spreadY,
@@ -199,7 +195,6 @@ export function computeLayout(
     mode: s.mode,
     cards,
     period,
-    travel: spacing * (n + 2),
     spacing,
     spreadX,
     spreadY,

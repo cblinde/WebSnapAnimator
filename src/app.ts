@@ -8,7 +8,6 @@ import {
   DEFAULT_SETTINGS,
   MAX_PHOTOS,
   flightDuration,
-  isLoopingMode,
   resolutionSize,
   type PhotoItem,
   type Settings,
@@ -308,7 +307,7 @@ export class AppController {
         break;
       case 'camera': {
         const duration = flightDuration(this.settings.camera);
-        if (this.time > duration) this.time = isLoopingMode(this.settings.layout.mode) ? this.time % duration : duration;
+        if (this.time > duration) this.time = this.time % duration;
         // The motion modes are framed for the field of view, so a new FOV reframes them.
         if (key === 'fov' && isMotionMode(this.settings.layout.mode)) {
           this.pending.add('layout');
@@ -357,7 +356,7 @@ export class AppController {
     this.settings = structuredClone(DEFAULT_SETTINGS);
     this.lastExport = null;
     const duration = flightDuration(this.settings.camera);
-    if (this.time > duration) this.time = isLoopingMode(this.settings.layout.mode) ? this.time % duration : duration;
+    if (this.time > duration) this.time = this.time % duration;
     this.scene.setRender({ ...this.settings.render });
     this.scene.setBackdropParallax(this.settings.backdrop.parallax);
     this.scene.setCamera(this.layout, { ...this.settings.camera }, this.settings.layout.seed);

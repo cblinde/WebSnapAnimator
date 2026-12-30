@@ -259,7 +259,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.15.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.16.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -450,33 +450,26 @@ await test('Seed: deterministic, reroll changes the layout, restoring the seed r
   check(JSON.stringify(b) === JSON.stringify(c), 'Same seed must give the same layout');
   await setSetting('layout.seed', 4711);
 });
-await test('Spread, spacing, tilt, scale, mode (tunnel/shot) apply live', async () => {
+await test('Spread, spacing, tilt, scale, mode apply live', async () => {
   const t0 = await state(() => {
     const c = window.__polaroidApp.controller;
-    return { travel: c.layout.travel, period: c.layout.period, cards: JSON.parse(JSON.stringify(c.layout.cards)), info: document.getElementById('layout-info').textContent };
+    return { period: c.layout.period, cards: JSON.parse(JSON.stringify(c.layout.cards)), info: document.getElementById('layout-info').textContent };
   });
   check(t0.period !== null, 'Tunnel: period must be set');
+  check(t0.info.includes('in the tunnel'), `Info text: ${t0.info}`);
+  const shotOptions = await page.locator('[data-setting="layout.mode"] option[value="shot"]').count();
+  check(shotOptions === 0, 'Mode menu has no Finite shot option');
   await setSetting('layout.spacing', 5);
   await page.waitForTimeout(80);
   const t1 = await state(() => { const l = window.__polaroidApp.controller.layout; return { period: l.period, z0: l.cards[0].z, cards: l.cards.length }; });
   check(near(t1.period, 5 * 6, 1e-6) && near(t1.z0, -2.5, 1e-6), `Depth spacing: ${JSON.stringify(t1)}`);
-  await page.locator('[data-setting="layout.mode"]').first().selectOption('shot');
-  await page.waitForTimeout(100);
-  const shot = await state(() => {
-    const c = window.__polaroidApp.controller;
-    return { period: c.layout.period, mode: c.layout.mode, travel: c.layout.travel, info: document.getElementById('layout-info').textContent, timelineMax: document.getElementById('timeline').max };
-  });
-  check(shot.mode === 'shot' && shot.period === null, 'Shot mode: no period');
-  check(near(shot.travel, 5 * (6 + 2), 1e-6), `Shot travel distance: ${shot.travel}`);
-  check(shot.info.includes('in the shot'), `Info text: ${shot.info}`);
-  // Camera never clashes with a card centre in shot mode: clearance ellipse holds.
+  // Camera never clashes with a card centre in the tunnel: clearance ellipse holds.
   const clearanceOk = await state(() => {
     const c = window.__polaroidApp.controller;
     const l = c.layout;
     return l.cards.every((p) => Math.hypot(p.x / l.clearanceX, p.y / l.clearanceY) >= 0.999);
   });
   check(clearanceOk, 'Cards outside the camera clearance');
-  await page.locator('[data-setting="layout.mode"]').first().selectOption('tunnel');
   await setSetting('layout.spacing', 3.4);
   await setSetting('layout.seed', 4711);
 });

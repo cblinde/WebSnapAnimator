@@ -1,10 +1,10 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.15.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Polaroid Flythrough v0.16.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
-You load photos. The app turns them into polaroids (paper frames with a caption, switchable) and spreads them out in a 3D space using a seed: either as an endless tunnel that the camera flies through in a loop, or as a finite shot for a single pass. Everything can be adjusted live. You export the result as a video in HD, Full HD or 4K – with a transparent background (alpha), with your background image or with a selectable replacement color.
+You load photos. The app turns them into polaroids (paper frames with a caption, switchable) and spreads them out in a 3D space using a seed: either as an endless tunnel that the camera flies through in a loop. Everything can be adjusted live. You export the result as a video in HD, Full HD or 4K – with a transparent background (alpha), with your background image or with a selectable replacement color.
 
 The app runs fully in your browser. Photos are not uploaded. No external files are loaded.
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.15.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.16.zip`.
 2. Double-click `Polaroid-Flythrough.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.15.0   [Add photos] [Export video] [☰] │
+│ Top bar:  Polaroid Flythrough v0.16.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -107,19 +107,19 @@ The first entry of the section is the mode; all other layout sliders follow belo
 
 | Slider | Range | Default | Effect |
 | --- | --- | --- | --- |
-| Mode | Endless tunnel / Finite shot / Rain / Pile / Orbit / Carousel / Bloom / Wave / Warp / Flipbook / Vortex / Ferris wheel / Drift | Endless tunnel | Tunnel: the layout repeats seamlessly, the camera can fly in a loop. Shot: one pass through a finite distance. The eleven motion modes are described below. |
+| Mode | Endless tunnel / Rain / Pile / Orbit / Carousel / Bloom / Wave / Warp / Flipbook / Vortex / Ferris wheel / Drift | Endless tunnel | Endless tunnel: the layout repeats seamlessly, the camera can fly in a loop. The eleven motion modes are described below. |
 | Seed | 0 – 999,999 | 4711 | Starting value for the layout. Same seed + same photos = same layout. "Reroll" picks a random value. |
 | Spread X | 1.2 – 6 | 3.20 | Width of the corridor (X direction). In the motion modes it acts only where the matrix below shows a tick |
 | Spread Y | 0.8 – 4.5 | 2.10 | Height of the corridor (Y direction). In the motion modes it acts only where the matrix below shows a tick |
 | Depth spacing | 1.8 – 8 | 3.40 | Distance of the cards in the flight direction (Z) |
-| Tilt | 0 – 45° | 14° | Maximum rotation of the cards around all axes (Endless tunnel and Finite shot only; not used and hidden in the motion modes) |
+| Tilt | 0 – 45° | 14° | Maximum rotation of the cards around all axes (Endless tunnel only; not used and hidden in the motion modes) |
 | Scale min / max | 0.4 – 1 / 0.6 – 1.6 | 0.72 / 1.08 | Size of the cards; each card gets a value in between |
 
 Below the section there is an info line, e.g. "7 cards in the tunnel (period 23.8 u) · camera: 1.70 u/s over 14.0 s (speed 1.00×)." "u" means world units; the time is the real flight and video length (duration ÷ speed).
 
 #### Motion modes
 
-Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel and Drift add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. Orbit, Carousel, Bloom, Wave, Flipbook, Vortex, Ferris wheel and Drift turn the card fronts to the camera, so the default "Back side: Hidden" never hides a photo. Rain, Pile, Warp and Drift also tilt some cards, and the "Back side" option under "Polaroid frame" decides whether their back stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap. The "Fade" option (distance fade) only acts in Endless tunnel and Finite shot: in a motion mode all cards stay fully opaque and fade only where the mode itself fades them (Rain, Warp and Vortex at their edges, Pile at the landing and at the end of the loop, Flipbook hides the waiting cards). All motion modes are framed for the chosen video format (landscape, portrait or square) and field of view, so the scene fits the frame. Rain, Pile, Warp and Vortex can show no card for a moment (cards fall out of the frame, fly past the camera or fade at the edge); with a single photo this is most visible.
+Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel and Drift add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. Orbit, Carousel, Bloom, Wave, Flipbook, Vortex, Ferris wheel and Drift turn the card fronts to the camera, so the default "Back side: Hidden" never hides a photo. Rain, Pile, Warp and Drift also tilt some cards, and the "Back side" option under "Polaroid frame" decides whether their back stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap. The "Fade" option (distance fade) only acts in Endless tunnel: in a motion mode all cards stay fully opaque and fade only where the mode itself fades them (Rain, Warp and Vortex at their edges, Pile at the landing and at the end of the loop, Flipbook hides the waiting cards). All motion modes are framed for the chosen video format (landscape, portrait or square) and field of view, so the scene fits the frame. Rain, Pile, Warp and Vortex can show no card for a moment (cards fall out of the frame, fly past the camera or fade at the edge); with a single photo this is most visible.
 
 | Mode | What happens |
 | --- | --- |
@@ -158,7 +158,7 @@ Each motion mode uses only some of the layout and camera sliders. A tick means t
 
 Notes:
 
-- Tilt does not turn the cards in the motion modes; each mode sets its own card angles. The fade sliders belong to the corridor modes (Endless tunnel, Finite shot) and stay off in every motion mode.
+- Tilt does not turn the cards in the motion modes; each mode sets its own card angles. The fade sliders belong to the corridor mode (Endless tunnel) and stay off in every motion mode.
 - Gentle sway and Roll act in every mode. In the motion modes the camera drift uses the fixed reference size of the default Spread X and Spread Y, so Spread X and Spread Y never move the camera there; they only change the scene where the mode uses them.
 - In Rain and Warp the camera only breathes around a fixed point, so Look-ahead is the only camera slider that changes the aim. In all other motion modes the camera looks at the scene centre.
 - Carousel, Ferris wheel and Flipbook build their ring, wheel and spot from the photo count. Spread X and Spread Y do not change them; of the layout sliders only Seed and Scale min / max act on them.
@@ -170,29 +170,29 @@ For a motion mode the info line is shorter, e.g. "9 cards · Pile · 14.0 s (spe
 
 No card cuts through another card in any mode. Every mode keeps at least the full card diagonal plus a small gap between cards, and takes the real shape (wide or tall) of each photo into account. Clouds, funnels and rings grow when the photos do not fit, so nothing has to overlap even with many photos.
 
-- **Endless tunnel, Finite shot:** cards at the same depth are pushed apart to the sum of their card diagonals, and the clear space around the camera axis follows the largest card, so the camera never clips a photo.
+- **Endless tunnel:** cards at the same depth are pushed apart to the sum of their card diagonals, and the clear space around the camera axis follows the largest card, so the camera never clips a photo.
 - **Pile:** a card lands on the highest earlier card it overlaps, one layer above it. Only one card is in the air at a time: it swings in sideways at flight height and then drops straight down onto the heap.
 - **Orbit, Drift, Warp, Vortex:** each card gets a free spot at a distance of at least its card diagonal plus the neighbour's diagonal from every other card, at all times of the loop. When the space is too small, the cloud or funnel grows.
 - **Wave, Carousel, Ferris wheel:** the grid pitch, the tier spacing and the wheel radius follow the projected size of the largest card.
 - **Bloom:** the cards fade to transparent while they gather in the middle and fade in again on the way out, so they never bunch up or cut through each other.
 - **Flipbook:** each page is hinged at its edge. It flips up around the bottom edge and flips away around the top edge, so the outgoing page stays behind the next one.
 
-Switching between tunnel, shot and the motion modes rebuilds the scene briefly.
+Switching between tunnel and the motion modes rebuilds the scene briefly.
 
 ### 4.5 Camera
 
 | Slider | Range | Default | Effect |
 | --- | --- | --- | --- |
 | Duration | 4 – 60 s | 14.0 s | Length of the flight at speed 1×. The real video length is duration ÷ speed. The route stays the same. |
-| Speed | 0.25 – 8.00× | 1.00× | Tempo of the camera. The route (tunnel lap or shot) stays the same and is only flown faster or slower: 2× = half the video length, 0.5× = twice the video length. In a motion mode it sets how fast the loop runs (one loop per flight duration). The export defaults (frames, duration, estimated size) and the timeline follow automatically. The tunnel loop stays seamless at every speed. |
+| Speed | 0.25 – 8.00× | 1.00× | Tempo of the camera. The route (the tunnel lap) stays the same and is only flown faster or slower: 2× = half the video length, 0.5× = twice the video length. In a motion mode it sets how fast the loop runs (one loop per flight duration). The export defaults (frames, duration, estimated size) and the timeline follow automatically. The tunnel loop stays seamless at every speed. |
 | Field of view (FOV) | 30 – 85° | 50° | Wide angle shows more cards, tele (small value) pushes them together. |
 | Gentle sway | 0 – 1 | 0.60 | Calm sideways glide of the camera: one smooth ellipse per pass (seamless in the tunnel), constant forward speed. The camera looks almost straight along the corridor and leans only slightly into the direction of motion – it does not pan. In the preview never so strong that the camera passes through a card. |
 | Roll | 0 – 12° | 4.0° | Gentle tilting of the camera around the view axis |
 | Look-ahead | 1 – 10 | 4.5 | How far the camera looks in the flight direction; affects the view of the cards (in the motion modes only Rain and Warp; hidden in the other motion modes) |
-| Gently fade out far cards (fade) | On/Off | On | Cards far away fade out softly into transparency. Works in Endless tunnel and Finite shot; the motion modes (Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel, Drift) keep cards opaque and fade only at their own edges. Hidden in the motion modes |
-| Fade strength | 0.15 – 1 | 0.50 | How far the view reaches: end ≈ depth spacing · (2 + 12 · strength). Endless tunnel and Finite shot only; hidden in the motion modes |
+| Gently fade out far cards (fade) | On/Off | On | Cards far away fade out softly into transparency. Works in Endless tunnel; the motion modes (Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel, Drift) keep cards opaque and fade only at their own edges. Hidden in the motion modes |
+| Fade strength | 0.15 – 1 | 0.50 | How far the view reaches: end ≈ depth spacing · (2 + 12 · strength). Endless tunnel only; hidden in the motion modes |
 
-Tunnel: position and view direction match exactly at the start and end of the loop. Shot: the camera starts before the first card and ends after the last one.
+Tunnel: position and view direction match exactly at the start and end of the loop.
 
 ### 4.6 Appearance
 
@@ -209,7 +209,7 @@ The transport bar appears as soon as at least one photo is loaded:
 
 - **▶ / ❚❚**: start or pause playback.
 - **Timeline**: slider from 0 to the duration; dragging jumps to that point (works while paused too).
-- **Loop**: start over at the end (seamless in the tunnel, from the start in the shot). Without loop, playback stops at the end.
+- **Loop**: start over at the end (seamless in the tunnel and in every motion mode). Without loop, playback stops at the end.
 - **Time label**: `0:03.4 / 0:14.0`.
 
 During an export, playback is paused.
@@ -346,12 +346,12 @@ Examples:
 2. Loop on in the transport bar.
 3. Duration e.g. 14 s. Because the period fits the duration exactly, the video repeats seamlessly (especially important for alpha overlays and social media loops). The same holds for every speed value: one lap takes exactly duration ÷ speed.
 
-**One-off "shot" for an end screen**
-1. Mode "Finite shot", loop off.
-2. Camera duration = wanted video length. Without loop, the last frame stays.
+**One-off video without loop**
+1. Mode "Endless tunnel", Loop off.
+2. Camera duration = wanted video length. Without loop, playback stops at the end.
 
 **Single photo as a postcard**
-1. Add one photo, "Finite shot" or tunnel.
+1. Add one photo, mode "Endless tunnel".
 2. Frames on, caption "File name" or "Number".
 3. Short duration (4 s), 4K, alpha or matte – depending on use.
 
@@ -372,8 +372,8 @@ Examples:
 | 4K export takes long or stutters | Normal without GPU acceleration. Keep the tab visible and let the export run in Chrome/Edge. Alternatively use Full HD. |
 | 4K export with alpha | Works, but is slower (two encoders). Progress stays visible in the interface. |
 | A photo is not accepted | Unsupported format (allowed: JPEG, PNG, WebP, AVIF) or the file is damaged. The toast names the file. AVIF needs a browser with an AVIF decoder (Chrome/Edge). |
-| Only parts of the photos are visible | 400-photo limit, or in tunnel/shot `Fade`/`Fade strength` fades out cards far away. Increase the fade strength or turn fade off. (In the motion modes the distance fade is always off.) |
-| After removing a photo, the layout of the others changes | The seed stays, but the count changes (period in the tunnel, distance in the shot). With the same count and the same seed, the layout is identical. Existing photos keep their random streams; the overlap damping redistributes. |
+| Only parts of the photos are visible | 400-photo limit, or in the tunnel `Fade`/`Fade strength` fades out cards far away. Increase the fade strength or turn fade off. (In the motion modes the distance fade is always off.) |
+| After removing a photo, the layout of the others changes | The seed stays, but the count changes (the period in the tunnel). With the same count and the same seed, the layout is identical. Existing photos keep their random streams; the overlap damping redistributes. |
 | Space does not toggle playback | A control has the focus (e.g. the slider you clicked last). Click on the stage or press `Tab` until nothing is focused. |
 | `F`, `L`, `←`, `→` do not work | A dialog is open or an input field has the focus. |
 | "Generating frames …" stays for a long time | With 200+ photos all cards are drawn and packed into textures (a few seconds). For small changes afterwards, the cache is used. |
