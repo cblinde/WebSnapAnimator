@@ -1,7 +1,7 @@
 {
   "name": "Web Snap Animator",
   "short_name": "Web Snap",
-  "description": "Web Snap Animator: photos as animated polaroids in space, camera flight and video export. Runs fully local in the browser.",
+  "description": "Web Snap Animator: photos as animated photo cards in space, camera flight and video export. Runs fully local in the browser.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

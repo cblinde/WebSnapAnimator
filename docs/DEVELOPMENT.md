@@ -1,6 +1,6 @@
 # Developer Guide
 
-For everyone who wants to build, test, change or share Web Snap Animator. Version 0.21.0, as of 2026-12-30.
+For everyone who wants to build, test, change or share Web Snap Animator. Version 0.22.0, as of 2026-12-30.
 
 ## 1. Requirements
 
@@ -155,7 +155,7 @@ Tips for stable tests:
 
 ## 7. Debugging
 
-- `window.__polaroidApp` (console): `controller`, `ui`. Useful: `controller.settings`, `controller.layout`, `controller.frames.length`, `controller.getPlan()`, `controller.scene.getStats()`, `controller.scene.getCardCount()`, `controller.scene.getMeshCount()`, `controller.scene.getAtlasTextureCount()`, `controller.caps`.
+- `window.__photoApp` (console): `controller`, `ui`. Useful: `controller.settings`, `controller.layout`, `controller.frames.length`, `controller.getPlan()`, `controller.scene.getStats()`, `controller.scene.getCardCount()`, `controller.scene.getMeshCount()`, `controller.scene.getAtlasTextureCount()`, `controller.caps`.
 - `controller.scene.rig.getPose(t)` returns position, look target and roll at a given time.
 - The stage is a normal canvas with `preserveDrawingBuffer: true`; `#gl.toDataURL()` or a screenshot in the DevTools shows the current frame.
 - **Finding a memory leak:** Compare `scene.getStats()` before and after an action. `geometriesDisposed`/`materialsDisposed`/`texturesDisposed` must rise, `getAtlasTextureCount()` must not grow.
@@ -169,7 +169,7 @@ Tips for stable tests:
 npm run build      # must pass without errors
 npm test           # 75/75
 npm run test:e2e   # 40/40, with ffprobe
-npm run release    # release/Web-Snap-Animator-0.21.zip
+npm run release    # release/Web-Snap-Animator-0.22.zip
 ```
 
 `scripts/build-release.mjs`:
@@ -178,7 +178,7 @@ npm run release    # release/Web-Snap-Animator-0.21.zip
 2. copies to a staging folder `<Temp>/web-snap-animator-release-…/Web-Snap-Animator-0.19/`:
    `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `.gitignore`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, the four `.cmd` files (`Web-Snap-Animator.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`), `src/`, `public/` (incl. manifest and icons), `licenses/`, `server/`, `scripts/`, `docs/`, `dist/`, `tests/unit`, `tests/e2e/run-e2e.mjs`, `tests/fixtures/make-fixtures.mjs` (without generated test images),
 3. writes `VERSION` (name, version, build time),
-4. packs with PowerShell `Compress-Archive` (Windows) or `zip` (POSIX) to `release/Web-Snap-Animator-0.21.zip` and deletes the staging folder.
+4. packs with PowerShell `Compress-Archive` (Windows) or `zip` (POSIX) to `release/Web-Snap-Animator-0.22.zip` and deletes the staging folder.
 
 Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
@@ -186,7 +186,7 @@ Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
 **Bumping the version – required after every change:** After every change to the app, bump the version and save a new release zip; older zips in `release/` stay.
 
-1. Set `package.json` and `package-lock.json` (`version`, first two entries), `src/version.ts` (`APP_VERSION`), `index.html` (comment and version badge) and the docs (version, zip name, `docs/TEST_REPORT.md`) to the new version. The zip name is built from the first two number parts: `0.21.0` → `release/Web-Snap-Animator-0.21.zip`.
+1. Set `package.json` and `package-lock.json` (`version`, first two entries), `src/version.ts` (`APP_VERSION`), `index.html` (comment and version badge) and the docs (version, zip name, `docs/TEST_REPORT.md`) to the new version. The zip name is built from the first two number parts: `0.22.0` → `release/Web-Snap-Animator-0.22.zip`.
 2. Run `npm run build`, `npm test`, `npm run test:e2e` (browser test 1 checks the version badge) and `npm run release`.
 3. Check the zip (see above), add numbers in `docs/TEST_REPORT.md` (size, files, date) if needed, and build the zip again.
 

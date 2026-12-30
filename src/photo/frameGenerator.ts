@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Canvas-2D generator for Polaroid frames.
+ * Canvas-2D generator for Photo frames.
  *
  * Every photo is drawn into a paper frame with equal side/top borders and a wider
  * bottom border. The photo keeps its original aspect ratio; mixed portrait and

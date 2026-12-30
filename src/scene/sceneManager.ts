@@ -12,8 +12,8 @@ import type {
 } from '../types';
 import type { CardBack } from '../types';
 import { clamp, smoothstep } from '../util/math';
-import { packFrames } from '../polaroid/atlas';
-import type { GeneratedFrame } from '../polaroid/frameGenerator';
+import { packFrames } from '../photo/atlas';
+import type { GeneratedFrame } from '../photo/frameGenerator';
 import { CameraRig } from './cameraRig';
 import { CARD_HEIGHT, type LayoutResult } from './layoutEngine';
 import { isMotionMode, motionCardPose, type MotionPose } from './motion';

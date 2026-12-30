@@ -48,7 +48,7 @@ function boot(): void {
   });
 
   // Expose for diagnostics / automated browser tests (read-mostly handle).
-  (window as unknown as { __polaroidApp?: unknown }).__polaroidApp = { controller, ui };
+  (window as unknown as { __photoApp?: unknown }).__photoApp = { controller, ui };
 }
 
 boot();

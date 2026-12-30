@@ -1,10 +1,10 @@
 # User guide
 
-Everything you need to use Web Snap Animator v0.21.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Web Snap Animator v0.22.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
-You load photos. The app turns them into polaroids (paper frames with a caption, switchable) and spreads them out in a 3D space using a seed: either as an endless tunnel that the camera flies through in a loop. Everything can be adjusted live. You export the result as a video in HD, Full HD or 4K – with a transparent background (alpha), with your background image or with a selectable replacement color.
+You load photos. The app turns them into photo cards (paper frames with a caption, switchable) and spreads them out in a 3D space using a seed: either as an endless tunnel that the camera flies through in a loop. Everything can be adjusted live. You export the result as a video in HD, Full HD or 4K – with a transparent background (alpha), with your background image or with a selectable replacement color.
 
 The app runs fully in your browser. Photos are not uploaded. No external files are loaded.
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Web-Snap-Animator-0.21.zip`.
+1. Unpack `release/Web-Snap-Animator-0.22.zip`.
 2. Double-click `Web-Snap-Animator.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,11 +41,11 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Web Snap Animator v0.21.0   [Add photos] [Export video] [☰] │
+│ Top bar:  Web Snap Animator v0.22.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
-│  · empty state with "Select photos"           │  Polaroid frame         │
+│  · empty state with "Select photos"           │  Photo frame         │
 │  · checkerboard = transparent (no background) │  Spatial layout         │
 │  · status pill "Generating frames …"          │  Camera / Appearance    │
 │  · scene info (bottom left)                   │  Export                 │
@@ -55,7 +55,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 - **☰** collapses and expands the panel. The stage gets bigger; the preview adjusts automatically.
 - **Checkerboard** on the stage means: no background image, the scene is transparent. That is the wanted state for alpha exports.
-- **Status pill** appears while polaroid frames are being drawn (a few seconds with many photos).
+- **Status pill** appears while photo frames are being drawn (a few seconds with many photos).
 - **Scene info** shows e.g. "7 photos · 7 cards · Endless tunnel · 1 atlas texture · background: transparent".
 - **Toasts** appear at the bottom center and report added photos, skipped files or errors.
 
@@ -65,7 +65,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 - Drag image files onto the window with the mouse. An overlay "Drop photos here" appears.
 - Or click "Add photos" (top bar), "Add" (panel) or "Select photos" (empty state).
-- **On the phone:** tap "Select photos"; the browser opens the gallery or camera. Dragging onto the window does not exist on a phone. On the start screen the empty state fills the whole area under the top bar, so the button is visible right away without scrolling. In landscape the decorative polaroid is hidden so the button stays in view.
+- **On the phone:** tap "Select photos"; the browser opens the gallery or camera. Dragging onto the window does not exist on a phone. On the start screen the empty state fills the whole area under the top bar, so the button is visible right away without scrolling. In landscape the decorative photo is hidden so the button stays in view.
 
 **Supported formats:** JPEG, PNG, WebP, AVIF. Other files and unreadable images are skipped; the toast gives the count. Each photo gets an object in memory; it is released when you remove the photo.
 
@@ -73,17 +73,17 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 **Photo list:** Each row shows a thumbnail, the running number, the file name and three buttons: ↑ (move up), ↓ (move down), ✕ (remove). You can also grab a row at the handle `⋮⋮` or at the thumbnail and drag it to another position (mouse only; on the phone use the ↑/↓ buttons). "Shuffle" rolls the order at random, "Reverse" turns it around, "Clear" removes all photos.
 
-The order defines the number `#01`, `#02`, … and (with caption "File name") the text on the polaroid.
+The order defines the number `#01`, `#02`, … and (with caption "File name") the text on the photo.
 
 ### 4.2 Background image (optional)
 
-- "Choose image" sets a background image. It is shown upright (top = top) as a full-bleed plane (cover fit, no distortion, no frame) behind the polaroids and follows the camera, including roll and tilt.
+- "Choose image" sets a background image. It is shown upright (top = top) as a full-bleed plane (cover fit, no distortion, no frame) behind the photos and follows the camera, including roll and tilt.
 - "Parallax" (0 to 1) moves the image against the camera's sideways motion: 0 = fixed, 1 = clearly visible (up to about 12 % of half the view width back and forth). The effect needs sideways camera motion – with "Gentle sway" above 0 the image slides along in the opposite direction. With sway 0 the camera stays still in the center, so the background does not move either.
 - "Remove" deletes the image; the scene is transparent again.
 
 With a background image the export is always opaque. For transparency, remove the background image.
 
-### 4.3 Polaroid frame
+### 4.3 Photo frame
 
 The checkbox **"Frames on"** (also key `F`) turns the frame on and off.
 
@@ -119,21 +119,21 @@ Below the section there is an info line, e.g. "7 cards in the tunnel (period 23.
 
 #### Motion modes
 
-Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel and Drift add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. Orbit, Carousel, Bloom, Wave, Flipbook, Vortex, Ferris wheel and Drift turn the card fronts to the camera, so the default "Back side: Hidden" never hides a photo. Rain, Pile, Warp and Drift also tilt some cards, and the "Back side" option under "Polaroid frame" decides whether their back stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap. The "Fade" option (distance fade) only acts in Endless tunnel: in a motion mode all cards stay fully opaque and fade only where the mode itself fades them (Rain, Warp and Vortex at their edges, Pile at the landing and at the end of the loop, Flipbook hides the waiting cards). All modes are framed for the chosen video format (landscape, portrait or square), so the scene fits the frame. Narrow formats (portrait, square) spread the cards up and down instead of sideways, where the mode allows it: the tunnel corridor, Rain and Warp lanes, Wave, Ferris wheel, Orbit, Drift, Vortex, Bloom and the Pile camera adapt to the format. Carousel and Flipbook keep their round rack and their single spot. Rain, Pile, Warp and Vortex can show no card for a moment (cards fall out of the frame, fly past the camera or fade at the edge); with a single photo this is most visible.
+Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel and Drift add movement over one cycle (one flight duration; change it with Duration and Speed). The cycle loops seamlessly, so "Loop" keeps them running. They are analytic and deterministic: preview and export show the same movement. Orbit, Carousel, Bloom, Wave, Flipbook, Vortex, Ferris wheel and Drift turn the card fronts to the camera, so the default "Back side: Hidden" never hides a photo. Rain, Pile, Warp and Drift also tilt some cards, and the "Back side" option under "Photo frame" decides whether their back stays hidden, shows white paper, the same photo or another photo. In Pile the cards lie almost flat and later cards always rest one layer on top of earlier cards they overlap, so nothing sinks through the heap. The "Fade" option (distance fade) only acts in Endless tunnel: in a motion mode all cards stay fully opaque and fade only where the mode itself fades them (Rain, Warp and Vortex at their edges, Pile at the landing and at the end of the loop, Flipbook hides the waiting cards). All modes are framed for the chosen video format (landscape, portrait or square), so the scene fits the frame. Narrow formats (portrait, square) spread the cards up and down instead of sideways, where the mode allows it: the tunnel corridor, Rain and Warp lanes, Wave, Ferris wheel, Orbit, Drift, Vortex, Bloom and the Pile camera adapt to the format. Carousel and Flipbook keep their round rack and their single spot. Rain, Pile, Warp and Vortex can show no card for a moment (cards fall out of the frame, fly past the camera or fade at the edge); with a single photo this is most visible.
 
 | Mode | What happens |
 | --- | --- |
-| Rain (photos fall from top to bottom) | The camera stays still in front of a volume of photos. The polaroids fall from the top edge to the bottom edge at different depths and lanes, with a soft sideways wobble and a slight rocking like leaves in a light breeze. They fade in at the top and out at the bottom, so the wrap around is invisible. |
-| Pile (photos fly onto a heap, top view) | The camera looks down at a heap from above (slightly tilted). One after another, the polaroids swing in sideways at flight height, drop straight down and land flat on the heap; later cards rest one layer on earlier ones. Only one card is in the air at a time, so with many photos the flights get shorter. After the last card has landed, the heap rests briefly and fades out; then the cycle starts again. |
-| Orbit (camera circles floating photos) | The polaroids float in a loose cloud in the middle. Each one keeps its spot and turns its front to the camera while the camera circles the cloud once per cycle and looks at its centre, with a soft up-and-down drift. You always see the photo fronts, also with only one or two photos. |
-| Carousel (photos turn on a round rack) | The polaroids stand upright on a round rack (up to 10 per tier; more photos get more tiers). The rack turns once per cycle in front of the camera, like a lazy susan; every card turns its front to the camera, so the cards on the far side stay visible as well. |
-| Bloom (photos burst out and gather back) | The polaroids burst out into a wide ball of cards turned slightly outward and gather back in, like a heartbeat, once per cycle. While they gather in the middle the polaroids fade to transparent, and they fade in again on the way out, so they never bunch up or cut through each other. The cards twist while they fly out and twist back on the way in; the camera stays in front of the cluster and looks at its centre. Every card keeps its front towards the camera. |
-| Wave (photos float on a rippling sheet) | The polaroids float on a sheet in front of the camera, all facing the camera. A travelling wave runs across the sheet from left to right, so the cards bob up and down and back and forth in depth and lean with the wave. With more photos the sheet gets wider and the camera moves back. |
-| Warp (photos rush past the camera) | The camera looks straight ahead while the polaroids rush towards it from far behind at different lanes, turning as they come, and fly past on all sides like a flight through a star field. They fade in far away and fade out just before they reach the lens, so the jump back to the start is invisible. |
-| Flipbook (photos flip over one after another in one spot) | A thumb cinema: all polaroids share one spot in the middle of the frame, in front of a still camera. A card flips up around its bottom edge like a page, holds briefly and flips away around its top edge while the next photo already flips up from below, so there is no empty moment and the pages never cross. All photos run through in order, once per cycle, and the first frame shows the first photo upright. The size is the same for all cards. With few photos each card stays longer; with many the pages flip faster. |
-| Vortex (photos spiral upwards like a tornado) | The polaroids rise around a vertical axis in a funnel: narrow and close to the axis at the bottom, wide at the top. While a photo rises, it turns around the axis like a spiral and twists a little. Photos fade in at the bottom and fade out at the top, so the wrap is invisible. The cards face mostly towards the camera and are turned slightly outward, like the wall of a tornado; the camera stays in front and looks at the middle. |
-| Ferris wheel (photos ride a turning wheel and stay upright) | The polaroids are the gondolas of a big wheel in front of the camera. The wheel turns once per cycle and the cards stay upright all the time, fronts towards the camera, like the gondolas of a Ferris wheel. Up to 12 photos ride on one wheel; more photos get more wheels side by side, and neighbouring wheels turn in opposite directions. |
-| Drift (photos float weightless in slow circles) | The polaroids float in a loose cloud in the middle of the frame, like in a space station. Each one drifts on its own small, slow circle and tumbles gently at the same time. All cards stay fully visible; the camera stays in front and looks at the middle. A calm mode for long videos. |
+| Rain (photos fall from top to bottom) | The camera stays still in front of a volume of photos. The photos fall from the top edge to the bottom edge at different depths and lanes, with a soft sideways wobble and a slight rocking like leaves in a light breeze. They fade in at the top and out at the bottom, so the wrap around is invisible. |
+| Pile (photos fly onto a heap, top view) | The camera looks down at a heap from above (slightly tilted). One after another, the photos swing in sideways at flight height, drop straight down and land flat on the heap; later cards rest one layer on earlier ones. Only one card is in the air at a time, so with many photos the flights get shorter. After the last card has landed, the heap rests briefly and fades out; then the cycle starts again. |
+| Orbit (camera circles floating photos) | The photos float in a loose cloud in the middle. Each one keeps its spot and turns its front to the camera while the camera circles the cloud once per cycle and looks at its centre, with a soft up-and-down drift. You always see the photo fronts, also with only one or two photos. |
+| Carousel (photos turn on a round rack) | The photos stand upright on a round rack (up to 10 per tier; more photos get more tiers). The rack turns once per cycle in front of the camera, like a lazy susan; every card turns its front to the camera, so the cards on the far side stay visible as well. |
+| Bloom (photos burst out and gather back) | The photos burst out into a wide ball of cards turned slightly outward and gather back in, like a heartbeat, once per cycle. While they gather in the middle the photos fade to transparent, and they fade in again on the way out, so they never bunch up or cut through each other. The cards twist while they fly out and twist back on the way in; the camera stays in front of the cluster and looks at its centre. Every card keeps its front towards the camera. |
+| Wave (photos float on a rippling sheet) | The photos float on a sheet in front of the camera, all facing the camera. A travelling wave runs across the sheet from left to right, so the cards bob up and down and back and forth in depth and lean with the wave. With more photos the sheet gets wider and the camera moves back. |
+| Warp (photos rush past the camera) | The camera looks straight ahead while the photos rush towards it from far behind at different lanes, turning as they come, and fly past on all sides like a flight through a star field. They fade in far away and fade out just before they reach the lens, so the jump back to the start is invisible. |
+| Flipbook (photos flip over one after another in one spot) | A thumb cinema: all photos share one spot in the middle of the frame, in front of a still camera. A card flips up around its bottom edge like a page, holds briefly and flips away around its top edge while the next photo already flips up from below, so there is no empty moment and the pages never cross. All photos run through in order, once per cycle, and the first frame shows the first photo upright. The size is the same for all cards. With few photos each card stays longer; with many the pages flip faster. |
+| Vortex (photos spiral upwards like a tornado) | The photos rise around a vertical axis in a funnel: narrow and close to the axis at the bottom, wide at the top. While a photo rises, it turns around the axis like a spiral and twists a little. Photos fade in at the bottom and fade out at the top, so the wrap is invisible. The cards face mostly towards the camera and are turned slightly outward, like the wall of a tornado; the camera stays in front and looks at the middle. |
+| Ferris wheel (photos ride a turning wheel and stay upright) | The photos are the gondolas of a big wheel in front of the camera. The wheel turns once per cycle and the cards stay upright all the time, fronts towards the camera, like the gondolas of a Ferris wheel. Up to 12 photos ride on one wheel; more photos get more wheels side by side, and neighbouring wheels turn in opposite directions. |
+| Drift (photos float weightless in slow circles) | The photos float in a loose cloud in the middle of the frame, like in a space station. Each one drifts on its own small, slow circle and tumbles gently at the same time. All cards stay fully visible; the camera stays in front and looks at the middle. A calm mode for long videos. |
 
 #### Which sliders act in which motion mode
 
@@ -199,7 +199,7 @@ Tunnel: position and view direction match exactly at the start and end of the lo
 | Slider | Range | Default | Effect |
 | --- | --- | --- | --- |
 | ACES tone mapping | On/Off | On | Cinematic contrast. Turn off for color-accurate output. |
-| Exposure | 0.6 – 1.4 | 1.00 | Brightness of the polaroids |
+| Exposure | 0.6 – 1.4 | 1.00 | Brightness of the photos |
 
 The background image is not affected by tone mapping and exposure.
 
@@ -249,7 +249,7 @@ At the bottom of the panel, in the section **"Reset"**, there is the button **"R
 - Camera: duration 14 s, speed 1.00×, FOV 50°, gentle sway 0.60, roll 4.0°, look-ahead 4.5, fade on, fade strength 0.50.
 - Spatial layout: seed 4711, mode Endless tunnel, spread X 3.20, spread Y 2.10, depth spacing 3.40, tilt 14°, scale min 0.72, scale max 1.08.
 - Background: parallax 0.50.
-- Polaroid frame: frames on, border width 1.00, paper color `#f6f3ec`, caption Number (#01), gloss 0.35, back side Hidden.
+- Photo frame: frames on, border width 1.00, paper color `#f6f3ec`, caption Number (#01), gloss 0.35, back side Hidden.
 - Appearance: ACES tone mapping on, exposure 1.00.
 - Export: Full HD, landscape 16:9, 30 fps, codec Automatic, alpha mode Automatic, replacement background `#101014`.
 
@@ -419,7 +419,7 @@ The app runs in the phone's browser as long as phone and computer are in the sam
 - **Buttons and sliders** are enlarged for fingers; sliders can be dragged with the thumb.
 - **Photos:** Tap "Select photos" → gallery or camera. Multiple selection is possible if the browser offers it.
 - **Order:** In the photo list (panel), move with ↑ and ↓ – dragging with a finger is not intended. "Shuffle" and "Reverse" work by tap.
-- **Frames on/off:** In the photo list, ✕ removes a photo; you switch frames in the "Polaroid frame" section with the checkbox **"Frames on"**.
+- **Frames on/off:** In the photo list, ✕ removes a photo; you switch frames in the "Photo frame" section with the checkbox **"Frames on"**.
 - **Playback:** Play/pause, timeline and loop are in the bar at the bottom.
 - **Dialogs** (export, license) fill the screen and can be left with "Close" or ✕.
 - **Keyboard shortcuts** (chapter 4.8) only work on a computer.

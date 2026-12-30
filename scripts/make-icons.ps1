@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Generates the app icons in public/icons (a Polaroid on a dark background).
+# Generates the app icons in public/icons (a photo card on a dark background).
 # Usage: powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\make-icons.ps1
 Add-Type -AssemblyName System.Drawing
 
@@ -30,7 +30,7 @@ function New-Icon([int]$size, [string]$name) {
   $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
   $g.Clear($bg)
 
-  # Keep the polaroid inside the central area so maskable icons crop nothing important.
+  # Keep the photo inside the central area so maskable icons crop nothing important.
   $w = [double]$size * 0.52
   $h = $w * 1.20
   $x = ([double]$size - $w) / 2

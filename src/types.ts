@@ -31,7 +31,7 @@ export type CardBack = 'hidden' | 'white' | 'same' | 'other';
 export type VideoAspect = 'landscape' | 'portrait' | 'square';
 
 export interface FrameSettings {
-  /** Polaroid frame on/off. When off, the photo is shown as a plain card. */
+  /** Photo frame on/off. When off, the photo is shown as a plain card. */
   enabled: boolean;
   /** Border thickness multiplier (0.3 = thin, 2.5 = wide). */
   border: number;

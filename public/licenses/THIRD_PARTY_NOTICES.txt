@@ -42,7 +42,7 @@ SOFTWARE.
 - Used for: muxing WebM/MP4 output and the alpha encoding path for VP8/VP9 in WebM.
 - The library is bundled **unmodified** (as published on npm, package `mediabunny@1.66.8`).
 - License text: [`licenses/mediabunny-LICENSE.txt`](licenses/mediabunny-LICENSE.txt) (full MPL-2.0) · shipped as `dist/licenses/mediabunny-LICENSE.txt`
-- Source code of the MPL-covered files: https://github.com/Vanilagy/mediabunny (tag/release matching 1.66.8), also included in the npm package `mediabunny@1.66.8` (https://www.npmjs.com/package/mediabunny/v/1.66.8). Polaroid Flythrough does not modify mediabunny source files.
+- Source code of the MPL-covered files: https://github.com/Vanilagy/mediabunny (tag/release matching 1.66.8), also included in the npm package `mediabunny@1.66.8` (https://www.npmjs.com/package/mediabunny/v/1.66.8). Photo Flythrough does not modify mediabunny source files.
 
 ## Build, test and development tools (not bundled as runtime code)
 

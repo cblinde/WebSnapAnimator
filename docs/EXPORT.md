@@ -1,6 +1,6 @@
 # Video export – how it works, profiles and verification
 
-This page explains how the video export of Web Snap Animator v0.21.0 works, which profile is chosen when, how alpha is produced, what the replacement colour (“matte”) means and which results the tests delivered.
+This page explains how the video export of Web Snap Animator v0.22.0 works, which profile is chosen when, how alpha is produced, what the replacement colour (“matte”) means and which results the tests delivered.
 
 ## 1. Two engines
 
@@ -178,7 +178,7 @@ Also checked: full decoding without errors, progress phases (`encode`, `finalize
 In the browser console (or in Playwright) the controller and the plan are available:
 
 ```js
-const c = window.__polaroidApp.controller;
+const c = window.__photoApp.controller;
 c.getPlan();                       // current export plan incl. summary, hint, warnings
 c.setSetting('export.profile', 'webm-vp9');
 c.setSetting('export.alphaMode', 'auto');

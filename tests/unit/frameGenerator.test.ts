@@ -5,7 +5,7 @@ import {
   frameCacheKey,
   longSideForCount,
   type FrameOptions,
-} from '../../src/polaroid/frameGenerator';
+} from '../../src/photo/frameGenerator';
 
 const opts: FrameOptions = {
   enabled: true,

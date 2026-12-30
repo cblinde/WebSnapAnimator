@@ -177,10 +177,10 @@ page.on('request', (r) => {
 
 const snap = async (name) => page.screenshot({ path: path.join(artifacts, name) });
 const state = (fn, arg) => page.evaluate(fn, arg);
-const setSetting = (pathName, value) => page.evaluate(([p, v]) => window.__polaroidApp.controller.setSetting(p, v), [pathName, value]);
+const setSetting = (pathName, value) => page.evaluate(([p, v]) => window.__photoApp.controller.setSetting(p, v), [pathName, value]);
 const setExport = (resolution, fps, profile, alphaMode) =>
   page.evaluate(({ resolution, fps, profile, alphaMode }) => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     c.setSetting('export.resolution', resolution);
     c.setSetting('export.fps', fps);
     c.setSetting('export.profile', profile);
@@ -188,23 +188,23 @@ const setExport = (resolution, fps, profile, alphaMode) =>
   }, { resolution, fps, profile, alphaMode: alphaMode ?? null });
 const waitFramesReady = (expected, timeout = 90000) =>
   page.waitForFunction((n) => {
-    const c = window.__polaroidApp?.controller;
+    const c = window.__photoApp?.controller;
     return c && c.photos.length === n && !c.busyFrames && c.frames.length === n && c.scene.getCardCount() === n;
   }, expected, { timeout });
 const waitCaps = () =>
   page.waitForFunction(() => {
-    const c = window.__polaroidApp?.controller;
+    const c = window.__photoApp?.controller;
     return c && c.getPlan() !== null;
   }, null, { timeout: 30000 });
 const openDialog = async () => {
   await waitCaps();
   await page.click('#btn-export-top');
   await page.waitForSelector('#export-dialog[open]');
-  await page.waitForFunction(() => window.__polaroidApp.controller.getPlan() !== null);
+  await page.waitForFunction(() => window.__photoApp.controller.getPlan() !== null);
   await page.waitForTimeout(150);
 };
 const closeDialog = async () => {
-  await page.waitForFunction(() => !window.__polaroidApp.controller.exporting, null, { timeout: 300000 });
+  await page.waitForFunction(() => !window.__photoApp.controller.exporting, null, { timeout: 300000 });
   if (await page.locator('#export-dialog').evaluate((d) => d.open)) {
     await page.click('#btn-export-close');
     await page.waitForFunction(() => !document.getElementById('export-dialog').open);
@@ -226,7 +226,7 @@ const readDialogText = () =>
 async function runExport(fileName, { timeout = 600000, verifyProgress = false, during } = {}) {
   if (verifyProgress) {
     await page.evaluate(() => {
-      const c = window.__polaroidApp.controller;
+      const c = window.__photoApp.controller;
       window.__progress = [];
       if (!c.view.__origProgress) c.view.__origProgress = c.view.onExportProgress.bind(c.view);
       c.view.onExportProgress = (p) => {
@@ -249,11 +249,11 @@ async function runExport(fileName, { timeout = 600000, verifyProgress = false, d
 // ================================================================ TESTS
 
 await page.goto(BASE, { waitUntil: 'load' });
-await page.waitForFunction(() => Boolean(window.__polaroidApp));
+await page.waitForFunction(() => Boolean(window.__photoApp));
 await page.waitForTimeout(500);
 
 const info0 = await state(() => {
-  const c = window.__polaroidApp.controller;
+  const c = window.__photoApp.controller;
   const gl = c.scene.renderer.getContext();
   return {
     webgl2: typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext,
@@ -268,7 +268,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.21.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.22.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -282,14 +282,14 @@ await test('Renderer: Alpha, premultipliedAlpha=false, preserveDrawingBuffer=tru
 });
 await snap('01_empty.png');
 
-section('Photo upload & polaroid frames');
+section('Photo upload & photo frames');
 const fixtureFiles = photoFiles.map((f) => path.join(fixtures, f));
 
 await test('File picker: 7 images (JPEG/PNG/WebP/AVIF) + 1 invalid file', async () => {
   await page.setInputFiles('#file-input', [...fixtureFiles, path.join(fixtures, 'not_an_image.txt')]);
   await waitFramesReady(7);
   const s = await page.evaluate(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return {
       names: c.photos.map((p) => p.name),
       dims: c.photos.map((p) => [p.width, p.height]),
@@ -314,7 +314,7 @@ await test('File picker: 7 images (JPEG/PNG/WebP/AVIF) + 1 invalid file', async 
 });
 await test('Frames: aspect ratio kept, portrait/landscape mixed, caption band at the bottom', async () => {
   const s = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return {
       frames: c.frames.map((f) => ({ w: f.width, h: f.height, aspect: f.aspect, canvasW: f.canvas.width, canvasH: f.canvas.height })),
       photos: c.photos.map((p) => ({ w: p.width, h: p.height, name: p.name })),
@@ -341,14 +341,14 @@ await test('Frames: aspect ratio kept, portrait/landscape mixed, caption band at
   check(s.frames[3].aspect > 1.3, `Wide frame: ${s.frames[3].aspect}`);
 });
 await test('Frames off: borderless card with original aspect ratio; back on', async () => {
-  const before = await state(() => window.__polaroidApp.controller.scene.getStats());
+  const before = await state(() => window.__photoApp.controller.scene.getStats());
   await setSetting('frame.enabled', false);
   await page.waitForFunction(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return c.frames.length === 7 && !c.busyFrames && c.frames[0].aspect > 1.45 && c.settings.frame.enabled === false;
   }, null, { timeout: 20000 });
   const off = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return {
       f0: { w: c.frames[0].width, h: c.frames[0].height, aspect: c.frames[0].aspect },
       f1: { aspect: c.frames[1].aspect },
@@ -366,99 +366,99 @@ await test('Frames off: borderless card with original aspect ratio; back on', as
   await snap('03_frames_off.png');
   await setSetting('frame.enabled', true);
   await page.waitForFunction(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return c.frames.length === 7 && !c.busyFrames && c.frames[0].aspect > 1.2 && c.frames[0].aspect < 1.3 && c.settings.frame.enabled === true;
   }, null, { timeout: 20000 });
 });
 await test('Frame parameters live: border width, paper color, caption, gloss', async () => {
-  const base = await state(() => ({ f0: { w: window.__polaroidApp.controller.frames[0].width, h: window.__polaroidApp.controller.frames[0].height } }));
+  const base = await state(() => ({ f0: { w: window.__photoApp.controller.frames[0].width, h: window.__photoApp.controller.frames[0].height } }));
   await page.locator('[data-setting="frame.border"]').first().fill('2');
   await page.waitForFunction(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return !c.busyFrames && c.settings.frame.border === 2 && c.frames[0].width > 1150;
   }, null, { timeout: 20000 });
-  const thick = await state(() => ({ w: window.__polaroidApp.controller.frames[0].width, h: window.__polaroidApp.controller.frames[0].height }));
+  const thick = await state(() => ({ w: window.__photoApp.controller.frames[0].width, h: window.__photoApp.controller.frames[0].height }));
   check(thick.w === 1024 + 2 * Math.round(1024 * 0.055 * 2), `Border width 2: width ${thick.w}`);
   check(thick.h > base.f0.h, 'Height must grow with the border width');
 
   await page.locator('[data-setting="frame.caption"]').first().selectOption('filename');
-  await page.waitForFunction(() => !window.__polaroidApp.controller.busyFrames && window.__polaroidApp.controller.settings.frame.caption === 'filename', null, { timeout: 20000 });
-  const capName = await state(() => window.__polaroidApp.controller.frames[0].width);
+  await page.waitForFunction(() => !window.__photoApp.controller.busyFrames && window.__photoApp.controller.settings.frame.caption === 'filename', null, { timeout: 20000 });
+  const capName = await state(() => window.__photoApp.controller.frames[0].width);
   check(capName === thick.w, 'Caption does not change the card size');
 
   await page.locator('[data-setting="frame.paperColor"]').first().evaluate((el) => {
     el.value = '#ffeedd';
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await page.waitForFunction(() => !window.__polaroidApp.controller.busyFrames && window.__polaroidApp.controller.settings.frame.paperColor === '#ffeedd', null, { timeout: 20000 });
+  await page.waitForFunction(() => !window.__photoApp.controller.busyFrames && window.__photoApp.controller.settings.frame.paperColor === '#ffeedd', null, { timeout: 20000 });
   await page.locator('[data-setting="frame.gloss"]').first().fill('1');
-  await page.waitForFunction(() => !window.__polaroidApp.controller.busyFrames && window.__polaroidApp.controller.settings.frame.gloss === 1, null, { timeout: 20000 });
+  await page.waitForFunction(() => !window.__photoApp.controller.busyFrames && window.__photoApp.controller.settings.frame.gloss === 1, null, { timeout: 20000 });
   const mat = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     const mesh = c.scene.getCardMesh(0);
     return { roughness: mesh.material.roughness, influence: mesh.material.map?.anisotropy };
   });
   check(near(mat.roughness, 0.5, 0.001), `Gloss 1 → roughness 0.5, is ${mat.roughness}`);
   // Reset to defaults for the following tests.
   await page.evaluate(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     c.setSetting('frame.border', 1);
     c.setSetting('frame.caption', 'index');
     c.setSetting('frame.paperColor', '#f6f3ec');
     c.setSetting('frame.gloss', 0.35);
   });
-  await page.waitForFunction(() => !window.__polaroidApp.controller.busyFrames && window.__polaroidApp.controller.frames[0].width === 1136, null, { timeout: 20000 });
+  await page.waitForFunction(() => !window.__photoApp.controller.busyFrames && window.__photoApp.controller.frames[0].width === 1136, null, { timeout: 20000 });
 });
 
 section('Order & management');
 await test('Shuffle, reverse, move, remove (with dispose and rebuild)', async () => {
-  const before = await state(() => window.__polaroidApp.controller.photos.map((p) => p.name));
+  const before = await state(() => window.__photoApp.controller.photos.map((p) => p.name));
   await page.locator('[data-action="shuffle"]').click();
-  await page.waitForFunction((b) => window.__polaroidApp.controller.photos.map((p) => p.name).join() !== b.join(), before, { timeout: 5000 }).catch(() => {});
-  const shuffled = await state(() => window.__polaroidApp.controller.photos.map((p) => p.name));
+  await page.waitForFunction((b) => window.__photoApp.controller.photos.map((p) => p.name).join() !== b.join(), before, { timeout: 5000 }).catch(() => {});
+  const shuffled = await state(() => window.__photoApp.controller.photos.map((p) => p.name));
   check(shuffled.slice().sort().join() === before.slice().sort().join(), 'Shuffle must not lose photos');
   await page.locator('[data-action="reverse"]').click();
-  await page.waitForFunction((s) => window.__polaroidApp.controller.photos.map((p) => p.name).join() === s.slice().reverse().join(), shuffled);
-  const reversed = await state(() => window.__polaroidApp.controller.photos.map((p) => p.name));
-  await page.evaluate(() => window.__polaroidApp.controller.movePhoto(0, 2));
-  const moved = await state(() => window.__polaroidApp.controller.photos.map((p) => p.name));
+  await page.waitForFunction((s) => window.__photoApp.controller.photos.map((p) => p.name).join() === s.slice().reverse().join(), shuffled);
+  const reversed = await state(() => window.__photoApp.controller.photos.map((p) => p.name));
+  await page.evaluate(() => window.__photoApp.controller.movePhoto(0, 2));
+  const moved = await state(() => window.__photoApp.controller.photos.map((p) => p.name));
   check(moved[2] === reversed[0] && moved[0] === reversed[1] && moved[1] === reversed[2], `Move: ${moved.join(' | ')}`);
   await waitFramesReady(7);
   // Remove via list button (third item after move).
   const removedName = moved[2];
   await page.locator('#photo-list .photo-item').nth(2).locator('[data-remove]').click();
   await waitFramesReady(6);
-  const after = await state(() => window.__polaroidApp.controller.photos.map((p) => p.name));
+  const after = await state(() => window.__photoApp.controller.photos.map((p) => p.name));
   check(after.length === 6 && !after.includes(removedName), 'Removed photo must disappear');
   check(await page.locator('#photo-list .photo-item').count() === 6, 'List must show 6 entries');
 });
 
 section('Spatial layout & camera');
 await test('Seed: deterministic, reroll changes the layout, restoring the seed restores the layout', async () => {
-  const a = await state(() => JSON.parse(JSON.stringify(window.__polaroidApp.controller.layout.cards)));
+  const a = await state(() => JSON.parse(JSON.stringify(window.__photoApp.controller.layout.cards)));
   await setSetting('layout.seed', 123456);
   await page.waitForTimeout(80);
-  const b = await state(() => JSON.parse(JSON.stringify(window.__polaroidApp.controller.layout.cards)));
+  const b = await state(() => JSON.parse(JSON.stringify(window.__photoApp.controller.layout.cards)));
   check(JSON.stringify(a) !== JSON.stringify(b), 'Another seed must give another layout');
   const meshPos = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return c.scene.getCardMesh(0).position.toArray();
   });
-  const card0 = await state(() => { const p = window.__polaroidApp.controller.layout.cards[0]; return [p.x, p.y, p.z]; });
+  const card0 = await state(() => { const p = window.__photoApp.controller.layout.cards[0]; return [p.x, p.y, p.z]; });
   check(meshPos.every((v, i) => near(v, card0[i], 1e-6)), 'Mesh position must match the layout');
   await page.locator('[data-action="reroll-seed"]').click();
   await page.waitForTimeout(80);
-  const seeded = await state(() => window.__polaroidApp.controller.settings.layout.seed);
+  const seeded = await state(() => window.__photoApp.controller.settings.layout.seed);
   check(seeded !== 123456, 'Reroll must change the seed');
   await setSetting('layout.seed', 123456);
   await page.waitForTimeout(80);
-  const c = await state(() => JSON.parse(JSON.stringify(window.__polaroidApp.controller.layout.cards)));
+  const c = await state(() => JSON.parse(JSON.stringify(window.__photoApp.controller.layout.cards)));
   check(JSON.stringify(b) === JSON.stringify(c), 'Same seed must give the same layout');
   await setSetting('layout.seed', 4711);
 });
 await test('Spread, spacing, tilt, scale, mode apply live', async () => {
   const t0 = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return { period: c.layout.period, cards: JSON.parse(JSON.stringify(c.layout.cards)), info: document.getElementById('layout-info').textContent };
   });
   check(t0.period !== null, 'Tunnel: period must be set');
@@ -467,11 +467,11 @@ await test('Spread, spacing, tilt, scale, mode apply live', async () => {
   check(shotOptions === 0, 'Mode menu has no Finite shot option');
   await setSetting('layout.spacing', 5);
   await page.waitForTimeout(80);
-  const t1 = await state(() => { const l = window.__polaroidApp.controller.layout; return { period: l.period, z0: l.cards[0].z, cards: l.cards.length }; });
+  const t1 = await state(() => { const l = window.__photoApp.controller.layout; return { period: l.period, z0: l.cards[0].z, cards: l.cards.length }; });
   check(near(t1.period, 5 * 6, 1e-6) && near(t1.z0, -2.5, 1e-6), `Depth spacing: ${JSON.stringify(t1)}`);
   // Camera never clashes with a card centre in the tunnel: clearance ellipse holds.
   const clearanceOk = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     const l = c.layout;
     return l.cards.every((p) => Math.hypot(p.x / l.clearanceX, p.y / l.clearanceY) >= 0.999);
   });
@@ -483,45 +483,45 @@ await test('Transport: play/pause, timeline scrubbing, loop toggle, keyboard', a
   await setSetting('camera.duration', 4);
   await page.locator('#btn-play').click();
   await page.waitForFunction(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return c.playing && c.time > 0.25;
   }, null, { timeout: 6000 });
-  const playing = await state(() => ({ playing: window.__polaroidApp.controller.playing, time: window.__polaroidApp.controller.time, label: document.getElementById('btn-play').textContent }));
+  const playing = await state(() => ({ playing: window.__photoApp.controller.playing, time: window.__photoApp.controller.time, label: document.getElementById('btn-play').textContent }));
   check(playing.playing && playing.time > 0.25, `Play: ${JSON.stringify(playing)}`);
   check(playing.label === '❚❚', `Play label: ${playing.label}`);
   // Scrub via the timeline input (real DOM event).
   await page.locator('#timeline').evaluate((el) => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-  const scrubbed = await state(() => window.__polaroidApp.controller.time);
+  const scrubbed = await state(() => window.__photoApp.controller.time);
   check(near(scrubbed, 2, 0.6), `Scrub time: ${scrubbed}`);
   await page.locator('#btn-play').click();
-  const paused = await state(() => window.__polaroidApp.controller.playing);
+  const paused = await state(() => window.__photoApp.controller.playing);
   check(paused === false, 'Pause');
   // Loop off: playback stops at the end.
   await page.locator('#loop-toggle').uncheck();
   await page.locator('#btn-play').click();
-  await page.waitForFunction(() => window.__polaroidApp.controller.playing === false, null, { timeout: 8000 });
-  const ended = await state(() => ({ time: window.__polaroidApp.controller.time, dur: window.__polaroidApp.controller.settings.camera.duration }));
+  await page.waitForFunction(() => window.__photoApp.controller.playing === false, null, { timeout: 8000 });
+  const ended = await state(() => ({ time: window.__photoApp.controller.time, dur: window.__photoApp.controller.settings.camera.duration }));
   check(near(ended.time, ended.dur, 1e-6), `End without loop: ${JSON.stringify(ended)}`);
   // Loop on + tunnel wraps around.
   await page.locator('#loop-toggle').check();
-  await page.evaluate(() => window.__polaroidApp.controller.seek(3.85));
+  await page.evaluate(() => window.__photoApp.controller.seek(3.85));
   await page.locator('#btn-play').click();
-  await page.waitForFunction(() => window.__polaroidApp.controller.time < 1.5 && window.__polaroidApp.controller.playing, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__photoApp.controller.time < 1.5 && window.__photoApp.controller.playing, null, { timeout: 5000 });
   // Keyboard: Space pauses.
   await page.locator('#stage').click({ position: { x: 30, y: 80 } });
   await page.keyboard.press('Space');
-  const kbd = await state(() => ({ playing: window.__polaroidApp.controller.playing, loop: window.__polaroidApp.controller.loop }));
+  const kbd = await state(() => ({ playing: window.__photoApp.controller.playing, loop: window.__photoApp.controller.loop }));
   check(kbd.playing === false, 'Space must pause');
   await page.keyboard.press('f');
-  check((await state(() => window.__polaroidApp.controller.settings.frame.enabled)) === false, 'F switches frames off');
+  check((await state(() => window.__photoApp.controller.settings.frame.enabled)) === false, 'F switches frames off');
   await page.keyboard.press('f');
   await waitFramesReady(6);
   await page.waitForTimeout(300);
   await page.keyboard.press('l');
-  check((await state(() => window.__polaroidApp.controller.loop)) === false, 'L toggles the loop');
+  check((await state(() => window.__photoApp.controller.loop)) === false, 'L toggles the loop');
   await page.keyboard.press('l');
   await setSetting('camera.duration', 6);
-  await page.evaluate(() => window.__polaroidApp.controller.seek(0));
+  await page.evaluate(() => window.__photoApp.controller.seek(0));
   await page.waitForTimeout(150);
   await snap('02_loaded.png');
 });
@@ -546,21 +546,21 @@ await test('Drag & drop: overlay appears, file is added as a photo', async () =>
   });
   await waitFramesReady(7);
   const s = await state(() => ({
-    names: window.__polaroidApp.controller.photos.map((p) => p.name),
+    names: window.__photoApp.controller.photos.map((p) => p.name),
     overlayHidden: document.getElementById('drop-overlay').hidden,
-    cards: window.__polaroidApp.controller.scene.getCardCount(),
+    cards: window.__photoApp.controller.scene.getCardCount(),
   }));
   check(s.names.includes('drag_drop_foto.jpg'), 'Dropped file must be in the list');
   check(s.overlayHidden && s.cards === 7, `Overlay/cards: ${JSON.stringify(s)}`);
 });
 await test('Background image: cover backdrop, opaque export plan, removing restores transparency', async () => {
   await page.setInputFiles('#bg-input', path.join(fixtures, 'bg_sky.jpg'));
-  await page.waitForFunction(() => window.__polaroidApp.controller.backgroundBitmap !== null, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__photoApp.controller.backgroundBitmap !== null, null, { timeout: 10000 });
   await setSetting('camera.duration', 6);
-  await page.evaluate(() => window.__polaroidApp.controller.seek(1.2));
+  await page.evaluate(() => window.__photoApp.controller.seek(1.2));
   await page.waitForTimeout(350);
   const withBg = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return {
       name: c.backgroundName,
       status: document.getElementById('bg-status').textContent,
@@ -580,7 +580,7 @@ await test('Background image: cover backdrop, opaque export plan, removing resto
   await page.locator('#btn-bg-clear').click();
   await waitCaps();
   const without = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return {
       bg: c.backgroundBitmap,
       plan: c.getPlan() ? { profile: c.getPlan().profile.id, transparent: c.getPlan().transparent } : null,
@@ -607,7 +607,7 @@ await test('Dialog: capabilities, plan, alpha hint, start button', async () => {
   await setExport('hd', 30, 'auto', 'auto');
   await openDialog();
   const d = await readDialogText();
-  const caps = await state(() => window.__polaroidApp.controller.caps);
+  const caps = await state(() => window.__photoApp.controller.caps);
   check(caps.webcodecs === true, 'WebCodecs must be available');
   const byId = Object.fromEntries(caps.profiles.map((p) => [p.id, p]));
   check(byId['webm-vp9'].supported && byId['webm-vp9'].alphaCapable, 'VP9 with alpha must be supported');
@@ -623,13 +623,13 @@ await test('Dialog: capabilities, plan, alpha hint, start button', async () => {
   // Explicit non-alpha profile without background: the dialog must warn clearly and
   // announce the replacement background (never silently render black).
   await page.locator('#export-controls-dialog [data-setting="export.profile"]').selectOption('mp4-avc');
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.profile.id === 'mp4-avc'; });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.profile.id === 'mp4-avc'; });
   const warn = await readDialogText();
   check(warn.hintClass.includes('is-warn') && /no alpha/i.test(warn.hint) && warn.hint.includes('#101014'), `Alpha warning: ${warn.hint}`);
   check(warn.summary.includes('replacement background #101014'), `Plan with matte: ${warn.summary}`);
   check((await page.locator('#export-controls-panel [data-setting="export.profile"]').inputValue()) === 'mp4-avc', 'Panel and dialog controls must be in sync');
   await page.locator('#export-controls-dialog [data-setting="export.profile"]').selectOption('auto');
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.profile.id === 'webm-vp9' && p.transparent === true; });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.profile.id === 'webm-vp9' && p.transparent === true; });
   const back = await readDialogText();
   check(back.hint.includes('Transparency on') && !back.hintClass.includes('is-warn'), `Hint after switching back: ${back.hint}`);
 });
@@ -637,8 +637,8 @@ await test('Dialog: capabilities, plan, alpha hint, start button', async () => {
 await test('Export 1: HD 1280×720, 30 fps, 2 s, WebM VP9 with real alpha + progress + auto download', async () => {
   await setSetting('camera.duration', 2);
   await waitCaps();
-  await page.evaluate(() => { window.__polaroidApp.controller.resetExportResult(); });
-  const beforeViewport = await state(() => window.__polaroidApp.controller.scene.getViewport());
+  await page.evaluate(() => { window.__photoApp.controller.resetExportResult(); });
+  const beforeViewport = await state(() => window.__photoApp.controller.scene.getViewport());
   const { file, suggested, progress } = await runExport('alpha_hd_720p_vp9.webm', { verifyProgress: true });
   check(suggested === 'web-snap-animator_1280x720_30fps_webm-vp9_alpha.webm', `File name: ${suggested}`);
   check(fs.statSync(file).size > 20_000, 'File too small');
@@ -649,7 +649,7 @@ await test('Export 1: HD 1280×720, 30 fps, 2 s, WebM VP9 with real alpha + prog
   check(Math.max(...framesSeen) === 60, `Progress up to frame 60: ${Math.max(...framesSeen)}`);
   check(progress.some((p) => p.fraction > 0.3 && p.fraction < 0.7 && p.eta !== null), 'ETA must be provided during the export');
   const afterViewport = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return { viewport: c.scene.getViewport(), canvasW: c.scene.canvas.width, canvasH: c.scene.canvas.height, stage: [document.getElementById('stage').clientWidth, document.getElementById('stage').clientHeight], exporting: c.exporting };
   });
   check(afterViewport.exporting === false, 'Export must be finished');
@@ -682,10 +682,10 @@ await test('Export 1: HD 1280×720, 30 fps, 2 s, WebM VP9 with real alpha + prog
 
 await test('Export 2: Full HD 1920×1080, 30 fps, H.264/MP4, background image (opaque)', async () => {
   await page.setInputFiles('#bg-input', path.join(fixtures, 'bg_sky.jpg'));
-  await page.waitForFunction(() => window.__polaroidApp.controller.backgroundBitmap !== null, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__photoApp.controller.backgroundBitmap !== null, null, { timeout: 10000 });
   await setSetting('camera.duration', 1.5);
   await setExport('fhd', 30, 'auto', 'auto');
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.profile.id === 'mp4-avc' && p.frames === 45; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.profile.id === 'mp4-avc' && p.frames === 45; }, null, { timeout: 30000 });
   await openDialog();
   const d = await readDialogText();
   check(d.summary.includes('1920×1080') && d.summary.includes('MP4 · H.264') && d.summary.includes('opaque (background image)'), `Summary: ${d.summary}`);
@@ -711,13 +711,13 @@ await test('Export 2: Full HD 1920×1080, 30 fps, H.264/MP4, background image (o
     check(ex.status === 0, `Frame extraction: ${ex.stderr}`);
   }
   await page.locator('#btn-bg-clear').click();
-  await page.waitForFunction(() => window.__polaroidApp.controller.backgroundBitmap === null, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__photoApp.controller.backgroundBitmap === null, null, { timeout: 5000 });
 });
 
 await test('Export 3: HD 1280×720, 24 fps, 1 s, opaque replacement background (matte) instead of alpha', async () => {
   await setSetting('camera.duration', 1);
   await setExport('hd', 24, 'auto', 'opaque');
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.profile.id === 'mp4-avc' && p.frames === 24 && p.matteColor !== null; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.profile.id === 'mp4-avc' && p.frames === 24 && p.matteColor !== null; }, null, { timeout: 30000 });
   await openDialog();
   const d = await readDialogText();
   check(d.summary.includes('1280×720') && d.summary.includes('24 frames') && d.summary.includes('replacement background #101014'), `Summary: ${d.summary}`);
@@ -742,7 +742,7 @@ await test('Export 4: 4K 3840×2160, 24 fps, 1 s, VP9 – UI stays responsive', 
   // Explicit profile: with "Automatic" the app prefers MP4/H.264 for opaque exports; here we
   // want to exercise the 4K VP9 WebCodecs path.
   await setExport('4k', 24, 'webm-vp9', 'opaque');
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.width === 3840 && p.height === 2160 && p.frames === 24 && p.profile.id === 'webm-vp9'; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.width === 3840 && p.height === 2160 && p.frames === 24 && p.profile.id === 'webm-vp9'; }, null, { timeout: 30000 });
   await openDialog();
   const d = await readDialogText();
   check(d.summary.includes('3840×2160') && d.summary.includes('24 frames') && d.summary.includes('WebM · VP9'), `Summary: ${d.summary}`);
@@ -755,7 +755,7 @@ await test('Export 4: 4K 3840×2160, 24 fps, 1 s, VP9 – UI stays responsive', 
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     window.__progress = [];
     if (!c.view.__origProgress) c.view.__origProgress = c.view.onExportProgress.bind(c.view);
     c.view.onExportProgress = (p) => {
@@ -766,13 +766,13 @@ await test('Export 4: 4K 3840×2160, 24 fps, 1 s, VP9 – UI stays responsive', 
   // Register the download listener BEFORE the export starts (it may finish quickly).
   const downloadPromise = page.waitForEvent('download', { timeout: 180000 });
   await page.click('#btn-export-start');
-  await page.waitForFunction(() => window.__polaroidApp.controller.exporting === true);
+  await page.waitForFunction(() => window.__photoApp.controller.exporting === true);
   // Sample the DOM progress while the 4K encoder is busy, like a user watching the dialog.
   const samples = [];
   for (let i = 0; i < 12; i++) {
     await page.waitForTimeout(300);
     samples.push(await state(() => ({
-      exporting: window.__polaroidApp.controller.exporting,
+      exporting: window.__photoApp.controller.exporting,
       percent: document.getElementById('export-progress-percent')?.textContent,
       label: document.getElementById('export-progress-label')?.textContent,
       raf: window.__raf,
@@ -783,7 +783,7 @@ await test('Export 4: 4K 3840×2160, 24 fps, 1 s, VP9 – UI stays responsive', 
   const file = path.join(artifacts, 'opaque_4k_2160p_vp9.webm');
   await download.saveAs(file);
   await closeDialog();
-  const final = await state(() => ({ raf: window.__raf, exporting: window.__polaroidApp.controller.exporting, last: window.__polaroidApp.controller.lastExport ? { frames: window.__polaroidApp.controller.lastExport.frames, elapsedMs: Math.round(window.__polaroidApp.controller.lastExport.elapsedMs), size: window.__polaroidApp.controller.lastExport.sizeBytes } : null, viewport: window.__polaroidApp.controller.scene.getViewport(), canvasW: window.__polaroidApp.controller.scene.canvas.width, canvasH: window.__polaroidApp.controller.scene.canvas.height, progress: window.__progress }));
+  const final = await state(() => ({ raf: window.__raf, exporting: window.__photoApp.controller.exporting, last: window.__photoApp.controller.lastExport ? { frames: window.__photoApp.controller.lastExport.frames, elapsedMs: Math.round(window.__photoApp.controller.lastExport.elapsedMs), size: window.__photoApp.controller.lastExport.sizeBytes } : null, viewport: window.__photoApp.controller.scene.getViewport(), canvasW: window.__photoApp.controller.scene.canvas.width, canvasH: window.__photoApp.controller.scene.canvas.height, progress: window.__progress }));
   await state(() => { window.__rafOn = false; });
   check(final.last && final.last.frames === 24, `4K export: ${JSON.stringify(final.last)}`);
   check(final.canvasW === 1088 && final.canvasH === 612, `Preview canvas restored after 4K: ${final.canvasW}x${final.canvasH}`);
@@ -814,13 +814,13 @@ section('MediaRecorder fallback & cancel');
 await test('Export 5: MediaRecorder fallback, HD 1280×720, 24 fps, 1.5 s real time', async () => {
   await setSetting('camera.duration', 1.5);
   await setExport('hd', 24, 'mediarecorder', 'auto');
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.profile.id === 'mediarecorder' && p.frames === 36; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.profile.id === 'mediarecorder' && p.frames === 36; }, null, { timeout: 30000 });
   await openDialog();
   const d = await readDialogText();
   check(d.summary.includes('MediaRecorder') && d.summary.includes('replacement background #101014'), `Summary: ${d.summary}`);
   check(d.hintClass.includes('is-warn') && /no alpha/i.test(d.hint) && d.hint.includes('#101014'), `Hint (no alpha promise): ${d.hint}`);
   check(d.warnings.some((w) => w.includes('real time')) && d.warnings.some((w) => w.toLowerCase().includes('alpha')), `Warnings: ${JSON.stringify(d.warnings)}`);
-  const recPlan = await state(() => { const p = window.__polaroidApp.controller.getPlan(); return { transparent: p.transparent, matte: p.matteColor }; });
+  const recPlan = await state(() => { const p = window.__photoApp.controller.getPlan(); return { transparent: p.transparent, matte: p.matteColor }; });
   check(recPlan.transparent === false && recPlan.matte === '#101014', `MediaRecorder plan opaque: ${JSON.stringify(recPlan)}`);
   const started = Date.now();
   const { file, suggested, progress } = await runExport('recorder_hd_720p.webm', { verifyProgress: true });
@@ -829,10 +829,10 @@ await test('Export 5: MediaRecorder fallback, HD 1280×720, 24 fps, 1.5 s real t
   check(elapsed >= 1400 && elapsed < 15000, `Real-time duration plausible: ${elapsed} ms`);
   check(progress.some((p) => p.phase === 'encode'), 'Progress with MediaRecorder');
   const result = await state(() => ({
-    engine: window.__polaroidApp.controller.lastExport?.engine ?? null,
-    viewport: window.__polaroidApp.controller.scene.getViewport(),
-    canvasW: window.__polaroidApp.controller.scene.canvas.width,
-    exporting: window.__polaroidApp.controller.exporting,
+    engine: window.__photoApp.controller.lastExport?.engine ?? null,
+    viewport: window.__photoApp.controller.scene.getViewport(),
+    canvasW: window.__photoApp.controller.scene.canvas.width,
+    exporting: window.__photoApp.controller.exporting,
   }));
   check(result.engine === 'mediarecorder' && result.exporting === false, `Engine: ${result.engine}`);
   check(result.canvasW === 1088, `Preview restored: ${result.canvasW}`);
@@ -850,11 +850,11 @@ await test('Export 5: MediaRecorder fallback, HD 1280×720, 24 fps, 1.5 s real t
 await test('Export 6: cancel via cancel button, state is restored cleanly', async () => {
   await setSetting('camera.duration', 8);
   await setExport('fhd', 30, 'auto', 'auto');
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.profile.id === 'webm-vp9' && p.frames === 240; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.profile.id === 'webm-vp9' && p.frames === 240; }, null, { timeout: 30000 });
   await openDialog();
-  const beforeViewport = await state(() => window.__polaroidApp.controller.scene.getViewport());
+  const beforeViewport = await state(() => window.__photoApp.controller.scene.getViewport());
   await page.click('#btn-export-start');
-  await page.waitForFunction(() => window.__polaroidApp.controller.exporting === true, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__photoApp.controller.exporting === true, null, { timeout: 10000 });
   await page.waitForFunction(() => document.getElementById('export-progress-block')?.hidden === false, null, { timeout: 10000 });
   await page.waitForTimeout(900);
   const during = await state(() => ({
@@ -866,10 +866,10 @@ await test('Export 6: cancel via cancel button, state is restored cleanly', asyn
   check(during.cancelVisible && during.startDisabled && during.closeDisabled, `During export: ${JSON.stringify(during)}`);
   await page.waitForTimeout(500);
   await page.click('#btn-export-cancel');
-  await page.waitForFunction(() => window.__polaroidApp.controller.exporting === false, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__photoApp.controller.exporting === false, null, { timeout: 30000 });
   await page.waitForTimeout(200);
   const after = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return {
       result: document.getElementById('export-result').textContent,
       resultHidden: document.getElementById('export-result').hidden,
@@ -896,32 +896,32 @@ await test('Export 6: cancel via cancel button, state is restored cleanly', asyn
 
 section('Panel, layout UI & stability');
 await test('Collapsing/expanding the panel enlarges the stage and the renderer', async () => {
-  const w0 = await state(() => window.__polaroidApp.controller.scene.getViewport().width);
+  const w0 = await state(() => window.__photoApp.controller.scene.getViewport().width);
   await page.click('#btn-panel');
-  await page.waitForFunction((w) => window.__polaroidApp.controller.scene.getViewport().width > w + 100, w0, { timeout: 5000 });
-  const collapsed = await state(() => ({ w: window.__polaroidApp.controller.scene.getViewport().width, aria: document.getElementById('btn-panel').getAttribute('aria-expanded'), collapsed: document.getElementById('app').classList.contains('panel-collapsed'), canvasW: window.__polaroidApp.controller.scene.canvas.width }));
+  await page.waitForFunction((w) => window.__photoApp.controller.scene.getViewport().width > w + 100, w0, { timeout: 5000 });
+  const collapsed = await state(() => ({ w: window.__photoApp.controller.scene.getViewport().width, aria: document.getElementById('btn-panel').getAttribute('aria-expanded'), collapsed: document.getElementById('app').classList.contains('panel-collapsed'), canvasW: window.__photoApp.controller.scene.canvas.width }));
   check(collapsed.collapsed && collapsed.aria === 'false' && collapsed.w > w0 + 100 && collapsed.canvasW === collapsed.w, `Collapsed: ${JSON.stringify(collapsed)}`);
-  await page.evaluate(() => window.__polaroidApp.controller.seek(2.5));
+  await page.evaluate(() => window.__photoApp.controller.seek(2.5));
   await page.waitForTimeout(250);
   await snap('10_panel_collapsed.png');
   await page.click('#btn-panel');
-  await page.waitForFunction((w) => Math.abs(window.__polaroidApp.controller.scene.getViewport().width - w) <= 1, w0, { timeout: 5000 });
+  await page.waitForFunction((w) => Math.abs(window.__photoApp.controller.scene.getViewport().width - w) <= 1, w0, { timeout: 5000 });
   check((await state(() => document.getElementById('btn-panel').getAttribute('aria-expanded'))) === 'true', 'Expanded again');
 });
 await test('Appearance: ACES tone mapping on/off, exposure, parallax, fade – no errors', async () => {
   await page.locator('[data-setting="render.toneMapping"]').first().uncheck();
   await page.waitForTimeout(100);
-  const off = await state(() => ({ tone: window.__polaroidApp.controller.scene.renderer.toneMapping, s: window.__polaroidApp.controller.settings.render.toneMapping }));
+  const off = await state(() => ({ tone: window.__photoApp.controller.scene.renderer.toneMapping, s: window.__photoApp.controller.settings.render.toneMapping }));
   check(off.s === false && off.tone === 0, `Tone mapping off: ${JSON.stringify(off)}`);
   await page.locator('[data-setting="render.toneMapping"]').first().check();
-  const on = await state(() => window.__polaroidApp.controller.scene.renderer.toneMapping);
+  const on = await state(() => window.__photoApp.controller.scene.renderer.toneMapping);
   check(on === 4, `ACES on: ${on}`);
   await page.locator('[data-setting="render.exposure"]').first().fill('1.2');
   await page.locator('[data-setting="backdrop.parallax"]').first().fill('0.9');
   await page.locator('[data-setting="camera.fade"]').first().uncheck();
   await page.waitForTimeout(120);
   const s = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return { exposure: c.scene.renderer.toneMappingExposure, fadeEnd: c.scene.rig.fadeEnd, opacity: c.scene.getCardMesh(0).material.opacity };
   });
   check(near(s.exposure, 1.2, 0.001) && s.fadeEnd === Infinity && s.opacity === 1, `Appearance: ${JSON.stringify(s)}`);
@@ -937,7 +937,7 @@ await test('Camera parameters: duration, FOV, sway, roll, look-ahead, fade stren
   await page.locator('[data-setting="camera.fadeStrength"]').first().fill('0.8');
   await page.waitForTimeout(150);
   const s = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     const pose = c.scene.rig.getPose(1.1);
     return { cam: c.settings.camera, fov: c.scene.camera.fov, fadeEnd: c.scene.rig.fadeEnd, spacing: c.layout.spacing, look: pose.target.distanceTo(pose.position), rollMax: (8 * Math.PI) / 180, roll: Math.abs(pose.roll), label: document.getElementById('time-label').textContent, out: [...document.querySelectorAll('output[data-output]')].map((o) => `${o.dataset.output}=${o.textContent}`) };
   });
@@ -947,7 +947,7 @@ await test('Camera parameters: duration, FOV, sway, roll, look-ahead, fade stren
   check(s.label.includes('/ 0:06'), `Time label: ${s.label}`);
   check(s.out.includes('camera.fov=70°') && s.out.includes('camera.lookAhead=7.0'), `Outputs: ${s.out.join(' ')}`);
   await page.evaluate(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     c.setSetting('camera.fov', 50);
     c.setSetting('camera.sway', 0.6);
     c.setSetting('camera.roll', 4);
@@ -958,11 +958,11 @@ await test('Camera parameters: duration, FOV, sway, roll, look-ahead, fade stren
 });
 await test('Frame regeneration: single source of truth for cache/dispose', async () => {
   const s0 = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return { stats: c.scene.getStats(), atlas: c.scene.getAtlasTextureCount(), layoutCards: c.layout.cards.length };
   });
   const expected = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     const p = c.photos[0];
     const long = Math.max(p.width, p.height);
     const pw = Math.round(1024 * (p.width / long));
@@ -974,10 +974,10 @@ await test('Frame regeneration: single source of truth for cache/dispose', async
     await page.waitForTimeout(30);
   }
   await page.waitForFunction((exp) => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return !c.busyFrames && c.settings.frame.border === 1 && c.frames.length === exp.count && c.scene.getCardCount() === exp.count && c.frames[0].width === exp.width;
   }, expected, { timeout: 20000 });
-  const s1 = await state(() => ({ stats: window.__polaroidApp.controller.scene.getStats(), cards: window.__polaroidApp.controller.scene.getCardCount(), atlas: window.__polaroidApp.controller.scene.getAtlasTextureCount(), anims: window.__polaroidApp.controller.scene.scene.children.length }));
+  const s1 = await state(() => ({ stats: window.__photoApp.controller.scene.getStats(), cards: window.__photoApp.controller.scene.getCardCount(), atlas: window.__photoApp.controller.scene.getAtlasTextureCount(), anims: window.__photoApp.controller.scene.scene.children.length }));
   check(s1.cards === 7, 'Exactly 7 cards after rapid changes');
   check(s1.stats.texturesDisposed >= s0.stats.texturesDisposed && s1.stats.geometriesDisposed > s0.stats.geometriesDisposed, `Dispose counters: ${JSON.stringify(s1.stats)}`);
   check(s1.atlas <= 2, `Atlas textures did not grow: ${s1.atlas}`);
@@ -1011,12 +1011,12 @@ await test('210 photos (mixed portrait/landscape) without crash: upload, frames,
       const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.82));
       files.push(new File([blob], `stress_${String(i + 1).padStart(3, '0')}.jpg`, { type: 'image/jpeg' }));
     }
-    await window.__polaroidApp.controller.addPhotoFiles(files);
+    await window.__photoApp.controller.addPhotoFiles(files);
   });
   // 7 existing + 210 new = 217
   await waitFramesReady(217, 120000);
   const s = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     const meshPositions = [];
     for (let i = 0; i < c.scene.getCardCount(); i++) {
       const m = c.scene.getCardMesh(i);
@@ -1044,22 +1044,22 @@ await test('210 photos (mixed portrait/landscape) without crash: upload, frames,
   check(s.atlasInfo.includes('217 cards'), `Scene info: ${s.atlasInfo}`);
   check(s.listItems === 217 && s.selected === '217 / 400', 'List and counter');
   // Play for a moment with 217 cards and confirm playback advances.
-  await page.evaluate(() => { const c = window.__polaroidApp.controller; c.seek(0); c.play(); });
-  await page.waitForFunction(() => { const c = window.__polaroidApp.controller; return c.playing && c.time > 0.3; }, null, { timeout: 8000 });
-  const t = await state(() => ({ time: window.__polaroidApp.controller.time, playing: window.__polaroidApp.controller.playing }));
+  await page.evaluate(() => { const c = window.__photoApp.controller; c.seek(0); c.play(); });
+  await page.waitForFunction(() => { const c = window.__photoApp.controller; return c.playing && c.time > 0.3; }, null, { timeout: 8000 });
+  const t = await state(() => ({ time: window.__photoApp.controller.time, playing: window.__photoApp.controller.playing }));
   check(t.playing && t.time > 0.3, `Playback with 217 cards: ${JSON.stringify(t)}`);
-  await page.evaluate(() => window.__polaroidApp.controller.pause());
-  await page.evaluate(() => window.__polaroidApp.controller.seek(1.4));
+  await page.evaluate(() => window.__photoApp.controller.pause());
+  await page.evaluate(() => window.__photoApp.controller.seek(1.4));
   await page.waitForTimeout(400);
   await snap('09_217_photos.png');
 });
 await test('Reducing a large set: 217 → 5 photos, dispose and restart without errors', async () => {
-  await page.evaluate(() => window.__polaroidApp.controller.clearPhotos());
-  await page.waitForFunction(() => window.__polaroidApp.controller.photos.length === 0 && !window.__polaroidApp.controller.busyFrames, null, { timeout: 10000 });
+  await page.evaluate(() => window.__photoApp.controller.clearPhotos());
+  await page.waitForFunction(() => window.__photoApp.controller.photos.length === 0 && !window.__photoApp.controller.busyFrames, null, { timeout: 10000 });
   await page.setInputFiles('#file-input', fixtureFiles.slice(0, 5));
   await waitFramesReady(5);
   const s = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return { cards: c.scene.getCardCount(), atlas: c.scene.getAtlasTextureCount(), frames: c.frames.length, dispose: c.scene.getStats(), meshCount: c.scene.getMeshCount() };
   });
   check(s.cards === 5 && s.frames === 5 && s.atlas === 1, `After restart: ${JSON.stringify(s)}`);
@@ -1069,15 +1069,15 @@ await test('Reducing a large set: 217 → 5 photos, dispose and restart without 
 });
 
 await test('1 photo: single frame through to playback without errors', async () => {
-  await page.evaluate(() => window.__polaroidApp.controller.clearPhotos());
+  await page.evaluate(() => window.__photoApp.controller.clearPhotos());
   await page.waitForFunction(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return c.photos.length === 0 && !c.busyFrames && c.scene.getCardCount() === 0;
   }, null, { timeout: 10000 });
   await page.setInputFiles('#file-input', [fixtureFiles[1]]);
   await waitFramesReady(1);
   const s = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return {
       photos: c.photos.length,
       frames: c.frames.length,
@@ -1090,11 +1090,11 @@ await test('1 photo: single frame through to playback without errors', async () 
   });
   check(s.photos === 1 && s.frames === 1 && s.cards === 1 && s.meshes === 2 && s.atlas === 1, `1 photo: ${JSON.stringify(s)}`);
   check(s.aspect < 0.8 && near(s.period, 3.4, 1e-6), `1 photo frame/period: ${JSON.stringify(s)}`);
-  await page.evaluate(() => { const c = window.__polaroidApp.controller; c.seek(0); c.play(); });
-  await page.waitForFunction(() => { const c = window.__polaroidApp.controller; return c.playing && c.time > 0.2; }, null, { timeout: 6000 });
-  const t = await state(() => ({ playing: window.__polaroidApp.controller.playing, time: window.__polaroidApp.controller.time }));
+  await page.evaluate(() => { const c = window.__photoApp.controller; c.seek(0); c.play(); });
+  await page.waitForFunction(() => { const c = window.__photoApp.controller; return c.playing && c.time > 0.2; }, null, { timeout: 6000 });
+  const t = await state(() => ({ playing: window.__photoApp.controller.playing, time: window.__photoApp.controller.time }));
   check(t.playing && t.time > 0.2, `Playback with 1 photo: ${JSON.stringify(t)}`);
-  await page.evaluate(() => window.__polaroidApp.controller.pause());
+  await page.evaluate(() => window.__photoApp.controller.pause());
   await page.waitForTimeout(200);
   await snap('11_single_photo.png');
 });
@@ -1152,32 +1152,32 @@ await test('License & Credits: dialog, entries, license texts, meta and footer',
   check(notices.includes('three.js 0.188.0') && notices.includes('mediabunny 1.66.8') && notices.includes('Mozilla Public License 2.0'), 'Third-party notices in the build');
   check(info.externalLinks.includes('https://threejs.org/') && info.externalLinks.includes('https://mediabunny.dev/'), 'Project links present');
   // While the dialog is open the app shortcuts are inactive; Escape closes it.
-  const before = await state(() => ({ playing: window.__polaroidApp.controller.playing, loop: window.__polaroidApp.controller.loop }));
+  const before = await state(() => ({ playing: window.__photoApp.controller.playing, loop: window.__photoApp.controller.loop }));
   await page.keyboard.press('l');
-  const during = await state(() => ({ playing: window.__polaroidApp.controller.playing, loop: window.__polaroidApp.controller.loop }));
+  const during = await state(() => ({ playing: window.__photoApp.controller.playing, loop: window.__photoApp.controller.loop }));
   check(during.loop === before.loop && during.playing === before.playing, 'Shortcuts must not work in the license dialog');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.getElementById('license-dialog').open);
 });
 await test('Keyboard: Space activates a focused button (no play toggle)', async () => {
-  await page.evaluate(() => window.__polaroidApp.controller.pause());
+  await page.evaluate(() => window.__photoApp.controller.pause());
   const expandedBefore = await page.evaluate(() => document.getElementById('btn-panel').getAttribute('aria-expanded'));
   check(expandedBefore === 'true', 'Panel must be expanded');
   await page.focus('#btn-panel');
   await page.keyboard.press('Space');
   await page.waitForFunction(() => document.getElementById('app').classList.contains('panel-collapsed'));
-  const pressed = await state(() => ({ playing: window.__polaroidApp.controller.playing, expanded: document.getElementById('btn-panel').getAttribute('aria-expanded') }));
+  const pressed = await state(() => ({ playing: window.__photoApp.controller.playing, expanded: document.getElementById('btn-panel').getAttribute('aria-expanded') }));
   check(pressed.expanded === 'false', 'Space must activate the focused panel button');
   check(pressed.playing === false, 'Space on a button must not start playback');
   await page.keyboard.press('Space');
   await page.waitForFunction(() => document.getElementById('btn-panel').getAttribute('aria-expanded') === 'true');
-  check((await state(() => window.__polaroidApp.controller.playing)) === false, 'Still paused');
+  check((await state(() => window.__photoApp.controller.playing)) === false, 'Still paused');
   // Without a focused control (stage click) Space still toggles playback.
   await page.locator('#stage').click({ position: { x: 30, y: 80 } });
   await page.keyboard.press('Space');
-  await page.waitForFunction(() => window.__polaroidApp.controller.playing === true, null, { timeout: 4000 });
+  await page.waitForFunction(() => window.__photoApp.controller.playing === true, null, { timeout: 4000 });
   await page.keyboard.press('Space');
-  await page.waitForFunction(() => window.__polaroidApp.controller.playing === false, null, { timeout: 4000 });
+  await page.waitForFunction(() => window.__photoApp.controller.playing === false, null, { timeout: 4000 });
 });
 
 section('Phone, LAN & mobile');
@@ -1249,13 +1249,13 @@ mob.on('request', (r) => {
 const mobState = (fn, arg) => mob.evaluate(fn, arg);
 const mobSnap = (name) => mob.screenshot({ path: path.join(artifacts, name) });
 const mobWaitFrames = (n) => mob.waitForFunction((count) => {
-  const c = window.__polaroidApp?.controller;
+  const c = window.__photoApp?.controller;
   return c && c.photos.length === count && !c.busyFrames && c.frames.length === count && c.scene.getCardCount() === count;
 }, n, { timeout: 60000 });
 
 await test('Mobile: starts with collapsed panel, drawer with backdrop, no overflow, manifest & icons', async () => {
   await mob.goto(BASE, { waitUntil: 'load' });
-  await mob.waitForFunction(() => Boolean(window.__polaroidApp));
+  await mob.waitForFunction(() => Boolean(window.__photoApp));
   await mob.waitForFunction(() => document.getElementById('panel').getBoundingClientRect().width < 2, null, { timeout: 3000 });
   const start = await mobState(() => ({
     collapsed: document.getElementById('app').classList.contains('panel-collapsed'),
@@ -1369,33 +1369,33 @@ await test('Mobile: photos, transport by touch, sorting, frame switch and export
   check(after.transportW <= after.innerW - 10, `Transport fits: ${after.transportW} <= ${after.innerW}`);
   check(after.info.includes('3 cards'), `Scene info: ${after.info}`);
   await mob.tap('#btn-play');
-  await mob.waitForFunction(() => { const c = window.__polaroidApp.controller; return c.playing && c.time > 0.15; }, null, { timeout: 5000 });
+  await mob.waitForFunction(() => { const c = window.__photoApp.controller; return c.playing && c.time > 0.15; }, null, { timeout: 5000 });
   await mob.tap('#btn-play');
-  check((await mobState(() => window.__polaroidApp.controller.playing)) === false, 'Pause by touch');
+  check((await mobState(() => window.__photoApp.controller.playing)) === false, 'Pause by touch');
   // Open drawer and reorder with the touch buttons (drag & drop is mouse-only).
   await mob.tap('#btn-panel');
   await mob.waitForFunction(() => !document.getElementById('app').classList.contains('panel-collapsed') && document.getElementById('panel').getBoundingClientRect().width > 280);
-  const beforeNames = await mobState(() => window.__polaroidApp.controller.photos.map((p) => p.name));
+  const beforeNames = await mobState(() => window.__photoApp.controller.photos.map((p) => p.name));
   await mob.locator('#photo-list .photo-item').nth(1).locator('[data-move="-1"]').tap();
-  await mob.waitForFunction(() => window.__polaroidApp.controller.photos[0].name === 'photo_portrait_02.jpg', null, { timeout: 5000 });
+  await mob.waitForFunction(() => window.__photoApp.controller.photos[0].name === 'photo_portrait_02.jpg', null, { timeout: 5000 });
   await mobWaitFrames(3);
-  const movedNames = await mobState(() => window.__polaroidApp.controller.photos.map((p) => p.name));
+  const movedNames = await mobState(() => window.__photoApp.controller.photos.map((p) => p.name));
   check(movedNames[0] === 'photo_portrait_02.jpg' && movedNames[1] === beforeNames[0] && movedNames[2] === beforeNames[2], `Order: ${movedNames}`);
   // Frame on/off via the switch (labelled checkbox) with touch.
   const frameLabel = mob.locator('label.check', { hasText: 'Frames on' });
   await frameLabel.tap();
-  await mob.waitForFunction(() => window.__polaroidApp.controller.settings.frame.enabled === false, null, { timeout: 5000 });
+  await mob.waitForFunction(() => window.__photoApp.controller.settings.frame.enabled === false, null, { timeout: 5000 });
   await frameLabel.tap();
-  await mob.waitForFunction(() => window.__polaroidApp.controller.settings.frame.enabled === true, null, { timeout: 5000 });
+  await mob.waitForFunction(() => window.__photoApp.controller.settings.frame.enabled === true, null, { timeout: 5000 });
   await mobWaitFrames(3);
   // Short alpha export in portrait layout.
   await mobState(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     c.setSetting('camera.duration', 1);
     c.setSetting('export.resolution', 'hd');
     c.setSetting('export.fps', 24);
   });
-  await mob.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.profile.id === 'webm-vp9' && p.transparent === true && p.frames === 24; }, null, { timeout: 30000 });
+  await mob.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.profile.id === 'webm-vp9' && p.transparent === true && p.frames === 24; }, null, { timeout: 30000 });
   await mob.tap('#panel-backdrop', { position: { x: 10, y: 300 } });
   await mob.waitForFunction(() => document.getElementById('app').classList.contains('panel-collapsed'));
   await mob.tap('#btn-export-top');
@@ -1424,7 +1424,7 @@ await test('Mobile: photos, transport by touch, sorting, frame switch and export
   const out = path.join(artifacts, 'mobile_hd_720p_vp9_alpha.webm');
   await dl.saveAs(out);
   check(dl.suggestedFilename() === 'web-snap-animator_1280x720_24fps_webm-vp9_alpha.webm', `File name: ${dl.suggestedFilename()}`);
-  await mob.waitForFunction(() => !window.__polaroidApp.controller.exporting, null, { timeout: 60000 });
+  await mob.waitForFunction(() => !window.__photoApp.controller.exporting, null, { timeout: 60000 });
   if (HAS_FFMPEG) {
     const v = ffprobe(out).streams.find((s) => s.codec_type === 'video');
     check(v.codec_name === 'vp9' && v.width === 1280 && v.height === 720 && Number(v.nb_read_frames) === 24 && v.tags?.alpha_mode === '1', `Mobile export: ${JSON.stringify({ codec: v.codec_name, w: v.width, h: v.height, frames: v.nb_read_frames, tags: v.tags })}`);
@@ -1437,16 +1437,16 @@ await test('Mobile: photos, transport by touch, sorting, frame switch and export
 
 section('Long export, file size & tab hint');
 await test('Export 7: long export – estimated file size, live panel summary, hidden tab (WebCodecs keeps running)', async () => {
-  await state(() => window.__polaroidApp.controller.clearPhotos());
+  await state(() => window.__photoApp.controller.clearPhotos());
   await page.setInputFiles('#file-input', ['photo_landscape_01.jpg', 'photo_portrait_02.jpg', 'photo_landscape_07.jpg'].map((f) => path.join(fixtures, f)));
   await waitFramesReady(3);
   await setSetting('camera.duration', 4);
   await setExport('hd', 30, 'auto', 'auto');
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.profile.id === 'webm-vp9' && p.transparent === true && p.frames === 120; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.profile.id === 'webm-vp9' && p.transparent === true && p.frames === 120; }, null, { timeout: 30000 });
   await openDialog();
   // Estimated size before the export starts: in the dialog plan and in the panel summary.
   const before = await state(() => {
-    const p = window.__polaroidApp.controller.getPlan();
+    const p = window.__photoApp.controller.getPlan();
     return {
       bitrate: p.bitrate,
       estimatedBytes: p.estimatedBytes,
@@ -1462,7 +1462,7 @@ await test('Export 7: long export – estimated file size, live panel summary, h
 
   const downloadPromise = page.waitForEvent('download', { timeout: 180000 });
   await page.click('#btn-export-start');
-  await page.waitForFunction(() => window.__polaroidApp.controller.exporting === true && document.getElementById('export-progress-block').hidden === false);
+  await page.waitForFunction(() => window.__photoApp.controller.exporting === true && document.getElementById('export-progress-block').hidden === false);
   // Emulate a hidden tab while the WebCodecs export runs.
   await state(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
@@ -1470,7 +1470,7 @@ await test('Export 7: long export – estimated file size, live panel summary, h
   });
   await page.waitForFunction(() => document.getElementById('export-tab-hint')?.hidden === false);
   const mid = await state(() => ({
-    exporting: window.__polaroidApp.controller.exporting,
+    exporting: window.__photoApp.controller.exporting,
     hint: document.getElementById('export-tab-hint').textContent,
     hintWarn: document.getElementById('export-tab-hint').classList.contains('is-warn'),
     hintVisible: document.getElementById('export-tab-hint').hidden === false && document.getElementById('export-tab-hint').getBoundingClientRect().height > 10,
@@ -1492,7 +1492,7 @@ await test('Export 7: long export – estimated file size, live panel summary, h
   const file = path.join(artifacts, 'long_hd_720p_vp9_alpha.webm');
   await download.saveAs(file);
   check(download.suggestedFilename() === 'web-snap-animator_1280x720_30fps_webm-vp9_alpha.webm', `File name: ${download.suggestedFilename()}`);
-  await page.waitForFunction(() => window.__polaroidApp.controller.exporting === false, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__photoApp.controller.exporting === false, null, { timeout: 120000 });
   // Restore visibility: hint disappears, panel shows the finished export.
   await state(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
@@ -1505,7 +1505,7 @@ await test('Export 7: long export – estimated file size, live panel summary, h
     startDisabled: document.getElementById('btn-export-start').disabled,
     panelExportDisabled: [...document.querySelectorAll('#export-controls-panel [data-setting^="export."]')].some((el) => el.disabled),
     tabHint: document.getElementById('export-tab-hint').textContent,
-    size: window.__polaroidApp.controller.lastExport?.sizeBytes ?? 0,
+    size: window.__photoApp.controller.lastExport?.sizeBytes ?? 0,
   }));
   check(done.result.includes('Done:') && /MB/.test(done.result), `Result: ${done.result}`);
   check(done.quick.startsWith('Last export: web-snap-animator_1280x720_30fps_webm-vp9_alpha.webm') && /MB/.test(done.quick), `Panel after export: ${done.quick}`);
@@ -1516,7 +1516,7 @@ await test('Export 7: long export – estimated file size, live panel summary, h
   }
   // A changed plan replaces the result note in the panel; the dialog resets to the plan.
   await setSetting('camera.duration', 2);
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.frames === 60 && document.getElementById('export-quick-panel').textContent === p.quickSummary; }, null, { timeout: 10000 });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.frames === 60 && document.getElementById('export-quick-panel').textContent === p.quickSummary; }, null, { timeout: 10000 });
   const afterChange = await state(() => ({ quick: document.getElementById('export-quick-panel').textContent }));
   check(afterChange.quick.includes('60 frames') && afterChange.quick.includes('≈'), `Panel follows the new plan: ${afterChange.quick}`);
   await closeDialog();
@@ -1525,13 +1525,13 @@ await test('Export 7: long export – estimated file size, live panel summary, h
 await test('Export 8: hidden tab with MediaRecorder – clear warning', async () => {
   await setSetting('camera.duration', 2);
   await setExport('hd', 24, 'mediarecorder', 'auto');
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.profile.id === 'mediarecorder' && p.frames === 48; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.profile.id === 'mediarecorder' && p.frames === 48; }, null, { timeout: 30000 });
   await openDialog();
   const before = await state(() => ({ hintHidden: document.getElementById('export-tab-hint').hidden, quick: document.getElementById('export-quick-panel').textContent }));
   check(before.hintHidden === true, 'No tab hint without a running export');
   check(before.quick.includes('MediaRecorder') && before.quick.includes('≈'), `Panel summary MediaRecorder: ${before.quick}`);
   await page.click('#btn-export-start');
-  await page.waitForFunction(() => window.__polaroidApp.controller.exporting === true && document.getElementById('export-progress-block').hidden === false);
+  await page.waitForFunction(() => window.__photoApp.controller.exporting === true && document.getElementById('export-progress-block').hidden === false);
   await state(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -1551,7 +1551,7 @@ await test('Export 8: hidden tab with MediaRecorder – clear warning', async ()
   });
   await page.waitForFunction(() => document.getElementById('export-tab-hint')?.hidden === true);
   await page.click('#btn-export-cancel');
-  await page.waitForFunction(() => window.__polaroidApp.controller.exporting === false, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.__photoApp.controller.exporting === false, null, { timeout: 30000 });
   const after = await state(() => ({ hintHidden: document.getElementById('export-tab-hint').hidden, result: document.getElementById('export-result').textContent }));
   check(after.hintHidden && after.result.includes('cancelled'), `After cancel: ${JSON.stringify(after)}`);
   await closeDialog();
@@ -1561,15 +1561,15 @@ await test('Export 8: hidden tab with MediaRecorder – clear warning', async ()
 
 section('Speed, background & parallax');
 await test('Speed: tempo factor shortens flight time, plan and timeline; loop stays seamless', async () => {
-  await state(() => window.__polaroidApp.controller.clearPhotos());
+  await state(() => window.__photoApp.controller.clearPhotos());
   await page.setInputFiles('#file-input', ['photo_landscape_01.jpg', 'photo_portrait_02.jpg', 'photo_landscape_07.jpg'].map((f) => path.join(fixtures, f)));
   await waitFramesReady(3);
   await setSetting('camera.duration', 14);
   await setSetting('camera.speed', 2);
   await setExport('hd', 30, 'auto', 'auto');
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.duration === 7 && p.frames === 210; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.duration === 7 && p.frames === 210; }, null, { timeout: 30000 });
   const fast = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     const P = c.layout.period;
     return {
       speed: c.settings.camera.speed,
@@ -1591,7 +1591,7 @@ await test('Speed: tempo factor shortens flight time, plan and timeline; loop st
   check(fast.info.includes('over 7.0 s') && fast.info.includes('speed 2.00×'), `Info line: ${fast.info}`);
   // Slider path: half speed doubles the video length.
   await page.locator('#panel [data-setting="camera.speed"]').fill('0.5');
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.duration === 28 && p.frames === 840; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.duration === 28 && p.frames === 840; }, null, { timeout: 30000 });
   const slow = await state(() => ({
     slider: document.querySelector('#panel [data-setting="camera.speed"]').value,
     out: document.querySelector('#panel [data-output="camera.speed"]').textContent,
@@ -1602,8 +1602,8 @@ await test('Speed: tempo factor shortens flight time, plan and timeline; loop st
   check(slow.slider === '0.5' && slow.out === '0.50×' && slow.timelineMax === '28' && slow.label.includes('/ 0:28'), `Half speed: ${JSON.stringify(slow)}`);
   check(slow.info.includes('over 28.0 s') && slow.info.includes('speed 0.50×'), `Info line half speed: ${slow.info}`);
   // Back to normal for the following tests.
-  await state(() => { const c = window.__polaroidApp.controller; c.setSetting('camera.speed', 1); c.setSetting('camera.duration', 6); });
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.duration === 6 && p.frames === 180; }, null, { timeout: 30000 });
+  await state(() => { const c = window.__photoApp.controller; c.setSetting('camera.speed', 1); c.setSetting('camera.duration', 6); });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.duration === 6 && p.frames === 180; }, null, { timeout: 30000 });
 });
 
 await test('Background image is upright (top = top)', async () => {
@@ -1612,9 +1612,9 @@ await test('Background image is upright (top = top)', async () => {
   const gen = run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=320x180', '-f', 'lavfi', '-i', 'color=c=blue:s=320x180', '-filter_complex', 'vstack=inputs=2', '-frames:v', '1', bgPath]);
   check(gen.status === 0, `Test image: ${gen.stderr}`);
   await page.setInputFiles('#bg-input', bgPath);
-  await page.waitForFunction(() => window.__polaroidApp.controller.backgroundBitmap !== null, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__photoApp.controller.backgroundBitmap !== null, null, { timeout: 10000 });
   const px = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     c.scene.renderAt(0, null);
     const gl = c.scene.canvas;
     const c2 = document.createElement('canvas');
@@ -1629,16 +1629,16 @@ await test('Background image is upright (top = top)', async () => {
   check(px.top[0] > 180 && px.top[2] < 70, `Top must be red (test image top red): ${JSON.stringify(px)}`);
   check(px.bottom[2] > 180 && px.bottom[0] < 70, `Bottom must be blue (test image bottom blue): ${JSON.stringify(px)}`);
   await page.locator('#btn-bg-clear').click();
-  await page.waitForFunction(() => window.__polaroidApp.controller.backgroundBitmap === null, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__photoApp.controller.backgroundBitmap === null, null, { timeout: 5000 });
 });
 
 await test('Parallax shifts the background visibly against the camera movement', async () => {
   await page.setInputFiles('#bg-input', path.join(fixtures, 'bg_sky.jpg'));
-  await page.waitForFunction(() => window.__polaroidApp.controller.backgroundBitmap !== null, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__photoApp.controller.backgroundBitmap !== null, null, { timeout: 10000 });
   await setSetting('camera.sway', 0.6);
   await setSetting('backdrop.parallax', 0.5);
   const m = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     const D = c.settings.camera.duration;
     let tX = 0, xBest = 0, tY = 0, yBest = 0;
     for (let t = 0; t < D; t += 0.25) {
@@ -1669,9 +1669,9 @@ await test('Parallax shifts the background visibly against the camera movement',
   check(Math.abs(m.x.par05.fracX) > 0.02 && Math.abs(m.x.par1.fracX) > Math.abs(m.x.par05.fracX) + 0.02, `Parallax scales with the slider: ${JSON.stringify([m.x.par0.fracX, m.x.par05.fracX, m.x.par1.fracX])}`);
   check(Math.abs(m.y.par0.meshY) < 1e-9 && Math.abs(m.y.par1.fracY) > 0.03 && Math.abs(m.y.par1.fracY) <= 0.097 && m.y.par1.meshY * m.y.par1.camY < 0, `Vertical shift: ${JSON.stringify({ camY: m.y.par1.camY, fracY: m.y.par1.fracY })}`);
   check(m.x.par1.scaleX > m.x.par0.scaleX, 'Edge margin grows with the parallax value');
-  await state(() => window.__polaroidApp.controller.setSetting('backdrop.parallax', 0.5));
+  await state(() => window.__photoApp.controller.setSetting('backdrop.parallax', 0.5));
   await page.locator('#btn-bg-clear').click();
-  await page.waitForFunction(() => window.__polaroidApp.controller.backgroundBitmap === null, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__photoApp.controller.backgroundBitmap === null, null, { timeout: 5000 });
 });
 
 section('Reset');
@@ -1687,14 +1687,14 @@ const RESET_DEFAULTS = {
 
 await test('Reset settings restores all defaults; photos and the background image stay', async () => {
   // Make sure there are photos and a background image (content must survive the reset).
-  const count = await state(() => window.__polaroidApp.controller.photos.length);
+  const count = await state(() => window.__photoApp.controller.photos.length);
   if (count !== 3) {
-    await state(() => window.__polaroidApp.controller.clearPhotos());
+    await state(() => window.__photoApp.controller.clearPhotos());
     await page.setInputFiles('#file-input', ['photo_landscape_01.jpg', 'photo_portrait_02.jpg', 'photo_landscape_07.jpg'].map((f) => path.join(fixtures, f)));
     await waitFramesReady(3);
   }
   await page.setInputFiles('#bg-input', path.join(fixtures, 'bg_sky.jpg'));
-  await page.waitForFunction(() => window.__polaroidApp.controller.backgroundBitmap !== null, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__photoApp.controller.backgroundBitmap !== null, null, { timeout: 10000 });
 
   const changed = [
     ['camera.duration', 20], ['camera.speed', 5], ['camera.fov', 70], ['camera.sway', 0], ['camera.roll', 9],
@@ -1708,7 +1708,7 @@ await test('Reset settings restores all defaults; photos and the background imag
   ];
   for (const [p, v] of changed) await setSetting(p, v);
   await page.waitForFunction(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     const p = c.getPlan();
     return p !== null && p.width === 2160 && p.height === 3840 && p.fps === 60 && !c.busyFrames && c.settings.frame.border === 2;
   }, null, { timeout: 30000 });
@@ -1716,20 +1716,20 @@ await test('Reset settings restores all defaults; photos and the background imag
   for (const [p, v] of changed) {
     const now = await page.evaluate((pathName) => {
       const [g, k] = pathName.split('.');
-      return window.__polaroidApp.controller.settings[g][k];
+      return window.__photoApp.controller.settings[g][k];
     }, p);
     check(now === v, `setting ${p} = ${String(now)} (expected ${String(v)})`);
   }
 
   await page.locator('#btn-reset-settings').click();
   await page.waitForFunction((defs) => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     const p = c.getPlan();
     return JSON.stringify(c.settings) === JSON.stringify(defs) && p !== null && p.width === 1920 && p.height === 1080 && p.fps === 30 && p.frames === 420 && !c.busyFrames;
   }, RESET_DEFAULTS, { timeout: 30000 });
 
   const r = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     const val = (pathName) => {
       const el = document.querySelector(`#panel [data-setting="${pathName}"]`);
       return el ? (el.type === 'checkbox' ? String(el.checked) : el.value) : null;
@@ -1773,12 +1773,12 @@ await test('Reset settings restores all defaults; photos and the background imag
 
   // Clean up for the following tests.
   await page.locator('#btn-bg-clear').click();
-  await page.waitForFunction(() => window.__polaroidApp.controller.backgroundBitmap === null, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__photoApp.controller.backgroundBitmap === null, null, { timeout: 5000 });
 });
 
 section('Motion modes');
 await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris and drift move cards or camera, loop seamlessly and render non-empty frames', async () => {
-  await state(() => window.__polaroidApp.controller.clearPhotos());
+  await state(() => window.__photoApp.controller.clearPhotos());
   await page.setInputFiles('#file-input', ['photo_landscape_01.jpg', 'photo_portrait_02.jpg', 'photo_landscape_07.jpg'].map((f) => path.join(fixtures, f)));
   await waitFramesReady(3);
   await setSetting('camera.duration', 8);
@@ -1800,9 +1800,9 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
   };
   for (const mode of ['rain', 'pile', 'orbit', 'carousel', 'bloom', 'wave', 'warp', 'flipbook', 'vortex', 'ferris', 'drift']) {
     await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
-    await page.waitForFunction((m) => { const c = window.__polaroidApp.controller; return c.layout.mode === m && c.layout.cards.length === 3; }, mode, { timeout: 10000 });
+    await page.waitForFunction((m) => { const c = window.__photoApp.controller; return c.layout.mode === m && c.layout.cards.length === 3; }, mode, { timeout: 10000 });
     const r = await state((m) => {
-      const c = window.__polaroidApp.controller;
+      const c = window.__photoApp.controller;
       const cam = c.scene.camera;
       const D = c.settings.camera.duration;
       const sample = (t) => {
@@ -1929,7 +1929,7 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
   }
   // Tunnel uses every slider: all layout and camera fields are visible again.
   await page.locator('#panel [data-setting="layout.mode"]').selectOption('tunnel');
-  await page.waitForFunction(() => { const c = window.__polaroidApp.controller; return c.layout.mode === 'tunnel' && c.layout.cards.length === 3; }, null, { timeout: 10000 });
+  await page.waitForFunction(() => { const c = window.__photoApp.controller; return c.layout.mode === 'tunnel' && c.layout.cards.length === 3; }, null, { timeout: 10000 });
   const tunnelSliders = await state(() => ({
     hidden: [...document.querySelectorAll('#panel .field[hidden], #panel .check[hidden]')].map((el) => el.querySelector('[data-setting]')?.dataset.setting).filter(Boolean),
     shown: [...document.querySelectorAll('#panel [data-setting^="layout."], #panel [data-setting^="camera."]')].filter((el) => el.closest('.field, .check')?.hidden === false).length,
@@ -1943,9 +1943,9 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
   await setSetting('camera.fadeStrength', 0.15);
   for (const mode of ['rain', 'orbit', 'pile', 'carousel', 'bloom', 'wave', 'warp', 'flipbook', 'vortex', 'ferris', 'drift']) {
     await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
-    await page.waitForFunction((m) => window.__polaroidApp.controller.layout.mode === m, mode, { timeout: 10000 });
+    await page.waitForFunction((m) => window.__photoApp.controller.layout.mode === m, mode, { timeout: 10000 });
     const o = await state((m) => {
-      const c = window.__polaroidApp.controller;
+      const c = window.__photoApp.controller;
       const D = c.settings.camera.duration;
       const n = c.layout.cards.length;
       const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -1992,14 +1992,14 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
   // One photo, default hidden back: the front-facing modes must still show the card
   // at every time of the loop (no empty frames). Rain, pile, warp and vortex fade or
   // leave the frame on purpose and are not part of this check.
-  await state(() => window.__polaroidApp.controller.clearPhotos());
+  await state(() => window.__photoApp.controller.clearPhotos());
   await page.setInputFiles('#file-input', path.join(fixtures, 'photo_landscape_01.jpg'));
   await waitFramesReady(1);
   for (const mode of ['orbit', 'carousel', 'bloom', 'flipbook', 'ferris', 'drift', 'wave']) {
     await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
-    await page.waitForFunction((m) => { const c = window.__polaroidApp.controller; return c.layout.mode === m && c.layout.cards.length === 1; }, mode, { timeout: 10000 });
+    await page.waitForFunction((m) => { const c = window.__photoApp.controller; return c.layout.mode === m && c.layout.cards.length === 1; }, mode, { timeout: 10000 });
     const one = await state((m) => {
-      const c = window.__polaroidApp.controller;
+      const c = window.__photoApp.controller;
       const D = c.settings.camera.duration;
       const gl = c.scene.canvas;
       const c2 = document.createElement('canvas');
@@ -2023,7 +2023,7 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
 
   // Framing follows the video aspect: in portrait and square every card centre of the
   // fitted modes stays inside the frame and the frame is not empty.
-  await state(() => window.__polaroidApp.controller.clearPhotos());
+  await state(() => window.__photoApp.controller.clearPhotos());
   await page.setInputFiles('#file-input', ['photo_landscape_01.jpg', 'photo_portrait_02.jpg', 'photo_landscape_07.jpg'].map((f) => path.join(fixtures, f)));
   await waitFramesReady(3);
   for (const [aspect, ratio] of [['portrait', 9 / 16], ['square', 1]]) {
@@ -2031,11 +2031,11 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
     for (const mode of ['wave', 'ferris', 'drift', 'carousel', 'orbit', 'vortex', 'bloom', 'flipbook']) {
       await page.locator('#panel [data-setting="layout.mode"]').selectOption(mode);
       await page.waitForFunction(([m, r]) => {
-        const c = window.__polaroidApp.controller;
+        const c = window.__photoApp.controller;
         return c.layout.mode === m && c.layout.cards.length === 3 && Math.abs(c.scene.camera.aspect - r) < 0.01;
       }, [mode, ratio], { timeout: 10000 });
       const f = await state((m) => {
-        const c = window.__polaroidApp.controller;
+        const c = window.__photoApp.controller;
         const cam = c.scene.camera;
         const D = c.settings.camera.duration;
         const gl = c.scene.canvas;
@@ -2071,17 +2071,17 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
     }
   }
   await setSetting('export.aspect', 'landscape');
-  await page.waitForFunction(() => { const c = window.__polaroidApp.controller; return Math.abs(c.scene.camera.aspect - 16 / 9) < 0.01; }, null, { timeout: 10000 });
+  await page.waitForFunction(() => { const c = window.__photoApp.controller; return Math.abs(c.scene.camera.aspect - 16 / 9) < 0.01; }, null, { timeout: 10000 });
 
   // The FOV slider is a visible zoom in the motion modes: with the same layout,
   // tele enlarges the projected card positions and wide angle shrinks them.
   await page.locator('#panel [data-setting="layout.mode"]').selectOption('wave');
   await page.waitForFunction(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     return c.layout.mode === 'wave' && c.layout.cards.length === 3 && Math.abs(c.scene.camera.aspect - 16 / 9) < 0.01;
   }, null, { timeout: 10000 });
   const zoom = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     const cam = c.scene.camera;
     const D = c.settings.camera.duration;
     const span = () => {
@@ -2113,22 +2113,22 @@ await test('Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbo
   // Back to the default mode and state for the final test.
   await page.locator('#panel [data-setting="layout.mode"]').selectOption('tunnel');
   await setSetting('camera.duration', 14);
-  await state(() => window.__polaroidApp.controller.clearPhotos());
-  await page.waitForFunction(() => window.__polaroidApp.controller.layout.mode === 'tunnel' && window.__polaroidApp.controller.photos.length === 0, null, { timeout: 10000 });
+  await state(() => window.__photoApp.controller.clearPhotos());
+  await page.waitForFunction(() => window.__photoApp.controller.layout.mode === 'tunnel' && window.__photoApp.controller.photos.length === 0, null, { timeout: 10000 });
 });
 
 section('Card backs & video format');
 await test('Card backs (white, same photo, another photo) show when a card turns away; portrait/square format changes preview, plan and export', async () => {
-  await state(() => window.__polaroidApp.controller.clearPhotos());
+  await state(() => window.__photoApp.controller.clearPhotos());
   await page.setInputFiles('#file-input', ['photo_landscape_01.jpg', 'photo_portrait_02.jpg', 'photo_landscape_07.jpg'].map((f) => path.join(fixtures, f)));
   await waitFramesReady(3);
   await setSetting('camera.duration', 8);
   await page.locator('#panel [data-setting="layout.mode"]').selectOption('orbit');
-  await page.waitForFunction(() => window.__polaroidApp.controller.layout.mode === 'orbit' && window.__polaroidApp.controller.layout.cards.length === 3, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__photoApp.controller.layout.mode === 'orbit' && window.__photoApp.controller.layout.cards.length === 3, null, { timeout: 10000 });
 
   // Probe: put card 0 alone at the origin, look at it from the front and from behind, read the centre pixel.
   const probe = (back) => state((b) => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     c.scene.renderAt(0, null);
     const sc = c.scene;
     const m = sc.getCardMesh(0);
@@ -2183,7 +2183,7 @@ await test('Card backs (white, same photo, another photo) show when a card turns
   const uvDiff = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
   for (const back of ['hidden', 'white', 'same', 'other']) {
     await setSetting('frame.back', back);
-    await page.waitForFunction((b) => { const c = window.__polaroidApp.controller; return !c.busyFrames && c.settings.frame.back === b; }, back, { timeout: 20000 });
+    await page.waitForFunction((b) => { const c = window.__photoApp.controller; return !c.busyFrames && c.settings.frame.back === b; }, back, { timeout: 20000 });
     await page.waitForTimeout(120);
     const p = await probe(back);
     check(p.front[3] > 200, `${back}: front face is drawn (${p.front})`);
@@ -2198,7 +2198,7 @@ await test('Card backs (white, same photo, another photo) show when a card turns
     }
   }
   await page.locator('#panel [data-setting="frame.back"]').selectOption('hidden');
-  await page.waitForFunction(() => window.__polaroidApp.controller.settings.frame.back === 'hidden' && !window.__polaroidApp.controller.busyFrames, null, { timeout: 20000 });
+  await page.waitForFunction(() => window.__photoApp.controller.settings.frame.back === 'hidden' && !window.__photoApp.controller.busyFrames, null, { timeout: 20000 });
 
   // Video format: landscape 16:9, portrait 9:16, square 1:1 change the plan and the preview box.
   const formats = [
@@ -2209,13 +2209,13 @@ await test('Card backs (white, same photo, another photo) show when a card turns
   for (const [aspect, ratio, w, h] of formats) {
     await setSetting('export.aspect', aspect);
     await page.waitForFunction(([a, ew, eh]) => {
-      const c = window.__polaroidApp.controller;
+      const c = window.__photoApp.controller;
       const p = c.getPlan();
       return c.settings.export.aspect === a && p !== null && p.width === ew && p.height === eh;
     }, [aspect, w, h], { timeout: 30000 });
     await page.waitForTimeout(150);
     const f = await state(() => {
-      const c = window.__polaroidApp.controller;
+      const c = window.__photoApp.controller;
       const st = document.getElementById('stage');
       return {
         canvas: [c.scene.canvas.width, c.scene.canvas.height],
@@ -2231,13 +2231,13 @@ await test('Card backs (white, same photo, another photo) show when a card turns
 
   // Real short portrait export (HD 720×1280) to prove the video uses the format.
   await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     c.setSetting('camera.duration', 1);
     c.setSetting('export.resolution', 'hd');
     c.setSetting('export.fps', 24);
     c.setSetting('export.aspect', 'portrait');
   });
-  await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.width === 720 && p.height === 1280 && p.frames === 24 && p.profile.id === 'webm-vp9' && p.transparent === true; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const p = window.__photoApp.controller.getPlan(); return p && p.width === 720 && p.height === 1280 && p.frames === 24 && p.profile.id === 'webm-vp9' && p.transparent === true; }, null, { timeout: 30000 });
   await openDialog();
   const { file, suggested } = await runExport('portrait_hd_720x1280_vp9_alpha.webm', { verifyProgress: true });
   check(suggested === 'web-snap-animator_720x1280_24fps_webm-vp9_alpha.webm', `Portrait file name: ${suggested}`);
@@ -2246,7 +2246,7 @@ await test('Card backs (white, same photo, another photo) show when a card turns
     check(v.codec_name === 'vp9' && v.width === 720 && v.height === 1280 && Number(v.nb_read_frames) === 24 && v.tags?.alpha_mode === '1', `Portrait export: ${JSON.stringify({ codec: v.codec_name, w: v.width, h: v.height, frames: v.nb_read_frames, tags: v.tags })}`);
   }
   const restored = await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     const st = document.getElementById('stage');
     return { aspect: c.settings.export.aspect, canvas: [c.scene.canvas.width, c.scene.canvas.height], stage: [st.clientWidth, st.clientHeight] };
   });
@@ -2254,16 +2254,16 @@ await test('Card backs (white, same photo, another photo) show when a card turns
 
   // Back to defaults for the final test.
   await state(() => {
-    const c = window.__polaroidApp.controller;
+    const c = window.__photoApp.controller;
     c.setSetting('camera.duration', 14);
     c.setSetting('export.resolution', 'fhd');
     c.setSetting('export.fps', 30);
     c.setSetting('export.aspect', 'landscape');
     c.setSetting('layout.mode', 'tunnel');
   });
-  await page.waitForFunction(() => { const c = window.__polaroidApp.controller; const p = c.getPlan(); return p && p.width === 1920 && p.height === 1080 && c.layout.mode === 'tunnel'; }, null, { timeout: 30000 });
-  await state(() => window.__polaroidApp.controller.clearPhotos());
-  await page.waitForFunction(() => window.__polaroidApp.controller.photos.length === 0, null, { timeout: 10000 });
+  await page.waitForFunction(() => { const c = window.__photoApp.controller; const p = c.getPlan(); return p && p.width === 1920 && p.height === 1080 && c.layout.mode === 'tunnel'; }, null, { timeout: 30000 });
+  await state(() => window.__photoApp.controller.clearPhotos());
+  await page.waitForFunction(() => window.__photoApp.controller.photos.length === 0, null, { timeout: 10000 });
 });
 
 section('Final');

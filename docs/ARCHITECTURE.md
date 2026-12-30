@@ -1,10 +1,10 @@
 # Architecture & technical reference
 
-This page describes how Web Snap Animator v0.21.0 is built: modules, data flow, responsibilities, algorithms, memory management and the places where you would extend it.
+This page describes how Web Snap Animator v0.22.0 is built: modules, data flow, responsibilities, algorithms, memory management and the places where you would extend it.
 
 ## 1. Overview
 
-The app is a pure browser application without a backend. The whole flow – reading files, drawing polaroid frames, building the 3D scene, computing the camera flight, rendering the preview, producing the video and downloading it – happens in the browser tab.
+The app is a pure browser application without a backend. The whole flow – reading files, drawing photo frames, building the 3D scene, computing the camera flight, rendering the preview, producing the video and downloading it – happens in the browser tab.
 
 ```
  Photos (File[]) ─► decodeImage (ImageBitmap)
@@ -41,14 +41,14 @@ Basic rules:
 
 | Module | Lines (approx.) | Task |
 | --- | --- | --- |
-| `src/main.ts` | 54 | Entry: creates controller and UI, fits the preview box (`#stage`) into the stage area (`#stage-area`) with the chosen video aspect and keeps `ResizeObserver` and the renderer in sync, a single `requestAnimationFrame` loop calls `controller.tick(dt)`. Exposes `window.__polaroidApp = { controller, ui }` for tests/diagnostics. |
+| `src/main.ts` | 54 | Entry: creates controller and UI, fits the preview box (`#stage`) into the stage area (`#stage-area`) with the chosen video aspect and keeps `ResizeObserver` and the renderer in sync, a single `requestAnimationFrame` loop calls `controller.tick(dt)`. Exposes `window.__photoApp = { controller, ui }` for tests/diagnostics. |
 | `src/app.ts` | 642 | `AppController`: settings, photo list (add, remove, move, shuffle, reverse, clear), background image, layout and frame pipeline (cache, token, yields), playback, capability check, export lifecycle, `resetSettings()` (reset all settings to defaults, photos and background stay). Defines `AppView` and `ChangeScope`. |
 | `src/types.ts` | 214 | Data types and default values of all setting groups (`frame`, `layout`, `camera` incl. `speed`, `backdrop`, `render`, `export`), `DEFAULT_SETTINGS`, `RESOLUTIONS`, `MAX_PHOTOS = 400`, `flightDuration()` (duration ÷ speed), `travelSpeed()`. |
 | `src/ui/ui.ts` | 834 | `AppUi implements AppView`: bindings of the form elements via `data-setting`, photo list with drag sorting, transport, export dialog, codec list, progress, toasts, keyboard; responsive panel (`setPanelCollapsed`, `setupResponsivePanel`: drawer with backdrop below 920 px); reset button `#btn-reset-settings` (disabled during an export); `syncModeSliders()` hides layout and camera sliders that have no effect in the selected mode. |
 | `src/ui/licenseDialog.ts` | 152 | Builds and opens the “License & Credits” dialog from `src/licensing.ts`. |
 | `src/licensing.ts` | 132 | License data: app license and list of all software entries (runtime and development). |
-| `src/polaroid/frameGenerator.ts` | 272 | Draws polaroid frames or borderless cards onto a canvas, creates thumbnails, computes texture edge length and cache keys. |
-| `src/polaroid/atlas.ts` | 137 | Shelf packer: distributes generated cards onto as few texture pages as possible (≤ 4096 px) and returns UV rectangles. |
+| `src/photo/frameGenerator.ts` | 272 | Draws photo frames or borderless cards onto a canvas, creates thumbnails, computes texture edge length and cache keys. |
+| `src/photo/atlas.ts` | 137 | Shelf packer: distributes generated cards onto as few texture pages as possible (≤ 4096 px) and returns UV rectangles. |
 | `src/scene/layoutEngine.ts` | 228 | Seedable 3D distribution (endless tunnel) with deterministic PRNG, overlap damping and camera clearance; hands motion modes to `motion.ts`. |
 | `src/scene/motion.ts` | 1359 | Motion modes (rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris, drift): base placements, camera extents, closed-form card pose `motionCardPose(layout, i, u)`, slider table `isSliderActive(mode, path)` (which sliders act in a mode). |
 | `src/scene/cameraRig.ts` | 248 | Flight path in closed form (analytic ellipse sway instead of a spline), speed factor (`flightDuration`), roll, look-ahead, fade range, progress parameter `u(time)`; motion-mode camera poses; fixed sway basis (`MOTION_SWAY_BASIS_X/Y`) in the motion modes and the current amplitudes `swayRangeX/Y` for the backdrop parallax. |
@@ -57,7 +57,7 @@ Basic rules:
 | `src/export/videoExporter.ts` | 305 | Runs the export: WebCodecs + mediabunny with frame stepping, MediaRecorder fallback, progress, cancel, download. |
 | `src/util/math.ts` | 41 | `mulberry32`, `hashSeed`, `clamp`, `smoothstep`, `mod`. |
 | `src/util/async.ts` | 52 | `yieldToMain` (MessageChannel), `yieldForPaint` (rAF with timeout), `formatBytes`, `formatSeconds`. |
-| `src/version.ts` | 3 | `APP_VERSION = '0.21.0'`, `APP_NAME`. |
+| `src/version.ts` | 3 | `APP_VERSION = '0.22.0'`, `APP_NAME`. |
 | `src/styles.css` | 1526 | Entire layout (dark panel, stage, dialogs, license dialog, responsive behaviour; block “Mobile & Touch”: drawer, backdrop, touch sizes, full-screen dialogs below 620 px, safe-area insets, and the empty state as a full-area start screen under the top bar on phones). |
 | `index.html` | 447 | Static markup, two `<template>` copies of the export controls (panel and dialog), license dialog, file inputs, backdrop button, viewport/PWA meta, manifest and icon links, phone hint in the empty state, “Reset” section with the reset button. |
 | `public/manifest.webmanifest`, `public/icons/` | 4 | PWA manifest (name, icons, `standalone`, theme/background colour) and three PNG icons (192, 512, Apple touch); copied to `dist/`. Created with `scripts/make-icons.ps1`. |
@@ -226,7 +226,7 @@ In the tunnel (`θ = 2π · u`, one wave per pass):
 
 The camera speed follows as distance / flight duration with `flight duration = flightDuration(camera) = camera.duration / camera.speed` (shown in the panel under “Spatial layout”, including “speed ×”). The speed factor (`camera.speed`, 0.25–8) flies the same path faster or slower: `CameraRig`, timeline, playback, `planForSettings()` (video length and frames) and `travelSpeed()` all use `flightDuration()`; the loop stays seamless for every factor because one full round (period, sway, roll) is complete after `duration / speed` seconds.
 
-## 6. Polaroid frames (`frameGenerator.ts`)
+## 6. Photo frames (`frameGenerator.ts`)
 
 ### Texture size
 
@@ -327,7 +327,7 @@ When switching from 217 to 5 photos, no textures or meshes remain according to t
 
 ## 12. Testability
 
-- `window.__polaroidApp = { controller, ui }` (intended read-only for tests): tests read `settings`, `layout`, `scene.getCardCount()`, `scene.getMeshCount()`, `scene.getAtlasTextureCount()`, `scene.getStats()`, `getPlan()`, `frames`.
+- `window.__photoApp = { controller, ui }` (intended read-only for tests): tests read `settings`, `layout`, `scene.getCardCount()`, `scene.getMeshCount()`, `scene.getAtlasTextureCount()`, `scene.getStats()`, `getPlan()`, `frames`.
 - Visible states are reachable through fixed IDs (`#export-dialog`, `#license-dialog`, `#export-plan-summary`, `#export-alpha-hint`, `#export-result`, `#btn-panel`, `#btn-reset-settings`, …).
 - Determinism: same seed, same photos and same settings give the same layout, the same motion (closed-form per loop position `u`) and the same frames (canvas drawing without randomness except the seed-based paper grain).
 - Motion modes: checked in `tests/unit/motionModes.test.ts` and in the browser test "Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris and drift move cards or camera, loop seamlessly and render non-empty frames".

@@ -260,7 +260,7 @@ select:focus-visible {
   gap: 10px;
 }
 
-.empty-polaroid {
+.empty-photo {
   width: 92px;
   height: 110px;
   border-radius: 5px;
@@ -272,7 +272,7 @@ select:focus-visible {
   animation: floaty 5s ease-in-out infinite;
 }
 
-.empty-polaroid i {
+.empty-photo i {
   display: block;
   width: 100%;
   height: 62px;
@@ -1468,14 +1468,14 @@ input[type="range"] {
     gap: 8px;
   }
 
-  .empty-polaroid {
+  .empty-photo {
     width: 72px;
     height: 88px;
     padding: 7px 7px 0;
     margin-bottom: 4px;
   }
 
-  .empty-polaroid i {
+  .empty-photo i {
     height: 48px;
   }
 
@@ -1504,14 +1504,14 @@ input[type="range"] {
 }
 
 /* Short screens (phone in landscape, small desktop windows): hide the decorative
-   polaroid and tighten the padding so the button stays visible without scrolling. */
+   photo and tighten the padding so the button stays visible without scrolling. */
 @media (max-height: 560px) {
   .empty-state {
     padding-top: 8px;
     padding-bottom: calc(8px + env(safe-area-inset-bottom));
   }
 
-  .empty-polaroid {
+  .empty-photo {
     display: none;
   }
 

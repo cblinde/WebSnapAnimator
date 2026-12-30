@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from 'vitest';
-import { computeAtlasLayout } from '../../src/polaroid/atlas';
+import { computeAtlasLayout } from '../../src/photo/atlas';
 
 function overlaps(
   a: { page: number; x: number; y: number; w: number; h: number },

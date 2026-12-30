@@ -1,6 +1,6 @@
-# Web Snap Animator – v0.21.0
+# Web Snap Animator – v0.22.0
 
-Web Snap Animator is a client-side 3D polaroid flythrough web app: photos are spread through space as polaroids, a camera flies slowly through them, all parameters can be edited live, and the result can be exported as a video in **HD, Full HD or 4K** – optionally with a **real alpha channel** (transparency).
+Web Snap Animator is a client-side 3D photo flythrough web app: photos are spread through space as framed photo cards, a camera flies slowly through them, all parameters can be edited live, and the result can be exported as a video in **HD, Full HD or 4K** – optionally with a **real alpha channel** (transparency).
 
 Everything runs **locally in the browser**: no backend, no uploads, no external assets at runtime. Installation happens only inside the project folder.
 
@@ -33,7 +33,7 @@ Requirements: **Node.js ≥ 20** (tested with 26.12.1) and a modern browser (tes
 
 The release zip is not part of the Git repository. Build it locally with `npm run release` (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8) or use Option B in the project folder.
 
-1. Unpack `release/Web-Snap-Animator-0.21.zip`.
+1. Unpack `release/Web-Snap-Animator-0.22.zip`.
 2. **Double-click `Web-Snap-Animator.cmd`.**
    - The finished build is already in `dist/` → only the bundled mini web server starts and the browser opens.
    - `npm install` is **not** needed for this.
@@ -71,7 +71,7 @@ The mini web server (`server/serve.mjs`, no dependencies) binds to `127.0.0.1` o
 - **Photos:** drag & drop onto the window or use “Add photos” (JPEG, PNG, WebP, AVIF; up to 400 photos).
 - **Order:** drag a photo row, ↑/↓ buttons, “Shuffle”, “Reverse”; ✕ removes a photo.
 - **Background:** “Choose image” sets a cover backdrop (full frame, no distortion, parallax slider). Without a background image the scene is **really transparent** – visible as a checkerboard in the preview. The image is shown upright; “Parallax” moves it against the camera's sideways drift.
-- **Polaroid frame:** its own “Frames on” switch. Off = borderless card with the original aspect ratio; disabled sliders are greyed out.
+- **Photo frame:** its own “Frames on” switch. Off = borderless card with the original aspect ratio; disabled sliders are greyed out.
 - **Reset:** the “Reset” section at the bottom of the panel has the button “Reset settings to defaults”. It puts every slider and option back to its default (camera, layout including seed, background parallax, frame, appearance, export). Photos and the background image stay. The button is disabled while an export runs. The toast confirms: “Settings reset to defaults.”
 - **Transport:** play/pause, timeline slider (scrubbing), loop switch.
 - **Keyboard:** `Space` = play/pause (only when no button or field has focus) · `←`/`→` = 0.25 s back/forward · `L` = loop · `F` = frames on/off.
@@ -86,7 +86,7 @@ All sliders with range, default value and effect: [docs/USER_GUIDE.md](docs/USER
 
 | Group | Parameters |
 | --- | --- |
-| Polaroid frame | Frames on/off, border width (0.3–2.5), paper color, caption (Off / Number `#01` / File name), gloss (0–1, also lowers the material roughness), back side (hidden / white paper / same photo / another photo) |
+| Photo frame | Frames on/off, border width (0.3–2.5), paper color, caption (Off / Number `#01` / File name), gloss (0–1, also lowers the material roughness), back side (hidden / white paper / same photo / another photo) |
 | Spatial layout | Seed + “Reroll”, mode (Endless tunnel / Rain / Pile / Orbit / Carousel / Bloom / Wave / Warp / Flipbook / Vortex / Ferris wheel / Drift), spread X/Y, depth spacing, tilt, scale min/max |
 | Camera | Duration (4–60 s), speed (0.25–8×), field of view (FOV), gentle sway, roll, look-ahead, fade on/off + fade strength |
 | Appearance | ACES tone mapping on/off, exposure |
@@ -161,15 +161,15 @@ websnapanimator/
 ├─ scripts/
 │  ├─ setup.mjs                Installer: Node check, npm ci, build, log in logs/install.log
 │  ├─ make-icons.ps1           creates the app icons in public/icons/ (PowerShell, one-off)
-│  └─ build-release.mjs        creates release/Web-Snap-Animator-0.21.zip
+│  └─ build-release.mjs        creates release/Web-Snap-Animator-0.22.zip
 ├─ src/
 │  ├─ main.ts                  Bootstrap, single rAF loop
 │  ├─ app.ts                   AppController: state, upload, frame pipeline, playback, export, settings reset
 │  ├─ types.ts                 Settings, limits, defaults, flightDuration(), travelSpeed()
 │  ├─ version.ts / styles.css
 │  ├─ licensing.ts             License data for the in-app dialog
-│  ├─ polaroid/
-│  │  ├─ frameGenerator.ts     Canvas 2D polaroid frames (aspect ratio, caption, paper, gloss)
+│  ├─ photo/
+│  │  ├─ frameGenerator.ts     Canvas 2D photo frames (aspect ratio, caption, paper, gloss)
 │  │  └─ atlas.ts              Shelf packer for texture atlas pages + UV rectangles
 │  ├─ scene/
 │  │  ├─ layoutEngine.ts       seedable 3D distribution (tunnel) + overlap damping
@@ -189,13 +189,13 @@ websnapanimator/
 │  └─ e2e/run-e2e.mjs          40 browser tests incl. ffprobe/ffmpeg check of the exports, LAN and phone tests (390×844, touch), long export/tab hint, speed, background/parallax, reset, motion modes (11), card backs and video formats
 ├─ docs/                       User guide, architecture, export, development, licenses, review, test report
 ├─ dist/                       built app (created by `npm run build`; not in Git; included in the release zip)
-└─ release/Web-Snap-Animator-0.21.zip   release zip (not in Git; created by `npm run release`)
+└─ release/Web-Snap-Animator-0.22.zip   release zip (not in Git; created by `npm run release`)
 ```
 
 ### Key implementation points
 
 - **Renderer:** `WebGLRenderer({ alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: true })`, `scene.background = null`, ACES tone mapping optional (panel “Appearance”). Without a background image the scene is really transparent.
-- **Polaroid frames:** Canvas 2D with equal side/top borders and a bottom border three times as wide (captions); the photo is fitted with an **unchanged aspect ratio**. Paper color, deterministic paper grain, edge shading, soft inner shadow, gloss gradient, rounded corners (cut out via `alphaTest`), optionally `#01` or file name.
+- **Photo frames:** Canvas 2D with equal side/top borders and a bottom border three times as wide (captions); the photo is fitted with an **unchanged aspect ratio**. Paper color, deterministic paper grain, edge shading, soft inner shadow, gloss gradient, rounded corners (cut out via `alphaTest`), optionally `#01` or file name.
 - **Texture atlas & memory:** cards are packed into atlas pages (≤ 4096 px, 2 px padding); 217 photos need 4 textures. The photo edge length shrinks with the number of photos (1024 px for ≤ ~48 photos, 476 px for 217, min 384 px). On rebuild, textures, materials and geometries are released; a cache avoids unnecessary regeneration.
 - **Distribution:** one seed stream per photo (`hashSeed(seed, index)`) → same seed = same layout. Cards sit on an ellipse around the camera axis, with jitter, tilt and scale; an iterative damping prevents overlaps and keeps a clear space around the camera. The ellipse and the motion layouts follow the video format: in a portrait or square format the cards are spread up and down instead of sideways. The layouts are framed for the video aspect at 50° FOV, so the FOV slider zooms the view in every mode.
 - **Modes:** *Endless tunnel* (period = depth spacing × count; the layout repeats seamlessly, every card also exists at `z − period`) and eleven **motion modes** add realistic movement over one loop (one flight duration, seamless wrap): *Rain* (photos fall from top to bottom in front of a still camera with a soft flutter; they fade in at the top and out at the bottom), *Pile* (top view of a heap: photos fly in one after another from alternating sides, tumble and land flat; then the heap fades out), *Orbit* (photos float in a loose cloud and turn their front to the camera; the camera circles the cloud once per loop), *Carousel* (photos stand on a round, tiered rack that turns once per loop in front of the camera; every card turns its front to the lens), *Bloom* (the photos form a tight cluster in the middle, burst out into a ball of cards turned slightly outward and gather back in, like a heartbeat), *Wave* (photos float on a sheet in front of the camera; a travelling wave runs across the sheet, so the cards bob up and down and in depth and lean with the wave) and *Warp* (photos rush from far behind towards and past the camera like a flight through a star field; they fade in far away and out just before the lens) and *Flipbook* (a thumb cinema: all photos share one spot in front of the camera; one card at a time flips up from below like a page, holds briefly and flips away upwards while the next card already flips up, in order, all photos once per loop; the loop starts with a page upright and never shows an empty handover frame), *Vortex* (a photo tornado: the photos spiral upwards around a vertical axis in a funnel, fading in at the narrow bottom and out at the wide top), *Ferris wheel* (the photos are gondolas on one or more big wheels in front of the camera; the wheels turn once per loop and the cards stay upright while their fronts face the camera; with more than 12 photos there are several wheels side by side, neighbours turning in opposite directions) and *Drift* (the photos float weightless in a loose cloud in front of the camera; each drifts on a small slow orbit and tumbles gently). All eleven are analytic and deterministic (`src/scene/motion.ts`), so preview, export and tests see the same motion. Speed goes up to 8× (one loop = flight duration). In Orbit, Carousel and Bloom the far side of the cards faces the camera: the **Back side** option decides what it shows – nothing (hidden, default), white paper, the same photo or another photo from the pool, both readable from behind.
@@ -214,7 +214,7 @@ In detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 npm test              # 75 unit tests (Vitest, 9 files)
 npm run test:e2e      # 40 browser tests (Playwright-core + local Chrome + ffprobe/ffmpeg)
 npm run build         # typecheck (tsc --noEmit) + Vite build
-npm run release       # builds release/Web-Snap-Animator-0.21.zip
+npm run release       # builds release/Web-Snap-Animator-0.22.zip
 ```
 
 - The browser tests start the bundled mini web server themselves on port 5199, use an already installed Chrome/Edge (path overridable via `CHROME_PATH`, no browser download) and write screenshots, exported videos and `report.json` to `tests/e2e/artifacts/`. The test images are generated with ffmpeg on the first run (`tests/fixtures/make-fixtures.mjs`); they are not in Git.
@@ -225,8 +225,8 @@ npm run release       # builds release/Web-Snap-Animator-0.21.zip
 
 ## 6. Version & release
 
-- Version: **0.21.0** (shown as “v0.21.0”, release file `release/Web-Snap-Animator-0.21.zip`).
-- **After every change:** bump the version (e.g. 0.21.0 → 0.22.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Web-Snap-Animator-<major>.<minor>.zip`). Older zips stay where they are. The source code lives on GitHub: https://github.com/cblinde/WebSnapAnimator (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8). `dist/`, the test images, logs and release zips are not in Git.
+- Version: **0.22.0** (shown as “v0.22.0”, release file `release/Web-Snap-Animator-0.22.zip`).
+- **After every change:** bump the version (e.g. 0.22.0 → 0.23.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Web-Snap-Animator-<major>.<minor>.zip`). Older zips stay where they are. The source code lives on GitHub: https://github.com/cblinde/WebSnapAnimator (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8). `dist/`, the test images, logs and release zips are not in Git.
 - The zip contains source code, the prebuilt `dist/` (incl. `dist/licenses/`), the mini web server, installer/start scripts, documentation, licenses (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/`) and tests – **without** `node_modules`, `release/`, `logs/` and test artifacts (76 files, 0.51 MB, 1.89 MB unpacked).
 - Rebuild: `npm run release`. Procedure and check: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8.
 

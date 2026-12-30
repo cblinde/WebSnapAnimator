@@ -1,4 +1,4 @@
-# Review report – Polaroid Flythrough v0.1.0
+# Review report – Photo Flythrough v0.1.0
 
 Date: 2026-12-25 · Occasion: independent review ("review") of version 0.1.0 before handover.
 
@@ -37,7 +37,7 @@ These points are design/quality topics without an acute bug. They were noted but
 | `AppUi` bundles many areas (panel, photo list, transport, export dialog, keyboard). | Medium | Split into small units per area (pattern: `src/ui/licenseDialog.ts`). A first step could be a separate `exportDialog.ts`. |
 | `SceneManager` remembers `lastFrames`/`lastFrameSettings` only to rebuild the meshes when switching tunnel ↔ shot. | Low | Move the decision into the controller; the scene then owns GPU objects only. |
 | 4K **with** alpha and other browsers (Firefox, Safari) are still not checked automatically. | Low (environment) | Export manually on a machine with a GPU and in Firefox/Safari; add the results to `docs/TEST_REPORT.md`. |
-| `window.__polaroidApp` exposes the controller for tests. | Low | Set it only in development/test builds (`import.meta.env.DEV` or a test flag). |
+| `window.__photoApp` exposes the controller for tests. | Low | Set it only in development/test builds (`import.meta.env.DEV` or a test flag). |
 
 ## 3. What changes for users
 

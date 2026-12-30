@@ -22,7 +22,7 @@ import {
   makeThumb,
   type FrameOptions,
   type GeneratedFrame,
-} from './polaroid/frameGenerator';
+} from './photo/frameGenerator';
 import {
   detectCapabilities,
   planForSettings,
@@ -574,7 +574,7 @@ export class AppController {
       return;
     }
     if (this.busyFrames) {
-      this.view?.toast('The polaroid frames are still being generated – please wait a moment.', 'error');
+      this.view?.toast('The photo frames are still being generated – please wait a moment.', 'error');
       return;
     }
     if (!this.caps) {

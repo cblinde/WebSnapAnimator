@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * Deterministic, seedable 3D distribution of the Polaroids.
+ * Deterministic, seedable 3D distribution of the Photos.
  *
  * "tunnel": cards repeat around the Z axis with period = spacing * count, so the
  * camera can fly in an endless looping tunnel.
