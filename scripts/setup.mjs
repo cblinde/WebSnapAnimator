@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 /**
- * Installer for Polaroid Flythrough (everything stays inside the project folder).
+ * Installer for Web Snap Animator (everything stays inside the project folder).
  *
  *   node scripts/setup.mjs [--force] [--rebuild] [--skip-build]
  *
@@ -76,7 +76,7 @@ function needsBuild() {
   return null;
 }
 
-log('Polaroid Flythrough – Setup');
+log('Web Snap Animator – Setup');
 log(`Project folder: ${root}`);
 log(`Node.js: ${process.version} (${process.execPath})`);
 
@@ -125,6 +125,6 @@ if (!fs.existsSync(distIndex)) {
   flushLog();
   process.exit(1);
 }
-log('\nDone. Start with:  node server/serve.mjs   (or double-click Polaroid-Flythrough.cmd)');
+log('\nDone. Start with:  node server/serve.mjs   (or double-click Web-Snap-Animator.cmd)');
 flushLog();
 process.exit(0);

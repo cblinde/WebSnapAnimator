@@ -1,3 +1,3 @@
 // SPDX-License-Identifier: MIT
-export const APP_VERSION = '0.18.0';
-export const APP_NAME = 'Polaroid Flythrough';
+export const APP_VERSION = '0.19.0';
+export const APP_NAME = 'Web Snap Animator';

@@ -404,5 +404,5 @@ export function planForSettings(settings: Settings, caps: ExportCapabilities, ha
 }
 
 export function exportFilename(plan: ExportPlan): string {
-  return `polaroid-flythrough_${plan.width}x${plan.height}_${plan.fps}fps_${plan.profile.id}${plan.transparent ? '_alpha' : ''}.${plan.profile.extension}`;
+  return `web-snap-animator_${plan.width}x${plan.height}_${plan.fps}fps_${plan.profile.id}${plan.transparent ? '_alpha' : ''}.${plan.profile.extension}`;
 }

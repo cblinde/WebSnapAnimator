@@ -5,6 +5,8 @@
  * Content comes from src/licensing.ts; the dialog markup lives in index.html.
  */
 import {
+  APP_AUTHOR,
+  APP_CREATOR,
   APP_LICENSE,
   APP_NAME_FOR_LICENSE,
   DEV_SOFTWARE,
@@ -86,6 +88,7 @@ function buildBody(body: HTMLElement): void {
     section(
       'App license',
       el('p', 'license-note', `© ${APP_LICENSE.year} ${APP_LICENSE.holder}. ${APP_LICENSE.summary}`),
+      el('p', 'license-note', `Creator: ${APP_CREATOR} (${APP_AUTHOR})`),
       appLinks,
     ),
   );

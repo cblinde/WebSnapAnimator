@@ -1,7 +1,7 @@
 {
-  "name": "Polaroid Flythrough",
+  "name": "Web Snap Animator",
   "short_name": "Polaroid",
-  "description": "3D-Polaroid-Flythrough: Fotos als Polaroids im Raum, Kamerafahrt, Video-Export. Läuft lokal im Browser.",
+  "description": "Web Snap Animator: Fotos als Polaroids im Raum, Kamerafahrt, Video-Export. Läuft lokal im Browser.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

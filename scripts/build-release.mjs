@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 /**
- * Builds the release zip: release/Polaroid-Flythrough-<major>.<minor>.zip
+ * Builds the release zip: release/Web-Snap-Animator-<major>.<minor>.zip
  * Includes source, prebuilt dist/, mini server, installer scripts, docs and tests
  * (without node_modules, release/, logs/ and test artifacts).
  *
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const shortVersion = pkg.version.split('.').slice(0, 2).join('.');
-const folder = `Polaroid-Flythrough-${shortVersion}`;
+const folder = `Web-Snap-Animator-${shortVersion}`;
 const zipName = `${folder}.zip`;
 const releaseDir = path.join(root, 'release');
 const zipPath = path.join(releaseDir, zipName);
@@ -31,7 +31,7 @@ const includeFiles = [
   'README.md',
   'LICENSE',
   'THIRD_PARTY_NOTICES.md',
-  'Polaroid-Flythrough.cmd',
+  'Web-Snap-Animator.cmd',
   'Phone.cmd',
   'Install.cmd',
   'Start.cmd',
@@ -69,7 +69,7 @@ for (const required of ['README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'Phone
   }
 }
 
-const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'polaroid-release-'));
+const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'web-snap-animator-release-'));
 const stageRoot = path.join(staging, folder);
 fs.mkdirSync(stageRoot, { recursive: true });
 

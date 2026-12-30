@@ -40,13 +40,19 @@ export interface SoftwareEntry {
   note: string;
 }
 
-export const APP_NAME_FOR_LICENSE = 'Polaroid Flythrough';
+export const APP_NAME_FOR_LICENSE = 'Web Snap Animator';
+
+/** Short creator handle used in the interface. */
+export const APP_AUTHOR = 'cblinde';
+
+/** Full creator name, shown only in the info dialog ("License & Credits"). */
+export const APP_CREATOR = 'Christian Blinde';
 
 export const APP_LICENSE: AppLicenseInfo = {
   name: 'MIT License',
   spdx: 'MIT',
   year: 2026,
-  holder: 'Polaroid Flythrough contributors',
+  holder: 'cblinde',
   summary: 'You may use, change and share the app freely. The app comes with no warranty.',
   textFile: './licenses/LICENSE.txt',
 };

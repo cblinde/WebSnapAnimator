@@ -1,4 +1,4 @@
-# Documentation – Polaroid Flythrough v0.18.0
+# Documentation – Web Snap Animator v0.19.0
 
 The detailed documentation lives here. Each page answers a different question.
 
@@ -15,10 +15,10 @@ The detailed documentation lives here. Each page answers a different question.
 
 ## At a glance
 
-- Version 0.18.0 (release file `release/Polaroid-Flythrough-0.18.zip`)
+- Version 0.19.0 (release file `release/Web-Snap-Animator-0.19.zip`)
 - License: MIT; runtime libraries: three.js (MIT), mediabunny (MPL-2.0) – see [LICENSES.md](LICENSES.md)
 - Requirements: Node.js ≥ 20, current browser (tested: Chrome 159)
-- Start: double-click `Polaroid-Flythrough.cmd` (builds only if needed) → `http://127.0.0.1:5173/`
+- Start: double-click `Web-Snap-Animator.cmd` (builds only if needed) → `http://127.0.0.1:5173/`
 - Phone: double-click `Phone.cmd` → open `Phone: http://<IP>:5173/` on the same Wi-Fi ([User guide, chapter 8](USER_GUIDE.md#8-on-the-phone))
 - Tests: 75/75 unit tests, 40/40 browser tests (incl. LAN mode, phone context 390×844, long export/tab hint, speed, background/parallax, reset, eleven motion modes with hidden inactive sliders, card backs, video formats)
 - Everything runs locally in the browser: no uploads, no external files at runtime
@@ -27,7 +27,7 @@ The detailed documentation lives here. Each page answers a different question.
 
 | I want to … | File / place |
 | --- | --- |
-| start the app | `Polaroid-Flythrough.cmd`, `Start.cmd` |
+| start the app | `Web-Snap-Animator.cmd`, `Start.cmd` |
 | open the app on the phone | `Phone.cmd`, [USER_GUIDE.md](USER_GUIDE.md), chapter 8 |
 | reinstall or build | `Install.cmd`, `npm run build` |
 | understand a slider | [USER_GUIDE.md](USER_GUIDE.md), section 4 |

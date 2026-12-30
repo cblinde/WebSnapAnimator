@@ -52,7 +52,7 @@ describe('export plan resolution', () => {
     expect(plan.summary).toContain('with alpha channel');
     expect(plan.summary).toContain('WebM · VP9');
     expect(plan.quickSummary).toContain('with alpha');
-    expect(exportFilename(plan)).toBe('polaroid-flythrough_1920x1080_30fps_webm-vp9_alpha.webm');
+    expect(exportFilename(plan)).toBe('web-snap-animator_1920x1080_30fps_webm-vp9_alpha.webm');
   });
 
   it('4K and HD resolutions produce the right sizes and frame counts', () => {
@@ -215,7 +215,7 @@ describe('export plan resolution', () => {
     const square = resolveExportPlan({ ...exportSettings, resolution: 'hd', aspect: 'square', fps: 24, profile: 'mp4-avc' }, makeCaps(), false, 2);
     expect(square.width).toBe(720);
     expect(square.height).toBe(720);
-    expect(exportFilename(square)).toBe('polaroid-flythrough_720x720_24fps_mp4-avc.mp4');
+    expect(exportFilename(square)).toBe('web-snap-animator_720x720_24fps_mp4-avc.mp4');
     const plan = planForSettings({ ...DEFAULT_SETTINGS, export: { ...DEFAULT_SETTINGS.export, aspect: 'portrait' } }, makeCaps(), false);
     expect(plan.width).toBe(1080);
     expect(plan.height).toBe(1920);

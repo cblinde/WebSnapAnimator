@@ -1,4 +1,4 @@
-# Polaroid Flythrough – v0.18.0
+# Web Snap Animator – v0.19.0
 
 Client-side 3D polaroid flythrough web app: photos are spread through space as polaroids, a camera flies slowly through them, all parameters can be edited live, and the result can be exported as a video in **HD, Full HD or 4K** – optionally with a **real alpha channel** (transparency).
 
@@ -29,8 +29,8 @@ Requirements: **Node.js ≥ 20** (tested with 26.12.1) and a modern browser (tes
 
 ### Option A – Release zip (one click)
 
-1. Unpack `release/Polaroid-Flythrough-0.18.zip`.
-2. **Double-click `Polaroid-Flythrough.cmd`.**
+1. Unpack `release/Web-Snap-Animator-0.19.zip`.
+2. **Double-click `Web-Snap-Animator.cmd`.**
    - The finished build is already in `dist/` → only the bundled mini web server starts and the browser opens.
    - `npm install` is **not** needed for this.
 3. The browser opens `http://127.0.0.1:5173/` (if the port is in use, the server automatically takes the next free one).
@@ -39,7 +39,7 @@ Requirements: **Node.js ≥ 20** (tested with 26.12.1) and a modern browser (tes
 
 | File / command | Effect |
 | --- | --- |
-| `Polaroid-Flythrough.cmd` | One click: installs/builds only if `dist/` is missing, then starts the server and opens the browser |
+| `Web-Snap-Animator.cmd` | One click: installs/builds only if `dist/` is missing, then starts the server and opens the browser |
 | `Phone.cmd` | One click for the phone: like above, but with `--lan` (server reachable on the Wi-Fi) |
 | `Install.cmd` | Installs dependencies (in `./node_modules`) and rebuilds `dist/`; options: `--force`, `--rebuild`; log in `logs/install.log` |
 | `Start.cmd` | Starts only the server (builds first if `dist/` is missing) |
@@ -150,14 +150,14 @@ WebPhotoFlythrough/
 ├─ public/licenses/            Copies + app license + notices → copied to dist/licenses/
 ├─ public/manifest.webmanifest PWA manifest (name, icons, standalone, theme colors)
 ├─ public/icons/               icon-192.png, icon-512.png, apple-touch-icon.png
-├─ Polaroid-Flythrough.cmd     One-click start (install only if needed)
+├─ Web-Snap-Animator.cmd     One-click start (install only if needed)
 ├─ Phone.cmd                   One click for the phone: server in LAN mode (--lan)
 ├─ Install.cmd / Start.cmd
 ├─ server/serve.mjs            Mini web server (Node, no dependencies; default 127.0.0.1, with --lan on the Wi-Fi)
 ├─ scripts/
 │  ├─ setup.mjs                Installer: Node check, npm ci, build, log in logs/install.log
 │  ├─ make-icons.ps1           creates the app icons in public/icons/ (PowerShell, one-off)
-│  └─ build-release.mjs        creates release/Polaroid-Flythrough-0.18.zip
+│  └─ build-release.mjs        creates release/Web-Snap-Animator-0.19.zip
 ├─ src/
 │  ├─ main.ts                  Bootstrap, single rAF loop
 │  ├─ app.ts                   AppController: state, upload, frame pipeline, playback, export, settings reset
@@ -185,7 +185,7 @@ WebPhotoFlythrough/
 │  └─ e2e/run-e2e.mjs          40 browser tests incl. ffprobe/ffmpeg check of the exports, LAN and phone tests (390×844, touch), long export/tab hint, speed, background/parallax, reset, motion modes (11), card backs and video formats
 ├─ docs/                       User guide, architecture, export, development, licenses, review, test report
 ├─ dist/                       built app (included in the release zip, incl. dist/licenses/)
-└─ release/Polaroid-Flythrough-0.18.zip
+└─ release/Web-Snap-Animator-0.19.zip
 ```
 
 ### Key implementation points
@@ -210,7 +210,7 @@ In detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 npm test              # 75 unit tests (Vitest, 9 files)
 npm run test:e2e      # 40 browser tests (Playwright-core + local Chrome + ffprobe/ffmpeg)
 npm run build         # typecheck (tsc --noEmit) + Vite build
-npm run release       # builds release/Polaroid-Flythrough-0.18.zip
+npm run release       # builds release/Web-Snap-Animator-0.19.zip
 ```
 
 - The browser tests start the bundled mini web server themselves on port 5199, use an already installed Chrome/Edge (path overridable via `CHROME_PATH`, no browser download) and write screenshots, exported videos and `report.json` to `tests/e2e/artifacts/`.
@@ -221,8 +221,8 @@ npm run release       # builds release/Polaroid-Flythrough-0.18.zip
 
 ## 6. Version & release
 
-- Version: **0.18.0** (shown as “v0.18.0”, release file `release/Polaroid-Flythrough-0.18.zip`).
-- **After every change:** bump the version (e.g. 0.18.0 → 0.19.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Polaroid-Flythrough-<major>.<minor>.zip`). Older zips stay where they are. The project is versioned locally with Git (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8); there is no remote.
+- Version: **0.19.0** (shown as “v0.19.0”, release file `release/Web-Snap-Animator-0.19.zip`).
+- **After every change:** bump the version (e.g. 0.19.0 → 0.20.0), build, test and save a new zip with the new version in `release/` (`npm run release` creates `release/Web-Snap-Animator-<major>.<minor>.zip`). Older zips stay where they are. The project is versioned locally with Git (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8); there is no remote.
 - The zip contains source code, the prebuilt `dist/` (incl. `dist/licenses/`), the mini web server, installer/start scripts, documentation, licenses (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/`) and tests – **without** `node_modules`, `release/`, `logs/` and test artifacts (84 files, 0.69 MB, 2.06 MB unpacked).
 - Rebuild: `npm run release`. Procedure and check: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), section 8.
 
@@ -247,7 +247,7 @@ npm run release       # builds release/Polaroid-Flythrough-0.18.zip
 - The app is under the **MIT License**: [LICENSE](LICENSE).
 - Bundled and included in the build: **three.js 0.188.0** (MIT) and **mediabunny 1.66.8** (MPL-2.0, unchanged; source: https://github.com/Vanilagy/mediabunny).
 - Full texts: `licenses/three-LICENSE.txt`, `licenses/mediabunny-LICENSE.txt`; in the build: `dist/licenses/`; overview: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- In the app: line “© 2026 Polaroid Flythrough · MIT License · third party: three.js (MIT), mediabunny (MPL-2.0)” in the panel footer and on the start screen, the “License & Credits” dialog, `<meta name="license" content="MIT">` and SPDX headers in the source files.
+- In the app: line “© 2026 cblinde · MIT License · third party: three.js (MIT), mediabunny (MPL-2.0)” in the panel footer and on the start screen, the “License & Credits” dialog, `<meta name="license" content="MIT">` and SPDX headers in the source files.
 - Details and obligations: [docs/LICENSES.md](docs/LICENSES.md).
 
 ## 9. Privacy

@@ -1,6 +1,6 @@
 # Video export – how it works, profiles and verification
 
-This page explains how the video export of Polaroid Flythrough v0.18.0 works, which profile is chosen when, how alpha is produced, what the replacement colour (“matte”) means and which results the tests delivered.
+This page explains how the video export of Web Snap Animator v0.19.0 works, which profile is chosen when, how alpha is produced, what the replacement colour (“matte”) means and which results the tests delivered.
 
 ## 1. Two engines
 
@@ -23,7 +23,7 @@ The “Export video” dialog always shows which profiles the current browser su
    - After every frame the main thread gets control back (`yieldToMain` via `MessageChannel`), every 4th frame additionally with `yieldForPaint` (waits for `requestAnimationFrame`, at most 34 ms). That keeps the UI responsive even at 4K.
    - Progress: `fraction = min(0.97, (i+1)/frames · 0.97)`, `etaSeconds = elapsed / fraction − elapsed`.
 4. **Finalisation:** phase `finalize` at 98 %, `await output.finalize()`, phase `done` at 100 % with message “Done in m:ss · X MB”.
-5. **Download:** `downloadBlob()` creates an object URL, clicks a hidden `<a download>` and releases the URL after 60 s. File name: `polaroid-flythrough_<width>x<height>_<fps>fps_<profile>[_alpha].<webm|mp4>`.
+5. **Download:** `downloadBlob()` creates an object URL, clicks a hidden `<a download>` and releases the URL after 60 s. File name: `web-snap-animator_<width>x<height>_<fps>fps_<profile>[_alpha].<webm|mp4>`.
 6. **Clean-up (always, also on error/cancel):** restore preview size and pixel ratio, render the preview again. On cancel (`AbortSignal`) the exporter throws `ExportCancelledError`, `output.cancel()` cleans up the muxer; the UI shows “Export cancelled.” and the start button is active again.
 
 ### Container

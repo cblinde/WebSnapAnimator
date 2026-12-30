@@ -1,6 +1,6 @@
 # Licenses & third-party notices
 
-This page explains under which license Polaroid Flythrough is published, which third-party libraries it contains, which obligations follow from that, and where everything can be found in the project, in the build and in the app.
+This page explains under which license Web Snap Animator is published, which third-party libraries it contains, which obligations follow from that, and where everything can be found in the project, in the build and in the app.
 
 > Note: This summary is not legal advice.
 
@@ -8,7 +8,7 @@ This page explains under which license Polaroid Flythrough is published, which t
 
 | Part | License | Where included | Where to read |
 | --- | --- | --- | --- |
-| Polaroid Flythrough (own code, documentation, tests) | **MIT** | source code, built bundle | [`LICENSE`](../LICENSE), [`public/licenses/LICENSE.txt`](../public/licenses/LICENSE.txt) (in the build: `dist/licenses/LICENSE.txt`) |
+| Web Snap Animator (own code, documentation, tests) | **MIT** | source code, built bundle | [`LICENSE`](../LICENSE), [`public/licenses/LICENSE.txt`](../public/licenses/LICENSE.txt) (in the build: `dist/licenses/LICENSE.txt`) |
 | three.js 0.188.0 | **MIT** | in the bundle (WebGL rendering) | [`licenses/three-LICENSE.txt`](../licenses/three-LICENSE.txt), `dist/licenses/three.js-LICENSE.txt` |
 | mediabunny 1.66.8 | **MPL-2.0** | in the bundle (muxer, alpha encoding) | [`licenses/mediabunny-LICENSE.txt`](../licenses/mediabunny-LICENSE.txt), `dist/licenses/mediabunny-LICENSE.txt` |
 | Vite 8.4.6, Vitest 5.1.2, @types/three 0.188.0 | MIT | development/test/build only (not in the bundle) | in the respective npm package; overview in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) |
@@ -18,23 +18,24 @@ The full overview with copyright lines: [`THIRD_PARTY_NOTICES.md`](../THIRD_PART
 
 ## 2. Own license (MIT)
 
-Polaroid Flythrough is published under the MIT License. In short: anyone may use, copy, change, share and sell the app. The copyright notice and the license text must be passed along. The app comes with no warranty.
+Web Snap Animator is published under the MIT License. In short: anyone may use, copy, change, share and sell the app. The copyright notice and the license text must be passed along. The app comes with no warranty.
 
 - SPDX identifier: `MIT`
-- Copyright: `Copyright (c) 2026 Polaroid Flythrough contributors`
+- Copyright and creator: `cblinde (Christian Blinde)`; in the interface `cblinde` is used everywhere, the full name `Christian Blinde` appears only in the info dialog (“License & Credits”)
+- Copyright line: `Copyright (c) 2026 cblinde (Christian Blinde)`
 - Full text: [`LICENSE`](../LICENSE)
 
 The identifier is stored in these places:
 
 | Place | Content |
 | --- | --- |
-| `package.json` | `"license": "MIT"`, `"author": "Polaroid Flythrough contributors"` |
+| `package.json` | `"license": "MIT"`, `"author": "cblinde (Christian Blinde)"` |
 | `LICENSE` | full MIT text |
 | `public/licenses/LICENSE.txt` | copy for the build → `dist/licenses/LICENSE.txt` |
 | `index.html` | header comment (`SPDX-License-Identifier: MIT`), `<meta name="license" content="MIT">`, `<meta name="author" …>`, title tooltip on the version badge |
-| Panel footer and empty state | line “© 2026 Polaroid Flythrough · MIT License · Third party: three.js (MIT), mediabunny (MPL-2.0)” and button “License & Credits” |
+| Panel footer and empty state | line “© 2026 cblinde · MIT License · Third party: three.js (MIT), mediabunny (MPL-2.0)” and button “License & Credits” |
 | Dialog “License & Credits” | app license, runtime libraries, tools, links to the license texts |
-| `src/licensing.ts` | central data source for the dialog (versions, licenses, links) |
+| `src/licensing.ts` | central data source for the dialog (versions, licenses, links, `APP_AUTHOR = 'cblinde'`, `APP_CREATOR = 'Christian Blinde'`) |
 | Source files | header line `// SPDX-License-Identifier: MIT` in all `.ts`/`.mjs` files |
 | `docs/LICENSES.md` | this page |
 | Release zip | contains `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `public/licenses/` and `dist/licenses/` |
@@ -65,7 +66,7 @@ The MPL-2.0 is a file-level license: it applies to the files of mediabunny, not 
 | Mark changes to MPL files (section 3.3) | There are no changes. |
 | Patents (section 5) | No own patents; the patent license of the MPL applies unchanged. |
 
-Because Polaroid Flythrough (MIT) and mediabunny (MPL-2.0) are separate files that are only bundled together, the own code stays under MIT. Anyone who changes mediabunny itself must disclose those changes under MPL-2.0.
+Because Web Snap Animator (MIT) and mediabunny (MPL-2.0) are separate files that are only bundled together, the own code stays under MIT. Anyone who changes mediabunny itself must disclose those changes under MPL-2.0.
 
 ### Development and test tools
 
@@ -74,15 +75,15 @@ Vite, Vitest, TypeScript, playwright-core and @types/three are **not** part of t
 ## 4. What exactly does the app show?
 
 1. **Panel footer** (at the bottom of the settings area) and **empty state** (start screen):
-   `© 2026 Polaroid Flythrough · MIT License · Third party: three.js (MIT), mediabunny (MPL-2.0)` and a link “License & Credits”.
+   `© 2026 cblinde · MIT License · Third party: three.js (MIT), mediabunny (MPL-2.0)` and a link “License & Credits”.
 2. **Dialog “License & Credits”** (accessible: Escape or “Close”):
    - intro sentence with version and SPDX identifier,
-   - section “App license” with copyright, short description and link to the MIT text,
+   - section “App license” with copyright, creator line “Creator: Christian Blinde (cblinde)”, short description and link to the MIT text,
    - section “Bundled libraries (included in the build)” with one entry each (name, SPDX identifier, version, description, links to the project page, license text and, for mediabunny, the source code),
    - section “Development and test tools (not in the build)” as a list,
    - links “Third-party notices (overview) as text” and “mediabunny source code (GitHub)”,
    - footnote with the paths of the license texts.
-3. **HTML head**: `<meta name="license" content="MIT">`, `<meta name="author" content="Polaroid Flythrough contributors">` and a comment with the SPDX identifier.
+3. **HTML head**: `<meta name="license" content="MIT">`, `<meta name="author" content="cblinde">` and a comment with the SPDX identifier.
 4. **License texts in the build**: `dist/licenses/LICENSE.txt`, `dist/licenses/three.js-LICENSE.txt`, `dist/licenses/mediabunny-LICENSE.txt`, `dist/licenses/THIRD_PARTY_NOTICES.txt`. They are served by the bundled server as `text/plain; charset=utf-8` (checked by the browser test).
 
 The data for the dialog is in `src/licensing.ts`. The test `tests/unit/licensing.test.ts` checks that the list matches `package.json` and `package-lock.json` and that the runtime libraries name their license texts correctly. The browser test checks the dialog and that every linked file is reachable.

@@ -2,13 +2,16 @@
 import { describe, expect, it } from 'vitest';
 import pkg from '../../package.json';
 import lock from '../../package-lock.json';
-import { APP_LICENSE, DEV_SOFTWARE, RUNTIME_SOFTWARE, SOFTWARE } from '../../src/licensing';
+import { APP_AUTHOR, APP_CREATOR, APP_LICENSE, DEV_SOFTWARE, RUNTIME_SOFTWARE, SOFTWARE } from '../../src/licensing';
 
 describe('license information', () => {
-  it('app license is MIT and matches package.json', () => {
+  it('app license is MIT, names the creator and matches package.json', () => {
     expect(APP_LICENSE.spdx).toBe('MIT');
     expect(pkg.license).toBe(APP_LICENSE.spdx);
-    expect(pkg.author).toBe(APP_LICENSE.holder);
+    expect(APP_AUTHOR).toBe('cblinde');
+    expect(APP_CREATOR).toBe('Christian Blinde');
+    expect(pkg.author).toBe(`${APP_AUTHOR} (${APP_CREATOR})`);
+    expect(APP_LICENSE.holder).toBe(APP_AUTHOR);
     expect(APP_LICENSE.textFile).toBe('./licenses/LICENSE.txt');
   });
 

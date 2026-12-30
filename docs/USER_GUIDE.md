@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.18.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Web Snap Animator v0.19.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,8 +14,8 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.18.zip`.
-2. Double-click `Polaroid-Flythrough.cmd`.
+1. Unpack `release/Web-Snap-Animator-0.19.zip`.
+2. Double-click `Web-Snap-Animator.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
 The prebuilt build is inside the zip. `npm install` is not needed to start.
@@ -24,7 +24,7 @@ The prebuilt build is inside the zip. `npm install` is not needed to start.
 
 | File | Effect |
 | --- | --- |
-| `Polaroid-Flythrough.cmd` | checks and installs if needed, builds if needed, then starts the server and opens the browser |
+| `Web-Snap-Animator.cmd` | checks and installs if needed, builds if needed, then starts the server and opens the browser |
 | `Phone.cmd` | like above, but the server starts in LAN mode (for phones in the same Wi-Fi, see chapter 8) |
 | `Install.cmd` | installs dependencies and rebuilds (`--force` forces a reinstall, `--rebuild` forces a rebuild) |
 | `Start.cmd` | starts only the server |
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.18.0   [Add photos] [Export video] [☰] │
+│ Top bar:  Web Snap Animator v0.19.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -233,7 +233,7 @@ Rules:
 
 ### 4.9 License & Credits
 
-In the panel footer and on the start screen there is the line "© 2026 Polaroid Flythrough · MIT License · Third party: three.js (MIT), mediabunny (MPL-2.0)" with the link **"License & Credits"**. The dialog shows:
+In the panel footer and on the start screen there is the line "© 2026 cblinde · MIT License · Third party: three.js (MIT), mediabunny (MPL-2.0)" with the link **"License & Credits"**. The dialog shows:
 
 - the MIT license of the app,
 - the two bundled libraries (three.js, mediabunny) with version, license, description and links to the project page, license text and source code,
@@ -318,15 +318,15 @@ Duration and frames follow the camera duration (4 to 60 s) and the camera speed.
 ### 5.6 File name
 
 ```
-polaroid-flythrough_<width>x<height>_<FPS>fps_<profile>[_alpha].<webm|mp4>
+web-snap-animator_<width>x<height>_<FPS>fps_<profile>[_alpha].<webm|mp4>
 ```
 
 Examples:
 
-- `polaroid-flythrough_1280x720_30fps_webm-vp9_alpha.webm`
-- `polaroid-flythrough_1920x1080_30fps_mp4-avc.mp4`
-- `polaroid-flythrough_3840x2160_24fps_webm-vp9.webm`
-- `polaroid-flythrough_1280x720_24fps_mediarecorder.webm`
+- `web-snap-animator_1280x720_30fps_webm-vp9_alpha.webm`
+- `web-snap-animator_1920x1080_30fps_mp4-avc.mp4`
+- `web-snap-animator_3840x2160_24fps_webm-vp9.webm`
+- `web-snap-animator_1280x720_24fps_mediarecorder.webm`
 
 ## 6. Recipes
 

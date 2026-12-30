@@ -78,8 +78,8 @@ const MIME = {
 
 const indexFile = path.join(rootDir, 'index.html');
 if (!fs.existsSync(indexFile)) {
-  console.error(`[polaroid-flythrough] Build not found: ${indexFile}`);
-  console.error('Please install/build first:  node scripts/setup.mjs   (or double-click Polaroid-Flythrough.cmd)');
+  console.error(`[web-snap-animator] Build not found: ${indexFile}`);
+  console.error('Please install/build first:  node scripts/setup.mjs   (or double-click Web-Snap-Animator.cmd)');
   process.exit(1);
 }
 
@@ -134,7 +134,7 @@ const server = http.createServer((req, res) => {
     }
     fs.createReadStream(target).pipe(res);
   } catch (err) {
-    console.error('[polaroid-flythrough] request error:', err);
+    console.error('[web-snap-animator] request error:', err);
     send(res, 500, 'Internal Server Error');
   }
 });
@@ -162,13 +162,13 @@ function listen() {
       listen();
       return;
     }
-    console.error('[polaroid-flythrough] Server error:', err.message);
+    console.error('[web-snap-animator] Server error:', err.message);
     process.exit(1);
   });
   server.listen(port, bindHost, () => {
     const localUrl = `http://127.0.0.1:${port}/`;
     console.log('');
-    console.log('  Polaroid Flythrough – mini web server');
+    console.log('  Web Snap Animator – mini web server');
     console.log('  ---------------------------------------');
     console.log(`  URL:    ${localUrl}`);
     if (bindHost !== '127.0.0.1') {

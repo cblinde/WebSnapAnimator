@@ -1,11 +1,11 @@
 {
-  "name": "polaroid-flythrough",
-  "version": "0.18.0",
+  "name": "web-snap-animator",
+  "version": "0.19.0",
   "private": true,
   "license": "MIT",
-  "author": "Polaroid Flythrough contributors",
+  "author": "cblinde (Christian Blinde)",
   "type": "module",
-  "description": "Client-side 3D polaroid flythrough web app (three.js + Vite)",
+  "description": "Client-side 3D web app: photos as animated polaroids in space with camera flight and video export (three.js + Vite)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

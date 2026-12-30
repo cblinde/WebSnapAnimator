@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 /**
- * End-to-end browser test for Polaroid Flythrough.
+ * End-to-end browser test for Web Snap Animator.
  *
  *   node tests/e2e/run-e2e.mjs            (or: npm run test:e2e)
  *
@@ -259,11 +259,11 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.18.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.19.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
-  check(info0.title.includes('Polaroid'), 'Title');
+  check(info0.title === 'Web Snap Animator', 'Title');
 });
 await test('Renderer: Alpha, premultipliedAlpha=false, preserveDrawingBuffer=true, WebGL2', async () => {
   check(info0.alpha === true, 'alpha must be true');
@@ -634,7 +634,7 @@ await test('Export 1: HD 1280×720, 30 fps, 2 s, WebM VP9 with real alpha + prog
   await page.evaluate(() => { window.__polaroidApp.controller.resetExportResult(); });
   const beforeViewport = await state(() => window.__polaroidApp.controller.scene.getViewport());
   const { file, suggested, progress } = await runExport('alpha_hd_720p_vp9.webm', { verifyProgress: true });
-  check(suggested === 'polaroid-flythrough_1280x720_30fps_webm-vp9_alpha.webm', `File name: ${suggested}`);
+  check(suggested === 'web-snap-animator_1280x720_30fps_webm-vp9_alpha.webm', `File name: ${suggested}`);
   check(fs.statSync(file).size > 20_000, 'File too small');
   const d = await readDialogText();
   check(d.result.includes('Done:') && d.result.includes('download started automatically'), `Result: ${d.result}`);
@@ -685,7 +685,7 @@ await test('Export 2: Full HD 1920×1080, 30 fps, H.264/MP4, background image (o
   check(d.summary.includes('1920×1080') && d.summary.includes('MP4 · H.264') && d.summary.includes('opaque (background image)'), `Summary: ${d.summary}`);
   check(d.hint.includes('Background image active'), `Hint: ${d.hint}`);
   const { file, suggested } = await runExport('opaque_fhd_1080p_h264_bg.mp4');
-  check(suggested === 'polaroid-flythrough_1920x1080_30fps_mp4-avc.mp4', `File name: ${suggested}`);
+  check(suggested === 'web-snap-animator_1920x1080_30fps_mp4-avc.mp4', `File name: ${suggested}`);
   await snap('07_background_export_done.png');
   if (HAS_FFMPEG) {
     const p = ffprobe(file);
@@ -819,7 +819,7 @@ await test('Export 5: MediaRecorder fallback, HD 1280×720, 24 fps, 1.5 s real t
   const started = Date.now();
   const { file, suggested, progress } = await runExport('recorder_hd_720p.webm', { verifyProgress: true });
   const elapsed = Date.now() - started;
-  check(suggested === 'polaroid-flythrough_1280x720_24fps_mediarecorder.webm', `File name without alpha claim: ${suggested}`);
+  check(suggested === 'web-snap-animator_1280x720_24fps_mediarecorder.webm', `File name without alpha claim: ${suggested}`);
   check(elapsed >= 1400 && elapsed < 15000, `Real-time duration plausible: ${elapsed} ms`);
   check(progress.some((p) => p.phase === 'encode'), 'Progress with MediaRecorder');
   const result = await state(() => ({
@@ -1102,7 +1102,8 @@ await test('License & Credits: dialog, entries, license texts, meta and footer',
     footer: document.querySelector('.panel-footer .license-line')?.textContent ?? '',
     empty: document.getElementById('empty-state')?.textContent ?? '',
   }));
-  check(head.metaLicense === 'MIT' && head.metaAuthor.includes('Polaroid Flythrough'), `Head-Meta: ${JSON.stringify(head)}`);
+  check(head.metaLicense === 'MIT' && head.metaAuthor === 'cblinde', `Head-Meta: ${JSON.stringify(head)}`);
+  check(head.footer.includes('© 2026 cblinde') && !head.footer.includes('Christian') && !head.empty.includes('Christian'), 'Footer and empty state show only the short handle cblinde');
   check(head.comment.includes('SPDX-License-Identifier: MIT'), 'SPDX comment in the HTML head');
   check(head.footer.includes('MIT License') && head.footer.includes('three.js (MIT)') && head.footer.includes('mediabunny (MPL-2.0)'), `Footer: ${head.footer}`);
   check(head.empty.includes('MIT License') && head.empty.includes('License & Credits'), 'Note in the empty state');
@@ -1118,7 +1119,8 @@ await test('License & Credits: dialog, entries, license texts, meta and footer',
     externalLinks: [...document.querySelectorAll('#license-body a')].map((a) => a.getAttribute('href') ?? '').filter((h) => h.startsWith('https://')),
   }));
   check(info.title === 'License & Credits', `Title: ${info.title}`);
-  check(/MIT License/.test(info.text) && info.text.includes('Polaroid Flythrough contributors') && info.text.includes('2026'), 'App license in the dialog');
+  check(/MIT License/.test(info.text) && info.text.includes('cblinde') && info.text.includes('2026'), 'App license in the dialog');
+  check(info.text.includes('Creator: Christian Blinde (cblinde)'), 'Creator full name in the info dialog');
   check(info.entries.length === 2, `Runtime entries: ${info.entries.length}`);
   check(info.entries[0].includes('three.js') && info.entries[0].includes('MIT') && info.entries[0].includes('0.188.0'), `three.js: ${info.entries[0]}`);
   check(info.entries[1].includes('mediabunny') && info.entries[1].includes('MPL-2.0') && info.entries[1].includes('1.66.8') && info.entries[1].includes('github.com/Vanilagy/mediabunny'), `mediabunny: ${info.entries[1]}`);
@@ -1132,7 +1134,7 @@ await test('License & Credits: dialog, entries, license texts, meta and footer',
     const body = await res.text();
     check(res.ok && (res.headers.get('content-type') ?? '').includes('text/plain'), `${rel}: HTTP ${res.status} ${res.headers.get('content-type')}`);
     check(body.length > 500, `${rel} too short: ${body.length}`);
-    if (rel === './licenses/LICENSE.txt') check(body.includes('MIT License') && body.includes('Polaroid Flythrough contributors'), 'App license text');
+    if (rel === './licenses/LICENSE.txt') check(body.includes('MIT License') && body.includes('cblinde (Christian Blinde)'), 'App license text');
     if (rel === './licenses/three.js-LICENSE.txt') check(body.includes('three.js authors') && body.includes('Permission is hereby granted'), 'three.js license text');
     if (rel === './licenses/mediabunny-LICENSE.txt') check(body.includes('Mozilla Public License Version 2.0'), 'mediabunny license text');
   }
@@ -1193,7 +1195,7 @@ await test('LAN mode: server reports phone addresses and serves app, manifest an
     const base = `http://127.0.0.1:${lanPort}`;
     const local = await fetch(`${base}/`);
     const html = await local.text();
-    check(local.ok && (local.headers.get('content-type') ?? '').includes('text/html') && html.includes('Polaroid Flythrough'), `Local: ${local.status}`);
+    check(local.ok && (local.headers.get('content-type') ?? '').includes('text/html') && html.includes('Web Snap Animator'), `Local: ${local.status}`);
     const asset = html.match(/assets\/index-[^"']+\.js/)?.[0];
     check(Boolean(asset), 'JS asset in the HTML');
     const js = await fetch(`${base}/${asset}`);
@@ -1415,7 +1417,7 @@ await test('Mobile: photos, transport by touch, sorting, frame switch and export
   const dl = await dlPromise;
   const out = path.join(artifacts, 'mobile_hd_720p_vp9_alpha.webm');
   await dl.saveAs(out);
-  check(dl.suggestedFilename() === 'polaroid-flythrough_1280x720_24fps_webm-vp9_alpha.webm', `File name: ${dl.suggestedFilename()}`);
+  check(dl.suggestedFilename() === 'web-snap-animator_1280x720_24fps_webm-vp9_alpha.webm', `File name: ${dl.suggestedFilename()}`);
   await mob.waitForFunction(() => !window.__polaroidApp.controller.exporting, null, { timeout: 60000 });
   if (HAS_FFMPEG) {
     const v = ffprobe(out).streams.find((s) => s.codec_type === 'video');
@@ -1483,7 +1485,7 @@ await test('Export 7: long export – estimated file size, live panel summary, h
   const download = await downloadPromise;
   const file = path.join(artifacts, 'long_hd_720p_vp9_alpha.webm');
   await download.saveAs(file);
-  check(download.suggestedFilename() === 'polaroid-flythrough_1280x720_30fps_webm-vp9_alpha.webm', `File name: ${download.suggestedFilename()}`);
+  check(download.suggestedFilename() === 'web-snap-animator_1280x720_30fps_webm-vp9_alpha.webm', `File name: ${download.suggestedFilename()}`);
   await page.waitForFunction(() => window.__polaroidApp.controller.exporting === false, null, { timeout: 120000 });
   // Restore visibility: hint disappears, panel shows the finished export.
   await state(() => {
@@ -1500,7 +1502,7 @@ await test('Export 7: long export – estimated file size, live panel summary, h
     size: window.__polaroidApp.controller.lastExport?.sizeBytes ?? 0,
   }));
   check(done.result.includes('Done:') && /MB/.test(done.result), `Result: ${done.result}`);
-  check(done.quick.startsWith('Last export: polaroid-flythrough_1280x720_30fps_webm-vp9_alpha.webm') && /MB/.test(done.quick), `Panel after export: ${done.quick}`);
+  check(done.quick.startsWith('Last export: web-snap-animator_1280x720_30fps_webm-vp9_alpha.webm') && /MB/.test(done.quick), `Panel after export: ${done.quick}`);
   check(!done.startDisabled && !done.panelExportDisabled && done.tabHint === '', `State after export: ${JSON.stringify(done)}`);
   if (HAS_FFMPEG) {
     const v = ffprobe(file).streams.find((s) => s.codec_type === 'video');
@@ -2232,7 +2234,7 @@ await test('Card backs (white, same photo, another photo) show when a card turns
   await page.waitForFunction(() => { const p = window.__polaroidApp.controller.getPlan(); return p && p.width === 720 && p.height === 1280 && p.frames === 24 && p.profile.id === 'webm-vp9' && p.transparent === true; }, null, { timeout: 30000 });
   await openDialog();
   const { file, suggested } = await runExport('portrait_hd_720x1280_vp9_alpha.webm', { verifyProgress: true });
-  check(suggested === 'polaroid-flythrough_720x1280_24fps_webm-vp9_alpha.webm', `Portrait file name: ${suggested}`);
+  check(suggested === 'web-snap-animator_720x1280_24fps_webm-vp9_alpha.webm', `Portrait file name: ${suggested}`);
   if (HAS_FFMPEG) {
     const v = ffprobe(file).streams.find((s) => s.codec_type === 'video');
     check(v.codec_name === 'vp9' && v.width === 720 && v.height === 1280 && Number(v.nb_read_frames) === 24 && v.tags?.alpha_mode === '1', `Portrait export: ${JSON.stringify({ codec: v.codec_name, w: v.width, h: v.height, frames: v.nb_read_frames, tags: v.tags })}`);

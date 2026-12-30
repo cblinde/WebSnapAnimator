@@ -1,6 +1,6 @@
 # Third-party notices
 
-Polaroid Flythrough is licensed under the **MIT License** (see [LICENSE](LICENSE)).
+Web Snap Animator is licensed under the **MIT License** (see [LICENSE](LICENSE)).
 
 The prebuilt app in `dist/` bundles the following third-party software at runtime. The full license texts are in the [`licenses/`](licenses/) folder and are also shipped with the built app in `dist/licenses/` (served at `./licenses/` next to the app).
 

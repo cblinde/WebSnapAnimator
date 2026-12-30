@@ -1,6 +1,6 @@
-# Test report – Polaroid Flythrough v0.18.0
+# Test report – Web Snap Animator v0.19.0
 
-Status: 30.12.2026 · Tested version: 0.18.0 · Result: **all automated tests passed** (75/75 unit, 40/40 browser E2E) plus manual checks of the installer, mini web server, LAN mode, release zip and screenshots.
+Status: 30.12.2026 · Tested version: 0.19.0 · Result: **all automated tests passed** (75/75 unit, 40/40 browser E2E) plus manual checks of the installer, mini web server, LAN mode, release zip and screenshots.
 
 Last full browser test run: 2026-12-30T19:06:34.348Z (report: `tests/e2e/artifacts/report.json`, log: `tests/e2e/artifacts/e2e.log`).
 
@@ -28,7 +28,7 @@ Note: the browser tests ran headless with software WebGL. Export times are there
 | Unit tests | `npm test` (Vitest) | **75/75 passed** in 9 files |
 | Browser end-to-end tests | `npm run test:e2e` | **40/40 passed**, no console/page errors, no external requests |
 | Installer / setup | `node scripts/setup.mjs` | passed (detects installed dependencies and an up-to-date build; log in `logs/install.log`) |
-| One-click script + server | `Polaroid-Flythrough.cmd --port=5182 --no-open` | passed (start, delivery, MIME types, SPA fallback, 404, traversal protection) |
+| One-click script + server | `Web-Snap-Animator.cmd --port=5182 --no-open` | passed (start, delivery, MIME types, SPA fallback, 404, traversal protection) |
 | Release zip | `npm run release` | created and checked as standalone runnable (section 8) |
 | Visual check | 18 screenshots in `tests/e2e/artifacts/` | done (empty state, loaded, frames off, background, export dialog, 4K, 217 photos, panel collapsed, 1 photo, license dialog, 4 phone views at 390×844: empty, drawer, export dialog, stage, plus export plan with estimated size and tab hint with hidden tab) |
 | Long exports | Export 7/8 (4 s alpha export, `document.hidden` emulated) | passed: estimated file size in the plan (2.11 MB), live panel line ("Export running …", "Last export …"), export settings locked, hint in the dialog while the tab is hidden (WebCodecs keeps running, 120 frames, `alpha_mode=1`), warning for MediaRecorder |
@@ -49,7 +49,7 @@ Unit tests in detail:
 | `tests/unit/atlas.test.ts` | 4 | Single card, 250 mixed cards without overlap, 1/200 case, error when a card is too large |
 | `tests/unit/frameGenerator.test.ts` | 3 | Caption formats, adaptive texture edge length, cache key |
 | `tests/unit/capabilities.test.ts` | 17 | Profile choice (alpha/opaque/background), replacement background hints and warnings, hint levels/summary, block when a profile is unsupported, MediaRecorder never transparent, bitrate heuristic, estimated file size (`bitrate × duration / 8`, in both summaries), file name, speed factor in the export plan (duration ÷ speed, frames, size); video formats landscape/portrait/square (sizes, labels, plan, file name) |
-| `tests/unit/licensing.test.ts` | 5 | App license matches `package.json`/`author`, software list = dependencies from `package.json`, versions = `package-lock.json`, runtime licenses (MIT/MPL-2.0) and text files named, entries complete |
+| `tests/unit/licensing.test.ts` | 5 | App license matches `package.json`, author `cblinde (Christian Blinde)`, handle `cblinde` = holder, creator `Christian Blinde`, software list = dependencies from `package.json`, versions = `package-lock.json`, runtime licenses (MIT/MPL-2.0) and text files named, entries complete |
 
 ## 3. Browser end-to-end tests (40/40)
 
@@ -57,46 +57,48 @@ Procedure: `node tests/e2e/run-e2e.mjs` starts the bundled server on port 5199, 
 
 | # | Test | Result | Duration |
 | --- | --- | --- | --- |
-| 1 | App starts: version, empty state, no error | PASS | 46 ms |
-| 2 | Renderer: `alpha: true`, `premultipliedAlpha: false`, `preserveDrawingBuffer: true`, WebGL2 | PASS | 1 ms |
-| 3 | File picker: 7 images (JPEG/PNG/WebP/AVIF) + 1 invalid file → 7 photos, toast with "skipped" | PASS | 750 ms |
-| 4 | Frames: aspect ratio preserved, portrait/landscape mixed, sizes exactly 1136×907 (landscape) and 795×1248 (portrait) | PASS | 5 ms |
-| 5 | Frames off: borderless card (1024×683, aspect ratio 1.499), hint visible, fields disabled, dispose counters increase; on again | PASS | 454 ms |
-| 6 | Frame parameters live: border width 2, caption "File name", paper color, gloss 1 → material roughness 0.5 | PASS | 1369 ms |
-| 7 | Order: shuffle, reverse, move, remove via list button, rebuild | PASS | 1192 ms |
-| 8 | Seed: deterministic, "Reroll" changes the layout, returning to the seed restores the layout exactly, mesh follows layout | PASS | 407 ms |
-| 9 | Spread/spacing/tilt/mode: tunnel period 30 for 6 photos × 5, no Finite shot option, clearance kept | PASS | 95 ms |
-| 10 | Transport: play/pause, timeline scrubbing (2.0 s), loop off → stop at the end, loop on → wrap in the tunnel, keyboard (Space on the stage, F, L) | PASS | 3249 ms |
-| 11 | Drag & drop: overlay appears, file is added as a photo | PASS | 78 ms |
-| 12 | Background image: backdrop is a camera child, status, export plan opaque (MP4 H.264), remove → transparent again (WebM VP9) | PASS | 982 ms |
-| 13 | Export dialog: 6 profiles, plan, alpha hint "Transparency on"; MP4 H.264 without background → warning "No alpha … replacement background #101014"; panel/dialog in sync | PASS | 377 ms |
-| 14 | Export 1: HD 1280×720, 30 fps, 2 s, WebM VP9 **with alpha** (section 4) | PASS | 1918 ms |
-| 15 | Export 2: Full HD 1920×1080, 30 fps, 1.5 s, MP4 H.264 with background image | PASS | 1792 ms |
-| 16 | Export 3: HD 1280×720, 24 fps, 1 s, MP4 H.264 with matte #101014 | PASS | 989 ms |
-| 17 | Export 4: 4K 3840×2160, 24 fps, 1 s, WebM VP9 opaque, UI responsiveness (section 4) | PASS | 3326 ms |
-| 18 | Export 5: MediaRecorder fallback, HD 1280×720, 24 fps, 1.5 s real time; hint "No alpha … #101014" (warn level), plan opaque, file name without `_alpha`, warnings "real time" + "alpha" | PASS | 2024 ms |
-| 19 | Export 6: cancel via cancel button, result "Export cancelled.", start active again, preview canvas = stage | PASS | 2142 ms |
-| 20 | Collapse/expand panel: stage gets wider, renderer and canvas follow | PASS | 682 ms |
-| 21 | Appearance: ACES on/off (tone mapping 0 ↔ 4), exposure, fade off → opacity 1 | PASS | 392 ms |
-| 22 | Camera parameters: FOV 70 in the renderer, look-ahead 7, fade range = spacing × (2 + 12 × strength), roll within amplitude | PASS | 184 ms |
-| 23 | Fast frame changes: last value wins, 7 cards, atlas ≤ 2 textures, dispose counters increase | PASS | 820 ms |
-| 24 | 217 photos (7 + 210 synthetic, portrait/landscape mixed): 217 frames, 217 cards, 4 atlas textures, all positions finite, playback running | PASS | 7048 ms |
-| 25 | Reduce to 5 photos: 1 atlas texture, 10 meshes (5 cards + 5 loop copies) | PASS | 241 ms |
-| 26 | 1 photo: 1 frame, 1 card, 2 meshes, playback running | PASS | 653 ms |
-| 27 | License & Credits: meta (`license=MIT`, author), SPDX comment, footer and empty-state line; dialog with app license, 2 runtime entries (three.js 0.188.0 MIT, mediabunny 1.66.8 MPL-2.0 + source link) and 5 tools; all linked `./licenses/*.txt` via HTTP 200 as `text/plain`; notices content; shortcuts inactive in the dialog; Escape closes | PASS | 172 ms |
-| 28 | Keyboard: Space activates a focused button (panel button) and does **not** start playback; on the stage Space toggles play/pause | PASS | 69 ms |
-| 29 | LAN mode: `--lan` reports the local URL, phone addresses ("open on a phone in the same Wi-Fi") and firewall note; app, JS, manifest (`application/manifest+json`), icon via HTTP 200; `/package.json` 404; POST 405 | PASS | 2192 ms |
-| 30 | Mobile (390×844, touch): panel starts collapsed, no backdrop, no overflow, stage full width, viewport meta (`viewport-fit=cover`), theme meta, empty state covers the stage area (390×792, top 52 px, bottom 844 px), “Select photos” button fully visible without scrolling (top 456 px, bottom 496 px, 116×40 px), no inner scrolling in the empty state, phone hint visible; the start screen also covers the area and fits without scrolling on a short desktop window (1000×560) and a small landscape phone (568×320); manifest (short_name "Polaroid", `standalone`, 3 icons) and 3 icons via HTTP 200; tapping ☰ opens the drawer (fits the screen, backdrop across full width); touch sizes (buttons ≥ 34 px, selects/seed ≥ 38 px, sliders ≥ 24 px, form font ≥ 16 px); tapping the backdrop closes it | PASS | 1793 ms |
-| 31 | Mobile: 3 photos via file input, transport fits portrait, play/pause via tap; open drawer, move photo with ↑ (portrait becomes first), "Frames on" off/on via tap; duration 1 s, HD, 24 fps → plan WebM VP9 transparent 24 frames; export dialog fits portrait, start button ≥ 38 px, hint "Transparency on"; export via tap → download `polaroid-flythrough_1280x720_24fps_webm-vp9_alpha.webm` (VP9 1280×720, 24 frames, `alpha_mode=1`); close dialog | PASS | 2485 ms |
-| 32 | Export 7 (long export): HD 1280×720, 30 fps, 4 s, WebM VP9 alpha (120 frames) – export plan shows `file size ≈ 2.11 MB (estimated)` (= `round(bitrate × 4 / 8)`), panel line shows the same plan with `≈ 2.11 MB`; during export panel line `Export running: …% · frame … · tab hidden – still running`, export settings locked in panel and dialog; tab hidden (`document.hidden = true` + `visibilitychange`): hint visible in the dialog and fully inside the dialog, text "keeps running (WebCodecs)", no warn level; export finishes and downloads `polaroid-flythrough_1280x720_30fps_webm-vp9_alpha.webm` (ffprobe: VP9, 1280×720, 120 frames, 4.0 s, `alpha_mode=1`); after switching back the hint is gone, panel line `Last export: …`, controls free; change duration to 2 s → panel line shows the plan again (60 frames) | PASS | 1986 ms |
-| 33 | Export 8: MediaRecorder (HD, 24 fps, 2 s) – tab hidden: yellow warning ("real-time capture … may now stutter or drop frames"), panel line with "tab hidden – real-time capture may stutter"; tab visible again → hint gone; cancel → "Export cancelled.", no error | PASS | 369 ms |
-| 34 | Speed: 3 photos, duration 14 s, speed 2×, HD/30 fps → plan 7 s / 210 frames; slider and read-out `2.00×`; camera speed = period / 7 s; loop seamless after 7 s (distance < 1e-6); timeline max 7, label `0:00.0 / 0:07`; info line "over 7.0 s (speed 2.00×)"; slider at 0.5× → plan 28 s / 840 frames, timeline 28, label `/ 0:28`, info "over 28.0 s (speed 0.50×)"; back to speed 1×, duration 6 s → 180 frames | PASS | 130 ms |
-| 35 | Upright background image: test image (ffmpeg, top red / bottom blue) loaded, preview rendered again, top/bottom pixels read → top red `[255,0,0]`, bottom blue `[0,0,255]` | PASS | 148 ms |
-| 36 | Parallax: sky background, sway 0.6, point of maximum lateral offset (camX 0.73) – parallax 0 → shift 0; 0.5 → 5.7 %; 1 → 11.8 % of half the view width, sign opposite to the camera; vertical at sway offset 0.42 → 9.4 % opposite; edge reserve (`scaleX`) grows with the parallax value | PASS | 87 ms |
-| 37 | Reset settings: 3 photos and a background image loaded; 28 settings changed away from default (camera, layout, backdrop, render, frame, export incl. 4K/60 fps/MP4) → click "Reset settings to defaults" → `controller.settings` equals the defaults object exactly; toast "Settings reset to defaults."; sliders/outputs back at defaults (speed `1.00×`, seed `4711`, tilt `14°`, gloss `0.35`, parallax `0.5`, frames on); timeline max 14, info line "over 14.0 s (speed 1.00×)"; photos still 3, background image still loaded (status "Background image: …"), alpha badge "Opaque", export plan `1920×1080 · 30 fps · 420 frames` with "opaque (background image)"; button enabled again | PASS | 1564 ms |
-| 38 | Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris, drift with 3 photos, duration 8 s → mode active with 3 cards, FOV zoom check (15° and 30° enlarge, 85° shrinks the projected spread), FOV slider minimum 15°, info line "· 8.0 s " and "speed 1.00×", scene info names the mode, frame at 45 % of the cycle not empty (opaque pixels read back); rain: a card falls down between t = 0 and 2.4 s, cards in front of the camera, camera at z = 0; pile: camera above the heap, a card flies in from the side; orbit: camera circles above the centre, cards stay still; carousel: cards turn with the rack, camera in front of the rack; bloom: every card bursts outward, all cards gathered in the centre at t = 0, camera in front of the cluster; wave: cards bob with the wave, keep their column, camera in front of the sheet; warp: cards rush towards the camera, stay in front of it, camera at z = 0; flipbook: exactly one card on screen at both times, the page turns between t = 0 and 2.4 s, all cards share one spot, camera in front of the spot; vortex: a card rises between t = 0 and 2.4 s, camera in front of the funnel; ferris: cards ride the turning wheel, stay in the wheel plane, camera in front of the wheel; drift: cards float around their spot, stay fully opaque, camera in front of the cloud; every mode: camera and card poses at t = 8 s equal t = 0 (tolerance 1e-6); then spacing 1.8 / fadeStrength 0.15 in all eleven modes: distance fade off, cards away from the mode's own fade edges fully opaque (in flipbook the active card of the current slot; in vortex between the bottom and top fade zones); dense scan with 16 samples over the loop incl. t = 0 in the nine front-facing modes: no empty frame; one photo in orbit, carousel, bloom, flipbook, ferris, drift and wave (24 samples): no empty frame; portrait and square format in wave, ferris, drift, carousel, orbit, vortex, bloom and flipbook: every card centre inside the frame (8 samples) and frame not empty; then back to tunnel / 14 s | PASS | 2086 ms |
-| 39 | Card backs & video format: 3 photos, Orbit; each back option (hidden, white, same, other) → card 0 alone at the origin, front and back view rendered and the centre pixel read back: hidden = transparent and no child mesh, white = paper colour `[246,243,234]`, same = same colour as the front and same atlas rect, other = different atlas rect; then export format portrait (plan 1080×1920, preview 9:16), square (1080×1080, preview 1:1), landscape (1920×1080, preview 16:9) with matching labels; real portrait export HD 720×1280 24 fps 1 s → `polaroid-flythrough_720x1280_24fps_webm-vp9_alpha.webm` (VP9, 24 frames, `alpha_mode=1`), preview back in portrait afterwards | PASS | 2360 ms |
-| 40 | No page errors, no console errors, no external requests (also not in the phone context) | PASS | 0 ms |
+| 1 | App starts: version, empty state, no error | PASS | 26 ms |
+| 2 | Renderer: Alpha, premultipliedAlpha=false, preserveDrawingBuffer=true, WebGL2 | PASS | 0 ms |
+| 3 | File picker: 7 images (JPEG/PNG/WebP/AVIF) + 1 invalid file | PASS | 757 ms |
+| 4 | Frames: aspect ratio kept, portrait/landscape mixed, caption band at the bottom | PASS | 7 ms |
+| 5 | Frames off: borderless card with original aspect ratio; back on | PASS | 482 ms |
+| 6 | Frame parameters live: border width, paper color, caption, gloss | PASS | 1445 ms |
+| 7 | Shuffle, reverse, move, remove (with dispose and rebuild) | PASS | 731 ms |
+| 8 | Seed: deterministic, reroll changes the layout, restoring the seed restores the layout | PASS | 333 ms |
+| 9 | Spread, spacing, tilt, scale, mode apply live | PASS | 94 ms |
+| 10 | Transport: play/pause, timeline scrubbing, loop toggle, keyboard | PASS | 3282 ms |
+| 11 | Drag & drop: overlay appears, file is added as a photo | PASS | 298 ms |
+| 12 | Background image: cover backdrop, opaque export plan, removing restores transparency | PASS | 1024 ms |
+| 13 | Dialog: capabilities, plan, alpha hint, start button | PASS | 405 ms |
+| 14 | Export 1: HD 1280×720, 30 fps, 2 s, WebM VP9 with real alpha + progress + auto download | PASS | 1795 ms |
+| 15 | Export 2: Full HD 1920×1080, 30 fps, H.264/MP4, background image (opaque) | PASS | 1652 ms |
+| 16 | Export 3: HD 1280×720, 24 fps, 1 s, opaque replacement background (matte) instead of alpha | PASS | 1105 ms |
+| 17 | Export 4: 4K 3840×2160, 24 fps, 1 s, VP9 – UI stays responsive | PASS | 3270 ms |
+| 18 | Export 5: MediaRecorder fallback, HD 1280×720, 24 fps, 1.5 s real time | PASS | 1994 ms |
+| 19 | Export 6: cancel via cancel button, state is restored cleanly | PASS | 2015 ms |
+| 20 | Collapsing/expanding the panel enlarges the stage and the renderer | PASS | 729 ms |
+| 21 | Appearance: ACES tone mapping on/off, exposure, parallax, fade – no errors | PASS | 359 ms |
+| 22 | Camera parameters: duration, FOV, sway, roll, look-ahead, fade strength | PASS | 199 ms |
+| 23 | Frame regeneration: single source of truth for cache/dispose | PASS | 850 ms |
+| 24 | 210 photos (mixed portrait/landscape) without crash: upload, frames, atlas, layout, preview | PASS | 6915 ms |
+| 25 | Reducing a large set: 217 → 5 photos, dispose and restart without errors | PASS | 235 ms |
+| 26 | 1 photo: single frame through to playback without errors | PASS | 750 ms |
+| 27 | License & Credits: dialog, entries, license texts, meta and footer | PASS | 205 ms |
+| 28 | Keyboard: Space activates a focused button (no play toggle) | PASS | 59 ms |
+| 29 | LAN mode: server reports phone addresses and serves app, manifest and icons | PASS | 2189 ms |
+| 30 | Mobile: starts with collapsed panel, drawer with backdrop, no overflow, manifest & icons | PASS | 1898 ms |
+| 31 | Mobile: photos, transport by touch, sorting, frame switch and export in portrait | PASS | 2967 ms |
+| 32 | Export 7: long export – estimated file size, live panel summary, hidden tab (WebCodecs keeps running) | PASS | 2788 ms |
+| 33 | Export 8: hidden tab with MediaRecorder – clear warning | PASS | 486 ms |
+| 34 | Speed: tempo factor shortens flight time, plan and timeline; loop stays seamless | PASS | 307 ms |
+| 35 | Background image is upright (top = top) | PASS | 525 ms |
+| 36 | Parallax shifts the background visibly against the camera movement | PASS | 237 ms |
+| 37 | Reset settings restores all defaults; photos and the background image stay | PASS | 2498 ms |
+| 38 | Motion modes: rain, pile, orbit, carousel, bloom, wave, warp, flipbook, vortex, ferris and drift move cards or camera, loop seamlessly and render non-empty frames | PASS | 3223 ms |
+| 39 | Card backs (white, same photo, another photo) show when a card turns away; portrait/square format changes preview, plan and export | PASS | 3090 ms |
+| 40 | No unexpected console/page errors, no external requests | PASS | 0 ms |
+
+
 
 ## 4. Export verification (ffprobe/ffmpeg)
 
@@ -146,8 +148,8 @@ Also checked: full decoding without errors, progress events (phases `prepare` �
 | --- | --- |
 | License dialog (screenshot `12_license_dialog.png`) | visually checked: title "License & Credits", intro sentence with v0.6.0 and MIT, section "App license", two library cards (three.js 0.188.0 MIT, mediabunny 1.66.8 MPL-2.0 with source link), five tools, links to license texts, footnote, "Close" |
 | License texts in the build | `dist/licenses/LICENSE.txt`, `three.js-LICENSE.txt`, `mediabunny-LICENSE.txt`, `THIRD_PARTY_NOTICES.txt`; served via HTTP 200 as `text/plain; charset=utf-8` (test 27) |
-| Meta and header | `<meta name="license" content="MIT">`, `<meta name="author" content="Polaroid Flythrough contributors">`, HTML comment with SPDX id (test 27) |
-| Footer and empty state | "© 2026 Polaroid Flythrough · MIT License · Third party: three.js (MIT), mediabunny (MPL-2.0)" + "License & Credits" (test 27) |
+| Meta and header | `<meta name="license" content="MIT">`, `<meta name="author" content="cblinde">`, HTML comment with SPDX id (test 27) |
+| Footer and empty state | "© 2026 cblinde · MIT License · Third party: three.js (MIT), mediabunny (MPL-2.0)" + "License & Credits" (test 27) |
 | Keyboard on a focused button | Space triggers the panel button, playback stays paused; on the stage Space toggles play/pause (test 28) |
 | Shortcuts in the dialog | `L` in the license dialog does not change loop; Escape closes (test 27) |
 
@@ -156,7 +158,7 @@ Also checked: full decoding without errors, progress events (phases `prepare` �
 | Check | Result |
 | --- | --- |
 | `node scripts/setup.mjs` | "Dependencies are already installed", "Build is up to date", exit 0, log in `logs/install.log` |
-| `Polaroid-Flythrough.cmd --port=5182 --no-open` | starts the mini web server, prints URL/folder (call from Git Bash with `cmd //c ".\Polaroid-Flythrough.cmd …"`) |
+| `Web-Snap-Animator.cmd --port=5182 --no-open` | starts the mini web server, prints URL/folder (call from Git Bash with `cmd //c ".\Web-Snap-Animator.cmd …"`) |
 | `GET /` | 200, `text/html; charset=utf-8`, `Cache-Control: no-cache`, `X-Content-Type-Options: nosniff` |
 | `GET /assets/index-*.js` | 200, `text/javascript; charset=utf-8`, full size |
 | `GET /assets/nope.js` | 404 |
@@ -213,12 +215,14 @@ Also checked: full decoding without errors, progress events (phases `prepare` �
 
 28. **More zoom: FOV minimum 30° → 15° (user feedback, version 0.18.0):** the FOV slider now goes down to 15° (index.html `min="15"`, `step="1"`, maximum stays 85°). Because the layouts are framed for the video aspect at the reference FOV of 50° and the FOV only zooms the view, 15° gives a 3.5× tighter view than 50° (tan 25° / tan 7.5°), 1.9× more than the old minimum of 30°; the camera and the layout do not change. No code change was needed besides the slider minimum (the clamps already allow 10°–120°). Tests: the unit framing test now also checks FOV 15° (camera distance and cards unchanged); browser test 38 checks the slider minimum is 15 and that 15° enlarges the projected card spread by more than 1.3× compared with 30° (in Wave). Build, 75/75 unit tests and 40/40 browser tests passed. The stronger zoom was not judged by eye. Version 0.18.0.
 
+29. **Rename to Web Snap Animator and creator cblinde (Christian Blinde) (user request, version 0.19.0):** the app is now called *Web Snap Animator*. Display name `Web Snap Animator` (`src/version.ts` `APP_NAME`, `src/licensing.ts` `APP_NAME_FOR_LICENSE`, `index.html` title/brand/empty-state heading, manifest `name`, docs); package name `web-snap-animator` (`package.json`, `package-lock.json`); start script `Web-Snap-Animator.cmd` (renamed from `Polaroid-Flythrough.cmd`; `Install.cmd`, `scripts/setup.mjs`, `scripts/build-release.mjs`, `server/serve.mjs` updated, log prefix `[web-snap-animator]`, banner `Web Snap Animator – mini web server`); release zip `release/Web-Snap-Animator-<major>.<minor>.zip` (top folder `Web-Snap-Animator-0.19/`); export file prefix `web-snap-animator_`; manifest `short_name` stays "Polaroid". Creator: `package.json` `"author": "cblinde (Christian Blinde)"`, `LICENSE` and `public/licenses/LICENSE.txt` `Copyright (c) 2026 cblinde (Christian Blinde)`, meta author `cblinde`, panel footer and empty state "© 2026 cblinde · MIT License …". The full name *Christian Blinde* appears only in the info dialog ("License & Credits") as a new line "Creator: Christian Blinde (cblinde)" (`APP_CREATOR` and `APP_AUTHOR` in `src/licensing.ts`, `src/ui/licenseDialog.ts`). Tests: `tests/unit/licensing.test.ts` checks author, handle, creator and holder; browser test 27 checks meta author `cblinde`, that footer and empty state contain no "Christian", the creator line in the dialog and the copyright in the license text; the export file-name checks use the new prefix. Build, 75/75 unit tests and 40/40 browser tests passed. The new name and the dialog were not judged by eye. Version 0.19.0.
+
 ## 8. Release zip
 
-- File: `release/Polaroid-Flythrough-0.18.zip` (version 0.18, app version 0.18.0, 0.71 MB, 2.31 MB unpacked, 85 files).
-- Content (folder `Polaroid-Flythrough-0.16/`): `src/`, prebuilt `dist/` incl. `dist/licenses/`, `dist/manifest.webmanifest` and `dist/icons/` (3 PNG), `public/` incl. manifest and icons, `server/serve.mjs`, `scripts/setup.mjs`, `scripts/make-icons.ps1`, `scripts/build-release.mjs`, `Polaroid-Flythrough.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`, `index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `docs/` (all pages), `VERSION`, `tests/unit`, `tests/fixtures`, `tests/e2e/run-e2e.mjs`.
+- File: `release/Web-Snap-Animator-0.19.zip` (version 0.19, app version 0.19.0, 0.71 MB, 2.31 MB unpacked, 85 files).
+- Content (folder `Web-Snap-Animator-0.19/`): `src/`, prebuilt `dist/` incl. `dist/licenses/`, `dist/manifest.webmanifest` and `dist/icons/` (3 PNG), `public/` incl. manifest and icons, `server/serve.mjs`, `scripts/setup.mjs`, `scripts/make-icons.ps1`, `scripts/build-release.mjs`, `Web-Snap-Animator.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`, `index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `docs/` (all pages), `VERSION`, `tests/unit`, `tests/fixtures`, `tests/e2e/run-e2e.mjs`.
 - Not included: `node_modules/`, `release/`, `logs/`, test artifacts (screenshots/videos).
-- Check (version 0.18.0): the zip was unpacked into a temporary folder (85 files, 2.31 MB; top folder `Polaroid-Flythrough-0.18/`; `VERSION` = "polaroid-flythrough 0.18.0"; FOV slider minimum 15 in `index.html`; `dist/index.html` shows v0.16.0). Earlier `VERSION` checks: "polaroid-flythrough 0.7.0" for the 0.7 zip; the later zips were built with the same script. The mini web server check with HTTP 200 for `/`, `/manifest.webmanifest` and `/icons/icon-512.png` was done for version 0.6.0 and not repeated here. Earlier check additionally with a browser smoke test against the unpacked app: dialog "License & Credits" opened (2 runtime entries, footer line, 4 links to `./licenses/*.txt`), all four license texts fetched via HTTP 200 as `text/plain; charset=utf-8` (incl. MPL-2.0 with 16.7 kB); then two photos from the bundled fixtures loaded and export "HD 1280×720, 24 fps, 1 s" → `polaroid-flythrough_1280x720_24fps_webm-vp9_alpha.webm`; ffprobe: VP9, 1280×720, 24 frames, duration 1.0 s, `alpha_mode=1`; no page or console errors. Node.js ≥ 20 is enough for starting; `npm install` is only needed for your own changes/rebuild. `/`, the JS bundle and all license texts were served with 200.
+- Check (version 0.19.0): the zip was unpacked into a temporary folder (85 files, 2.31 MB; top folder `Web-Snap-Animator-0.19/`; `VERSION` = "web-snap-animator 0.19.0"; `dist/index.html` shows v0.19.0; start script `Web-Snap-Animator.cmd`). Earlier `VERSION` checks: "polaroid-flythrough 0.7.0" for the 0.7 zip; the later zips were built with the same script. The mini web server check with HTTP 200 for `/`, `/manifest.webmanifest` and `/icons/icon-512.png` was done for version 0.6.0 and not repeated here. Earlier check additionally with a browser smoke test against the unpacked app: dialog "License & Credits" opened (2 runtime entries, footer line, 4 links to `./licenses/*.txt`), all four license texts fetched via HTTP 200 as `text/plain; charset=utf-8` (incl. MPL-2.0 with 16.7 kB); then two photos from the bundled fixtures loaded and export "HD 1280×720, 24 fps, 1 s" → `polaroid-flythrough_1280x720_24fps_webm-vp9_alpha.webm`; ffprobe: VP9, 1280×720, 24 frames, duration 1.0 s, `alpha_mode=1`; no page or console errors. Node.js ≥ 20 is enough for starting; `npm install` is only needed for your own changes/rebuild. `/`, the JS bundle and all license texts were served with 200.
 
 ## 9. Reproduction
 
@@ -227,7 +231,7 @@ npm install
 npm run build
 npm test            # 75 unit tests
 npm run test:e2e    # 40 browser tests, writes tests/e2e/artifacts/report.json
-npm run release     # builds release/Polaroid-Flythrough-0.18.zip
+npm run release     # builds release/Web-Snap-Animator-0.19.zip
 ```
 
 Requirements for `test:e2e`: installed Chrome or Edge (or set `CHROME_PATH`) and `ffmpeg`/`ffprobe` in `PATH` (without ffmpeg the browser tests still run, the video checks are skipped).

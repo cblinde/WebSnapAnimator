@@ -1,6 +1,6 @@
 # Developer Guide
 
-For everyone who wants to build, test, change or share Polaroid Flythrough. Version 0.18.0, as of 2026-12-30.
+For everyone who wants to build, test, change or share Web Snap Animator. Version 0.19.0, as of 2026-12-30.
 
 ## 1. Requirements
 
@@ -47,7 +47,7 @@ package.json                scripts, dependencies, license, author
 package-lock.json           exactly pinned versions (lockfileVersion 3)
 tsconfig.json               strict, noUnusedLocals/-Parameters, ES2022, DOM
 vite.config.ts              base './', server 127.0.0.1, Vitest include
-Polaroid-Flythrough.cmd     one click: setup when needed, then server + browser
+Web-Snap-Animator.cmd     one click: setup when needed, then server + browser
 Phone.cmd                   one click for the phone: setup when needed, then server with --lan
 Install.cmd / Start.cmd     install only / start only
 LICENSE                     MIT license of the app
@@ -169,16 +169,16 @@ Tips for stable tests:
 npm run build      # must pass without errors
 npm test           # 75/75
 npm run test:e2e   # 40/40, with ffprobe
-npm run release    # release/Polaroid-Flythrough-0.18.zip
+npm run release    # release/Web-Snap-Animator-0.19.zip
 ```
 
 `scripts/build-release.mjs`:
 
 1. checks that `dist/index.html`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `Phone.cmd`, `dist/manifest.webmanifest`, `dist/icons/icon-192.png` and the three license texts in `dist/licenses/` exist,
-2. copies to a staging folder `<Temp>/polaroid-release-…/Polaroid-Flythrough-0.18/`:
-   `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `.gitignore`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, the four `.cmd` files (`Polaroid-Flythrough.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`), `src/`, `public/` (incl. manifest and icons), `licenses/`, `server/`, `scripts/`, `docs/`, `dist/`, `tests/unit`, `tests/fixtures`, `tests/e2e/run-e2e.mjs`,
+2. copies to a staging folder `<Temp>/web-snap-animator-release-…/Web-Snap-Animator-0.19/`:
+   `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `.gitignore`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, the four `.cmd` files (`Web-Snap-Animator.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`), `src/`, `public/` (incl. manifest and icons), `licenses/`, `server/`, `scripts/`, `docs/`, `dist/`, `tests/unit`, `tests/fixtures`, `tests/e2e/run-e2e.mjs`,
 3. writes `VERSION` (name, version, build time),
-4. packs with PowerShell `Compress-Archive` (Windows) or `zip` (POSIX) to `release/Polaroid-Flythrough-0.18.zip` and deletes the staging folder.
+4. packs with PowerShell `Compress-Archive` (Windows) or `zip` (POSIX) to `release/Web-Snap-Animator-0.19.zip` and deletes the staging folder.
 
 Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
@@ -186,7 +186,7 @@ Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
 **Bumping the version – required after every change:** After every change to the app, bump the version and save a new release zip; older zips in `release/` stay.
 
-1. Set `package.json` and `package-lock.json` (`version`, first two entries), `src/version.ts` (`APP_VERSION`), `index.html` (comment and version badge) and the docs (version, zip name, `docs/TEST_REPORT.md`) to the new version. The zip name is built from the first two number parts: `0.18.0` → `release/Polaroid-Flythrough-0.18.zip`.
+1. Set `package.json` and `package-lock.json` (`version`, first two entries), `src/version.ts` (`APP_VERSION`), `index.html` (comment and version badge) and the docs (version, zip name, `docs/TEST_REPORT.md`) to the new version. The zip name is built from the first two number parts: `0.19.0` → `release/Web-Snap-Animator-0.19.zip`.
 2. Run `npm run build`, `npm test`, `npm run test:e2e` (browser test 1 checks the version badge) and `npm run release`.
 3. Check the zip (see above), add numbers in `docs/TEST_REPORT.md` (size, files, date) if needed, and build the zip again.
 
@@ -200,7 +200,7 @@ Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 - Resolves `/` and folders to `index.html`, serves files from `dist/` with a MIME table (among others `.txt` as `text/plain; charset=utf-8` for the license texts, `.webmanifest` as `application/manifest+json; charset=utf-8`), `no-cache` only for HTML, otherwise `public, max-age=3600`.
 - Unknown paths without a file extension fall back to `index.html` (SPA), missing files with an extension return 404, path breakouts outside `dist/` return 403/404, methods other than GET/HEAD return 405.
 - Sets `X-Content-Type-Options: nosniff`.
-- Console output is English: `Polaroid Flythrough – mini web server`, `URL:`, `Phone:`, `Note:`, `Folder:`, `Press Ctrl+C to stop`.
+- Console output is English: `Web Snap Animator – mini web server`, `URL:`, `Phone:`, `Note:`, `Folder:`, `Press Ctrl+C to stop`.
 
 ## 10. Common development problems
 

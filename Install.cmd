@@ -15,5 +15,5 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo Done. Double-click Polaroid-Flythrough.cmd or Start.cmd to start.
+echo Done. Double-click Web-Snap-Animator.cmd or Start.cmd to start.
 pause
