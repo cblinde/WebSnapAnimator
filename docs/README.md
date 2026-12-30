@@ -1,4 +1,4 @@
-# Documentation – Web Snap Animator v0.19.0
+# Documentation – Web Snap Animator v0.20.0
 
 The detailed documentation lives here. Each page answers a different question.
 
@@ -15,7 +15,7 @@ The detailed documentation lives here. Each page answers a different question.
 
 ## At a glance
 
-- Version 0.19.0 (release file `release/Web-Snap-Animator-0.19.zip`)
+- Version 0.20.0 (release file `release/Web-Snap-Animator-0.20.zip`)
 - License: MIT; runtime libraries: three.js (MIT), mediabunny (MPL-2.0) – see [LICENSES.md](LICENSES.md)
 - Requirements: Node.js ≥ 20, current browser (tested: Chrome 159)
 - Start: double-click `Web-Snap-Animator.cmd` (builds only if needed) → `http://127.0.0.1:5173/`
@@ -35,5 +35,5 @@ The detailed documentation lives here. Each page answers a different question.
 | understand the code | [ARCHITECTURE.md](ARCHITECTURE.md), `src/` |
 | change something and test it | [DEVELOPMENT.md](DEVELOPMENT.md), sections 5–8 |
 | check the licenses | `LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, [LICENSES.md](LICENSES.md) |
-| see test results | [TEST_REPORT.md](TEST_REPORT.md), `tests/e2e/artifacts/report.json` |
+| see test results | [TEST_REPORT.md](TEST_REPORT.md); `tests/e2e/artifacts/report.json` is written by a test run |
 | build a new release zip | `npm run release` |

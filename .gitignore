@@ -1,10 +1,16 @@
 # dependencies & build output
 node_modules/
+dist/
 logs/
 release/
 tests/e2e/artifacts/
 *.log
 .freebuff/
+
+# generated test images (node tests/fixtures/make-fixtures.mjs)
+tests/fixtures/photo_*
+tests/fixtures/bg_sky.jpg
+tests/fixtures/not_an_image.txt
 
 # OS / editor
 .DS_Store

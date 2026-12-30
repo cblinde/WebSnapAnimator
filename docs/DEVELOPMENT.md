@@ -1,6 +1,6 @@
 # Developer Guide
 
-For everyone who wants to build, test, change or share Web Snap Animator. Version 0.19.0, as of 2026-12-30.
+For everyone who wants to build, test, change or share Web Snap Animator. Version 0.20.0, as of 2026-12-30.
 
 ## 1. Requirements
 
@@ -62,11 +62,11 @@ scripts/make-icons.ps1      draws the app icons with System.Drawing (PowerShell,
 scripts/build-release.mjs   zip creation through a staging folder
 src/                        source code (see ARCHITECTURE.md)
 tests/unit/                 unit tests (Vitest)
-tests/fixtures/             test images + generator script make-fixtures.mjs
+tests/fixtures/             make-fixtures.mjs (generates the test images with ffmpeg; images are not in Git)
 tests/e2e/run-e2e.mjs       browser end-to-end test
 tests/e2e/artifacts/        screenshots, videos, logs, report.json (not in Git/zip)
 docs/                       documentation (this folder)
-dist/                       build result (included in the release zip)
+dist/                       build result (not in Git; included in the release zip)
 release/                    release zips (not in Git)
 logs/                       setup log (not in Git/zip)
 ```
@@ -107,7 +107,7 @@ See [EXPORT.md](EXPORT.md), section 11.
 
 ### Test images
 
-`tests/fixtures/make-fixtures.mjs` creates the test images with ffmpeg: JPEG landscape (`photo_landscape_01.jpg`, `photo_landscape_07.jpg`), JPEG portrait (`photo_portrait_02.jpg`), PNG square (`photo_square_03.png`), WebP landscape (`photo_wide_04.webp`), WebP portrait (`photo_portrait_05.webp`), AVIF landscape (`photo_avif_06.avif`) and the background image `bg_sky.jpg`. There is also `not_an_image.txt` as an invalid file. The finished files are included. The file list for the file input is in `tests/e2e/run-e2e.mjs` (`fixtureFiles`). Add new fixtures there and adjust the expected photo counts in the tests.
+`tests/fixtures/make-fixtures.mjs` creates the test images with ffmpeg: JPEG landscape (`photo_landscape_01.jpg`, `photo_landscape_07.jpg`), JPEG portrait (`photo_portrait_02.jpg`), PNG square (`photo_square_03.png`), WebP landscape (`photo_wide_04.webp`), WebP portrait (`photo_portrait_05.webp`), AVIF landscape (`photo_avif_06.avif`) and the background image `bg_sky.jpg`. There is also `not_an_image.txt` as an invalid file. The images are not in Git: the browser test runs the generator automatically when files are missing. Run `node tests/fixtures/make-fixtures.mjs` to create them by hand (ffmpeg is required). The file list for the file input is in `tests/e2e/run-e2e.mjs` (`fixtureFiles`); `requiredFixtures` at the top of the script lists the files the test needs. Add new fixtures there and adjust the expected photo counts in the tests.
 
 ## 6. Tests
 
@@ -169,16 +169,16 @@ Tips for stable tests:
 npm run build      # must pass without errors
 npm test           # 75/75
 npm run test:e2e   # 40/40, with ffprobe
-npm run release    # release/Web-Snap-Animator-0.19.zip
+npm run release    # release/Web-Snap-Animator-0.20.zip
 ```
 
 `scripts/build-release.mjs`:
 
 1. checks that `dist/index.html`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `Phone.cmd`, `dist/manifest.webmanifest`, `dist/icons/icon-192.png` and the three license texts in `dist/licenses/` exist,
 2. copies to a staging folder `<Temp>/web-snap-animator-release-…/Web-Snap-Animator-0.19/`:
-   `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `.gitignore`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, the four `.cmd` files (`Web-Snap-Animator.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`), `src/`, `public/` (incl. manifest and icons), `licenses/`, `server/`, `scripts/`, `docs/`, `dist/`, `tests/unit`, `tests/fixtures`, `tests/e2e/run-e2e.mjs`,
+   `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `.gitignore`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, the four `.cmd` files (`Web-Snap-Animator.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`), `src/`, `public/` (incl. manifest and icons), `licenses/`, `server/`, `scripts/`, `docs/`, `dist/`, `tests/unit`, `tests/e2e/run-e2e.mjs`, `tests/fixtures/make-fixtures.mjs` (without generated test images),
 3. writes `VERSION` (name, version, build time),
-4. packs with PowerShell `Compress-Archive` (Windows) or `zip` (POSIX) to `release/Web-Snap-Animator-0.19.zip` and deletes the staging folder.
+4. packs with PowerShell `Compress-Archive` (Windows) or `zip` (POSIX) to `release/Web-Snap-Animator-0.20.zip` and deletes the staging folder.
 
 Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
@@ -186,11 +186,11 @@ Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
 **Bumping the version – required after every change:** After every change to the app, bump the version and save a new release zip; older zips in `release/` stay.
 
-1. Set `package.json` and `package-lock.json` (`version`, first two entries), `src/version.ts` (`APP_VERSION`), `index.html` (comment and version badge) and the docs (version, zip name, `docs/TEST_REPORT.md`) to the new version. The zip name is built from the first two number parts: `0.19.0` → `release/Web-Snap-Animator-0.19.zip`.
+1. Set `package.json` and `package-lock.json` (`version`, first two entries), `src/version.ts` (`APP_VERSION`), `index.html` (comment and version badge) and the docs (version, zip name, `docs/TEST_REPORT.md`) to the new version. The zip name is built from the first two number parts: `0.20.0` → `release/Web-Snap-Animator-0.20.zip`.
 2. Run `npm run build`, `npm test`, `npm run test:e2e` (browser test 1 checks the version badge) and `npm run release`.
 3. Check the zip (see above), add numbers in `docs/TEST_REPORT.md` (size, files, date) if needed, and build the zip again.
 
-**Git:** The project is versioned locally (`git log`, `git status`). `dist/` is tracked; ignored are `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`, `*.log` and `.freebuff/`. After every change: bump the version, build the release zip, then commit (e.g. `git add -A && git commit -m "…"`). No remote is configured.
+**Git:** The source code is published on GitHub: https://github.com/cblinde/websnapanimator (`origin`). Ignored are `node_modules/`, `dist/`, `release/`, `logs/`, `tests/e2e/artifacts/`, `*.log`, `.freebuff/` and the generated test images in `tests/fixtures/`. After every change: bump the version, build the release zip, then commit (e.g. `git add -A && git commit -m "…"`) and push.
 
 ## 9. Mini web server (`server/serve.mjs`)
 
@@ -221,5 +221,5 @@ Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
 - The zip contains the finished build (`dist/`) and the license texts (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `dist/licenses/`). Anyone who shares the app must pass these files on (MIT: copyright and permission text; MPL-2.0: license text and source-code note for mediabunny).
 - The build contains no credentials, no telemetry and no environment variables.
-- The project folder is a local Git repository (`git log`), with no remote. `.gitignore` excludes `node_modules/`, `logs/`, `release/`, `tests/e2e/artifacts/`, `*.log` and `.freebuff/`; `dist/` is tracked.
+- The source code is in a Git repository with the remote `origin` → https://github.com/cblinde/websnapanimator. `.gitignore` excludes `node_modules/`, `dist/`, `logs/`, `release/`, `tests/e2e/artifacts/`, `*.log`, `.freebuff/` and the generated test images in `tests/fixtures/`.
 - The release zips in `release/` are not committed (ignored by `.gitignore`); they are saved locally with each version.

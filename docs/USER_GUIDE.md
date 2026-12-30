@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Web Snap Animator v0.19.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Web Snap Animator v0.20.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Web-Snap-Animator-0.19.zip`.
+1. Unpack `release/Web-Snap-Animator-0.20.zip`.
 2. Double-click `Web-Snap-Animator.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Web Snap Animator v0.19.0   [Add photos] [Export video] [☰] │
+│ Top bar:  Web Snap Animator v0.20.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │

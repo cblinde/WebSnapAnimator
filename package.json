@@ -1,11 +1,19 @@
 {
   "name": "web-snap-animator",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "private": true,
   "license": "MIT",
   "author": "cblinde (Christian Blinde)",
   "type": "module",
   "description": "Client-side 3D web app: photos as animated polaroids in space with camera flight and video export (three.js + Vite)",
+  "homepage": "https://github.com/cblinde/websnapanimator#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cblinde/websnapanimator.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cblinde/websnapanimator/issues"
+  },
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

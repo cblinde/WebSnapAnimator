@@ -82,12 +82,11 @@ for (const dir of includeDirs) {
   const src = path.join(root, dir);
   if (fs.existsSync(src)) copyRecursive(src, path.join(stageRoot, dir));
 }
-// Tests without large artifacts.
-for (const testPath of ['tests/unit', 'tests/fixtures', 'tests/e2e/run-e2e.mjs']) {
+// Tests without large artifacts and without generated test images.
+for (const testPath of ['tests/unit', 'tests/e2e/run-e2e.mjs', 'tests/fixtures/make-fixtures.mjs']) {
   const src = path.join(root, testPath);
   if (fs.existsSync(src)) copyRecursive(src, path.join(stageRoot, testPath));
 }
-// Remove __pycache__-like leftovers or .DS_Store if any slipped in.
 fs.writeFileSync(
   path.join(stageRoot, 'VERSION'),
   `${pkg.name} ${pkg.version}\nBuild: ${new Date().toISOString()}\n`,

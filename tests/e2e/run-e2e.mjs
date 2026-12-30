@@ -11,6 +11,7 @@
  * report.json are written to tests/e2e/artifacts/.
  */
 import { chromium } from 'playwright-core';
+import { fixtureFiles as requiredFixtures, generateFixtures, photoFiles } from '../fixtures/make-fixtures.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,6 +36,14 @@ const CHROME = CHROME_CANDIDATES.find((p) => fs.existsSync(p));
 if (!CHROME) {
   console.error('No Chrome/Chromium/Edge found. Set CHROME_PATH.');
   process.exit(2);
+}
+
+if (!requiredFixtures.every((f) => fs.existsSync(path.join(fixtures, f)))) {
+  console.log('Test images missing. Generating them with ffmpeg ...');
+  if (generateFixtures(true) > 0) {
+    console.error('Could not generate the test images. ffmpeg must be installed.');
+    process.exit(2);
+  }
 }
 
 const PORT = Number(process.env.E2E_PORT || 5199);
@@ -259,7 +268,7 @@ const info0 = await state(() => {
 
 section('Basics');
 await test('App starts: version, empty state, no error', async () => {
-  check(info0.version === 'v0.19.0', `Versionsbadge: ${info0.version}`);
+  check(info0.version === 'v0.20.0', `Versionsbadge: ${info0.version}`);
   check(info0.background === null, 'scene.background must be null (transparent)');
   check(await page.locator('#empty-state').isVisible(), 'Empty state visible');
   check(await page.locator('#transport').isHidden(), 'Transport hidden with 0 photos');
@@ -274,10 +283,7 @@ await test('Renderer: Alpha, premultipliedAlpha=false, preserveDrawingBuffer=tru
 await snap('01_empty.png');
 
 section('Photo upload & polaroid frames');
-const fixtureFiles = [
-  'photo_landscape_01.jpg', 'photo_portrait_02.jpg', 'photo_square_03.png', 'photo_wide_04.webp',
-  'photo_portrait_05.webp', 'photo_avif_06.avif', 'photo_landscape_07.jpg',
-].map((f) => path.join(fixtures, f));
+const fixtureFiles = photoFiles.map((f) => path.join(fixtures, f));
 
 await test('File picker: 7 images (JPEG/PNG/WebP/AVIF) + 1 invalid file', async () => {
   await page.setInputFiles('#file-input', [...fixtureFiles, path.join(fixtures, 'not_an_image.txt')]);
@@ -1310,7 +1316,7 @@ await test('Mobile: starts with collapsed panel, drawer with backdrop, no overfl
   const man = await fetch(new URL('./manifest.webmanifest', BASE).toString());
   const manJson = await man.json();
   check(man.ok && (man.headers.get('content-type') ?? '').includes('application/manifest+json'), `Manifest: ${man.status} ${man.headers.get('content-type')}`);
-  check(manJson.short_name === 'Polaroid' && manJson.display === 'standalone' && manJson.icons.length === 3, `Manifest content: ${JSON.stringify(manJson)}`);
+  check(manJson.short_name === 'Web Snap' && manJson.name === 'Web Snap Animator' && manJson.display === 'standalone' && manJson.icons.length === 3, `Manifest content: ${JSON.stringify(manJson)}`);
   for (const rel of ['./icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png']) {
     const res = await fetch(new URL(rel, BASE).toString());
     check(res.ok && (res.headers.get('content-type') ?? '').startsWith('image/png'), `${rel}: ${res.status} ${res.headers.get('content-type')}`);

@@ -1,6 +1,6 @@
 # Video export – how it works, profiles and verification
 
-This page explains how the video export of Web Snap Animator v0.19.0 works, which profile is chosen when, how alpha is produced, what the replacement colour (“matte”) means and which results the tests delivered.
+This page explains how the video export of Web Snap Animator v0.20.0 works, which profile is chosen when, how alpha is produced, what the replacement colour (“matte”) means and which results the tests delivered.
 
 ## 1. Two engines
 
