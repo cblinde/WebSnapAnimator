@@ -1,6 +1,6 @@
 # User guide
 
-Everything you need to use Polaroid Flythrough v0.11.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
+Everything you need to use Polaroid Flythrough v0.12.0: starting the app, the interface, every setting, export, keyboard, recipes and troubleshooting.
 
 ## 1. What the app does
 
@@ -14,7 +14,7 @@ The app runs fully in your browser. Photos are not uploaded. No external files a
 
 ### From the release zip
 
-1. Unpack `release/Polaroid-Flythrough-0.11.zip`.
+1. Unpack `release/Polaroid-Flythrough-0.12.zip`.
 2. Double-click `Polaroid-Flythrough.cmd`.
 3. The browser opens `http://127.0.0.1:5173/`. If the port is taken, the server uses the next free port and shows it in the window.
 
@@ -41,7 +41,7 @@ By default the server listens only on `127.0.0.1` (not reachable from the networ
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Top bar:  Polaroid Flythrough v0.11.0   [Add photos] [Export video] [☰] │
+│ Top bar:  Polaroid Flythrough v0.12.0   [Add photos] [Export video] [☰] │
 ├───────────────────────────────────────────────┬─────────────────────────┤
 │                                               │  Panel (settings)       │
 │  Stage: 3D preview (canvas)                   │  Photos / Background    │
@@ -132,6 +132,36 @@ Rain, Pile, Orbit, Carousel, Bloom, Wave, Warp, Flipbook, Vortex, Ferris wheel a
 | Vortex (photos spiral upwards like a tornado) | The polaroids rise around a vertical axis in a funnel: narrow and close to the axis at the bottom, wide at the top. While a photo rises, it turns around the axis like a spiral and twists a little. Photos fade in at the bottom and fade out at the top, so the wrap is invisible. The cards face mostly towards the camera and are turned slightly outward, like the wall of a tornado; the camera stays in front and looks at the middle. |
 | Ferris wheel (photos ride a turning wheel and stay upright) | The polaroids are the gondolas of a big wheel in front of the camera. The wheel turns once per cycle and the cards stay upright all the time, fronts towards the camera, like the gondolas of a Ferris wheel. Up to 12 photos ride on one wheel; more photos get more wheels side by side, and neighbouring wheels turn in opposite directions. |
 | Drift (photos float weightless in slow circles) | The polaroids float in a loose cloud in the middle of the frame, like in a space station. Each one drifts on its own small, slow circle and tumbles gently at the same time. All cards stay fully visible; the camera stays in front and looks at the middle. A calm mode for long videos. |
+
+#### Which sliders act in which motion mode
+
+Each motion mode uses only some of the layout and camera sliders. A tick means the slider changes the look of that mode; a dash means the slider has no effect in that mode.
+
+| Slider | Rain | Pile | Orbit | Carousel | Bloom | Wave | Warp | Flipbook | Vortex | Ferris | Drift |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spread X | – | ✓ | ✓ | – | ✓ | – | ✓ | – | ✓ | – | ✓ |
+| Spread Y | – | ✓ | ✓ | – | – | – | ✓ | – | ✓ | – | ✓ |
+| Depth spacing | ✓ | – | ✓ | – | – | ✓ | – | – | – | – | ✓ |
+| Tilt | – | – | – | – | – | – | – | – | – | – | – |
+| Scale min / max | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Seed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Duration | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Speed | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Field of view (FOV) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Gentle sway | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Roll | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Look-ahead | ✓ | – | – | – | – | – | ✓ | – | – | – | – |
+| Gently fade out far cards (fade) | – | – | – | – | – | – | – | – | – | – | – |
+| Fade strength | – | – | – | – | – | – | – | – | – | – | – |
+
+Notes:
+
+- Tilt does not turn the cards in the motion modes; each mode sets its own card angles. The fade sliders belong to the corridor modes (Endless tunnel, Finite shot) and stay off in every motion mode.
+- In Rain and Warp the camera only breathes around a fixed point, so Look-ahead is the only camera slider that changes the aim. In all other motion modes the camera looks at the scene centre.
+- Carousel, Ferris wheel and Flipbook build their ring, wheel and spot from the photo count. Spread X and Spread Y do not change them; of the layout sliders only Seed and Scale min / max act on them.
+- Warp fits its lanes to the video aspect; the FOV still changes the view. Rain fits its lanes to the FOV and the video aspect.
+- Spread X on Pile sets how far away the cards start their flight; it does not change the heap itself.
+- The frame settings (when frames are on), Appearance (tone mapping, exposure) and the backdrop parallax act in every mode. Parallax needs sideways camera motion: give Gentle sway a value above 0. Orbit moves the camera by itself, so its parallax works even with sway 0.
 
 For a motion mode the info line is shorter, e.g. "9 cards · Pile · 14.0 s (speed 1.00×).", and the scene info names the mode (e.g. "Carousel").
 
