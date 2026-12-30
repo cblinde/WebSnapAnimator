@@ -1,6 +1,6 @@
 # Developer Guide
 
-For everyone who wants to build, test, change or share Web Snap Animator. Version 0.20.0, as of 2026-12-30.
+For everyone who wants to build, test, change or share Web Snap Animator. Version 0.21.0, as of 2026-12-30.
 
 ## 1. Requirements
 
@@ -169,7 +169,7 @@ Tips for stable tests:
 npm run build      # must pass without errors
 npm test           # 75/75
 npm run test:e2e   # 40/40, with ffprobe
-npm run release    # release/Web-Snap-Animator-0.20.zip
+npm run release    # release/Web-Snap-Animator-0.21.zip
 ```
 
 `scripts/build-release.mjs`:
@@ -178,7 +178,7 @@ npm run release    # release/Web-Snap-Animator-0.20.zip
 2. copies to a staging folder `<Temp>/web-snap-animator-release-…/Web-Snap-Animator-0.19/`:
    `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `.gitignore`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, the four `.cmd` files (`Web-Snap-Animator.cmd`, `Phone.cmd`, `Install.cmd`, `Start.cmd`), `src/`, `public/` (incl. manifest and icons), `licenses/`, `server/`, `scripts/`, `docs/`, `dist/`, `tests/unit`, `tests/e2e/run-e2e.mjs`, `tests/fixtures/make-fixtures.mjs` (without generated test images),
 3. writes `VERSION` (name, version, build time),
-4. packs with PowerShell `Compress-Archive` (Windows) or `zip` (POSIX) to `release/Web-Snap-Animator-0.20.zip` and deletes the staging folder.
+4. packs with PowerShell `Compress-Archive` (Windows) or `zip` (POSIX) to `release/Web-Snap-Animator-0.21.zip` and deletes the staging folder.
 
 Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
@@ -186,11 +186,11 @@ Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
 **Bumping the version – required after every change:** After every change to the app, bump the version and save a new release zip; older zips in `release/` stay.
 
-1. Set `package.json` and `package-lock.json` (`version`, first two entries), `src/version.ts` (`APP_VERSION`), `index.html` (comment and version badge) and the docs (version, zip name, `docs/TEST_REPORT.md`) to the new version. The zip name is built from the first two number parts: `0.20.0` → `release/Web-Snap-Animator-0.20.zip`.
+1. Set `package.json` and `package-lock.json` (`version`, first two entries), `src/version.ts` (`APP_VERSION`), `index.html` (comment and version badge) and the docs (version, zip name, `docs/TEST_REPORT.md`) to the new version. The zip name is built from the first two number parts: `0.21.0` → `release/Web-Snap-Animator-0.21.zip`.
 2. Run `npm run build`, `npm test`, `npm run test:e2e` (browser test 1 checks the version badge) and `npm run release`.
 3. Check the zip (see above), add numbers in `docs/TEST_REPORT.md` (size, files, date) if needed, and build the zip again.
 
-**Git:** The source code is published on GitHub: https://github.com/cblinde/websnapanimator (`origin`). Ignored are `node_modules/`, `dist/`, `release/`, `logs/`, `tests/e2e/artifacts/`, `*.log`, `.freebuff/` and the generated test images in `tests/fixtures/`. After every change: bump the version, build the release zip, then commit (e.g. `git add -A && git commit -m "…"`) and push.
+**Git:** The source code is published on GitHub: https://github.com/cblinde/WebSnapAnimator (`origin`). Ignored are `node_modules/`, `dist/`, `release/`, `logs/`, `tests/e2e/artifacts/`, `*.log`, `.freebuff/` and the generated test images in `tests/fixtures/`. After every change: bump the version, build the release zip, then commit (e.g. `git add -A && git commit -m "…"`) and push.
 
 ## 9. Mini web server (`server/serve.mjs`)
 
@@ -221,5 +221,5 @@ Not in the zip: `node_modules/`, `release/`, `logs/`, `tests/e2e/artifacts/`.
 
 - The zip contains the finished build (`dist/`) and the license texts (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `dist/licenses/`). Anyone who shares the app must pass these files on (MIT: copyright and permission text; MPL-2.0: license text and source-code note for mediabunny).
 - The build contains no credentials, no telemetry and no environment variables.
-- The source code is in a Git repository with the remote `origin` → https://github.com/cblinde/websnapanimator. `.gitignore` excludes `node_modules/`, `dist/`, `logs/`, `release/`, `tests/e2e/artifacts/`, `*.log`, `.freebuff/` and the generated test images in `tests/fixtures/`.
+- The source code is in a Git repository with the remote `origin` → https://github.com/cblinde/WebSnapAnimator. `.gitignore` excludes `node_modules/`, `dist/`, `logs/`, `release/`, `tests/e2e/artifacts/`, `*.log`, `.freebuff/` and the generated test images in `tests/fixtures/`.
 - The release zips in `release/` are not committed (ignored by `.gitignore`); they are saved locally with each version.

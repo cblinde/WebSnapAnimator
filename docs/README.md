@@ -1,4 +1,4 @@
-# Documentation – Web Snap Animator v0.20.0
+# Documentation – Web Snap Animator v0.21.0
 
 The detailed documentation lives here. Each page answers a different question.
 
@@ -15,7 +15,7 @@ The detailed documentation lives here. Each page answers a different question.
 
 ## At a glance
 
-- Version 0.20.0 (release file `release/Web-Snap-Animator-0.20.zip`)
+- Version 0.21.0 (release file `release/Web-Snap-Animator-0.21.zip`)
 - License: MIT; runtime libraries: three.js (MIT), mediabunny (MPL-2.0) – see [LICENSES.md](LICENSES.md)
 - Requirements: Node.js ≥ 20, current browser (tested: Chrome 159)
 - Start: double-click `Web-Snap-Animator.cmd` (builds only if needed) → `http://127.0.0.1:5173/`
